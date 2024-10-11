@@ -15,6 +15,8 @@ class MainWindow : public BasicWindow {
     public:
         MainWindow();
 
+    public slots:
+
 };
 
 inline MainWindow* mainWindow {};

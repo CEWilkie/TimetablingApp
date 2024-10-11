@@ -5,7 +5,14 @@
 #include "MainWindow.h"
 
 MainWindow::MainWindow() : BasicWindow() {
-    layout->addWidget(button);
+    // add widgets into layout positions
+    layout->addWidget(button, 0, 0);
+
+    // additional widget setup
+    // ...
+
+    // connect widgets to member functions
+    // ...
 }
 
 

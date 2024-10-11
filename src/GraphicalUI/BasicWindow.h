@@ -26,7 +26,7 @@ class BasicWindow {
         QMainWindow* Window() {return window;}
 
     public slots:
-
+        void LogOut();
 };
 
 /*

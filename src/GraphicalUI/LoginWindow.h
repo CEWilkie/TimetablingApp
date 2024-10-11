@@ -6,19 +6,26 @@
 #define TIMETABLINGAPP_LOGINWINDOW_H
 
 #include <QLineEdit>
+#include <QLabel>
+
 #include "BasicWindow.h"
 
 class LoginWindow : public BasicWindow {
     private:
-        QPushButton swap;
+        QPushButton* loginButton = new QPushButton("Login");
+        QLabel* usernameLabel = new QLabel("Username:");
+        QLabel* passwordLabel = new QLabel("Password:");
         QLineEdit* usernameField = new QLineEdit;
         QLineEdit* passwordField = new QLineEdit;
+        QLabel* userErrorNotifLabel = new QLabel;
+
+        void UpdateUserNotifLabel(const QString& _notifString);
 
     public:
         LoginWindow();
 
     public slots:
-        static void AttemptLogin();
+        void AttemptLogin();
 };
 
 inline LoginWindow* logInWindow {};

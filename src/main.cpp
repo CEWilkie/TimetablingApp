@@ -17,5 +17,5 @@ int main(int argc, char** argv) {
     stackedWidget->setCurrentWidget(logInWindow->Window());
     stackedWidget->show();
 
-    return application.exec();
+    return QApplication::exec();
 }
