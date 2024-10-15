@@ -12,6 +12,8 @@
 #include <QGridLayout>
 #include <QException>
 
+#include "../UserAccounts/UserAccount.h"
+
 /*
  *
  */
@@ -26,11 +28,16 @@ class BasicWindow {
         // Menubar
         QMenu* userOptions = new QMenu;
 
+        // User Account associated with the window login instance
+        UserAccount* userAccount {};
+
     public:
         explicit BasicWindow();
 
         virtual void SetupWindow();
         virtual void CleanupWindow();
+
+        void SetAccount(UserAccount* _account);
 
         [[nodiscard]] QMainWindow* Window() const {return window;}
 

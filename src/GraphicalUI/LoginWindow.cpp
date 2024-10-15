@@ -4,6 +4,7 @@
 
 #include "LoginWindow.h"
 #include "WindowStack.h"
+#include "../UserAccounts/AccountManager.h"
 
 LoginWindow::LoginWindow() : BasicWindow() {
     // No need for user to access this from login screen
@@ -30,35 +31,47 @@ LoginWindow::LoginWindow() : BasicWindow() {
     userErrorNotifLabel->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
 
     // Connect widgets to functions with lambda [this]{func();} or std::bind(&this::func, this)
-    QObject::connect(loginButton, &QPushButton::clicked, [this] { AttemptLogin(); });
-    QObject::connect(usernameField, &QLineEdit::returnPressed, [this]{AttemptLogin();});
-    QObject::connect(passwordField, &QLineEdit::returnPressed, [this]{AttemptLogin();});
+    QObject::connect(loginButton, &QPushButton::clicked, [this] { UserLogin(); });
+    QObject::connect(usernameField, &QLineEdit::returnPressed, [this]{ UserLogin();});
+    QObject::connect(passwordField, &QLineEdit::returnPressed, [this]{ UserLogin();});
 }
 
 void LoginWindow::UpdateUserNotifLabel(const QString& _notifString) {
     userErrorNotifLabel->setText(_notifString);
 }
 
-void LoginWindow::AttemptLogin() {
+void LoginWindow::UserLogin() {
     QString userErrorPrompt = "";
     if (usernameField->text().isEmpty() || passwordField->text().isEmpty()) {
         passwordField->setFocus();
         return UpdateUserNotifLabel("Please enter a username and password into the provided fields.");
     }
 
-    if (usernameField->text().toLower() != "n1189434" || passwordField->text().toLower() != "skooby1234") {
-        passwordField->setFocus();
-        return UpdateUserNotifLabel("Username or Password is incorrect. Please try again.");
+    // fetch user type from start of username, and substr the remainder as the user id
+    std::string userType;
+    int id;
+    try {
+        userType = (char)tolower(usernameField->text().toStdString()[0]);
+        id = std::stoi(usernameField->text().toStdString().substr(1, std::string::npos));
+    } catch (std::exception &e) {
+        usernameField->setFocus();
+        return UpdateUserNotifLabel("Invalid username.");
     }
 
-    // checks passed, user logs in, clear inputs should user return to window
-    usernameField->setText("");
-    passwordField->setText("");
+    UserAccount* user = AttemptLogin(userType, id, passwordField->text().toStdString());
+    if (user != nullptr) {
+        // checks passed, user logs in, clear inputs should user return to window
+        usernameField->setText("");
+        passwordField->setText("");
 
-    // later split login type depending upon username
-    windowStack->SwitchWindow(WINDOWID::STUDENTHOME);
-    BasicWindow* window = windowStack->GetWindow(WINDOWID::STUDENTHOME);
-    window->SetupWindow();
+        // later split login type depending upon username
+        windowStack->SwitchWindow(WINDOWID::STUDENTHOME);
+        BasicWindow* window = windowStack->GetWindow(WINDOWID::STUDENTHOME);
+        window->SetAccount(user);
+        window->SetupWindow();
+    }
+
+    // failed login
 }
 
 void LoginWindow::SetupWindow() {

@@ -8,7 +8,7 @@
 #include <QLabel>
 
 #include "BasicWindow.h"
-#include "../Student.h"
+#include "../UserAccounts/Student.h"
 
 class StudentHomeWindow : public BasicWindow {
     private:

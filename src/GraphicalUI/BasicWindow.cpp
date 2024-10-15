@@ -41,3 +41,16 @@ void BasicWindow::SetupWindow() {
 void BasicWindow::CleanupWindow() {
     printf("Base Cleanup\n");
 }
+
+void BasicWindow::SetAccount(UserAccount *_account) {
+    if (_account == nullptr) {
+        // run window cleanup -> return to defaults. Effectively sign out
+        CleanupWindow();
+        return;
+    }
+
+    if (userAccount == nullptr || userAccount->GetId() != _account->GetId()) {
+        userAccount = _account;
+        SetupWindow();
+    }
+}

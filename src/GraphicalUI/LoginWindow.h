@@ -27,7 +27,7 @@ class LoginWindow : public BasicWindow {
         void CleanupWindow() override;
 
     public slots:
-        void AttemptLogin();
+        void UserLogin();
 };
 
 #endif //TIMETABLINGAPP_LOGINWINDOW_H

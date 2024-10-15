@@ -18,7 +18,7 @@ StudentHomeWindow::StudentHomeWindow() : BasicWindow() {
 
 void StudentHomeWindow::SetupWindow() {
     QString welcome = "Welcome ";
-    if (student != nullptr) welcome += student->name += "!";
+    if (student != nullptr) welcome += student->GetName() += "!";
     welcomeLabel->setText(welcome);
 
 }

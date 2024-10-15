@@ -8,7 +8,8 @@
 #include <string>
 #include <vector>
 
-#include "Timetabling/Group.h"
+#include "UserAccount.h"
+#include "../Timetabling/Group.h"
 
 /*
  * Student User Capabilities (Core Features):
@@ -17,10 +18,8 @@
 3. Export the timetable to CSV/Excel file (Advanced Feature).
  */
 
-class Student {
+class Student : public UserAccount {
     public:
-        int id {1189434};
-        std::string name {"Student McStudent"};
         std::vector<Group*> groups {};
         double attendance {100.0}; // lim to 0->100
 
