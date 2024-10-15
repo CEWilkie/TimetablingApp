@@ -23,6 +23,8 @@ class LoginWindow : public BasicWindow {
 
     public:
         LoginWindow();
+        void SetupWindow() override;
+        void CleanupWindow() override;
 
     public slots:
         void AttemptLogin();

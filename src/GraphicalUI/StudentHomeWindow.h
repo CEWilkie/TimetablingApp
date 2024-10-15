@@ -13,11 +13,13 @@
 class StudentHomeWindow : public BasicWindow {
     private:
         // student info
+        Student* student {};
         QLabel* welcomeLabel = new QLabel("Welcome _!");
 
     public:
         StudentHomeWindow();
-        void SetupUserHome(const Student* _student);
+        void SetupWindow() override;
+        void CleanupWindow() override;
 
     public slots:
 

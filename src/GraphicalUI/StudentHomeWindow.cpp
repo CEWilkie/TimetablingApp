@@ -13,8 +13,16 @@ StudentHomeWindow::StudentHomeWindow() : BasicWindow() {
 
     // connect widgets to member functions
     // ...
+
 }
 
-void StudentHomeWindow::SetupUserHome(const Student *_student) {
-    welcomeLabel->setText((QString)"Welcome " + _student->name.c_str());
+void StudentHomeWindow::SetupWindow() {
+    QString welcome = "Welcome ";
+    if (student != nullptr) welcome += student->name += "!";
+    welcomeLabel->setText(welcome);
+
+}
+
+void StudentHomeWindow::CleanupWindow() {
+
 }

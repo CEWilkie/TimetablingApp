@@ -3,6 +3,7 @@
 //
 
 #include "LoginWindow.h"
+#include "WindowStack.h"
 
 LoginWindow::LoginWindow() : BasicWindow() {
     // No need for user to access this from login screen
@@ -56,4 +57,14 @@ void LoginWindow::AttemptLogin() {
 
     // later split login type depending upon username
     windowStack->SwitchWindow(WINDOWID::STUDENTHOME);
+    BasicWindow* window = windowStack->GetWindow(WINDOWID::STUDENTHOME);
+    window->SetupWindow();
+}
+
+void LoginWindow::SetupWindow() {
+
+}
+
+void LoginWindow::CleanupWindow() {
+
 }

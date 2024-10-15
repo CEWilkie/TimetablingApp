@@ -3,6 +3,7 @@
 //
 
 #include "BasicWindow.h"
+#include "WindowStack.h"
 
 BasicWindow::BasicWindow() {
     // Set up window
@@ -31,4 +32,12 @@ void BasicWindow::LogOut() {
 
     // clear stored information
     // ...
+}
+
+void BasicWindow::SetupWindow() {
+    printf("Base Setup\n");
+}
+
+void BasicWindow::CleanupWindow() {
+    printf("Base Cleanup\n");
 }
