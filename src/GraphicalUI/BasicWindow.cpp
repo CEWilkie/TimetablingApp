@@ -24,13 +24,10 @@ BasicWindow::BasicWindow() {
 
     // Connect menubar functions
     QObject::connect(logout, &QAction::triggered, [this]{LogOut();});
-
-    // add the window onto the window stack
-    stackedWidget->addWidget(window);
 }
 
 void BasicWindow::LogOut() {
-    stackedWidget->setCurrentIndex(1);
+    windowStack->SwitchWindow(WINDOWID::LOGIN);
 
     // clear stored information
     // ...

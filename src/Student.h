@@ -6,6 +6,9 @@
 #define TIMETABLINGAPP_STUDENT_H
 
 #include <string>
+#include <vector>
+
+#include "Timetabling/Group.h"
 
 /*
  * Student User Capabilities (Core Features):
@@ -18,14 +21,14 @@ class Student {
     public:
         int id {1189434};
         std::string name {"Student McStudent"};
-        // Module class ptr or somethin
+        std::vector<Group*> groups {};
         double attendance {100.0}; // lim to 0->100
 
     public:
         Student();
         ~Student() = default;
 
-
+        
 
 };
 

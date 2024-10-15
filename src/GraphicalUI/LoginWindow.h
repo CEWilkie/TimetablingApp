@@ -28,6 +28,4 @@ class LoginWindow : public BasicWindow {
         void AttemptLogin();
 };
 
-inline LoginWindow* logInWindow {};
-
 #endif //TIMETABLINGAPP_LOGINWINDOW_H

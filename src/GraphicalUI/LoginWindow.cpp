@@ -53,5 +53,7 @@ void LoginWindow::AttemptLogin() {
     // checks passed, user logs in, clear inputs should user return to window
     usernameField->setText("");
     passwordField->setText("");
-    stackedWidget->setCurrentIndex(0);
+
+    // later split login type depending upon username
+    windowStack->SwitchWindow(WINDOWID::STUDENTHOME);
 }
