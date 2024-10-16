@@ -64,9 +64,11 @@ void LoginWindow::UserLogin() {
         usernameField->setText("");
         passwordField->setText("");
 
+        WINDOWID userWindow = (userType == "n") ? WINDOWID::STUDENTHOME : WINDOWID::ADMINHOME;
+
         // later split login type depending upon username
-        windowStack->SwitchWindow(WINDOWID::STUDENTHOME);
-        BasicWindow* window = windowStack->GetWindow(WINDOWID::STUDENTHOME);
+        windowStack->SwitchWindow(userWindow);
+        BasicWindow* window = windowStack->GetWindow(userWindow);
         window->SetAccount(user);
         window->SetupWindow();
     }

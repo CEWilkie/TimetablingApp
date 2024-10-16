@@ -1,0 +1,53 @@
+//
+// Created by cew05 on 16/10/2024.
+//
+
+#ifndef TIMETABLINGAPP_SQLITEACTOR_H
+#define TIMETABLINGAPP_SQLITEACTOR_H
+
+#include <string>
+#include <vector>
+
+#include "sqlite3.h"
+
+struct Record {
+    int nColumns {};
+    std::vector<std::string> columnData {};
+    std::vector<std::string> columnNames {};
+};
+
+/*
+ * Interface to simplify the usage of sqlite's functions/api.
+ * Will automatically close the database once this class goes out of scope
+ */
+
+class SQLite {
+    private:
+        sqlite3* db {nullptr};
+        std::string errMsg {"no error"};
+        int sqlResult {SQLITE_OK};
+
+        // Operation Results
+        std::vector<Record> queryResults {};
+
+        int Update(int _argc, char** _argv, char** _azColName);
+        static int FetchResults(void* _instance, int _argc, char** _argv, char** _azColName);
+
+    public:
+        SQLite();
+        SQLite(const std::string& _file, int _flags);
+        ~SQLite();
+
+        int OpenDatabase(const std::string& _file, int _flags);
+        int Execute(const std::string& _function);
+
+        void OutputResults() const;
+        [[nodiscard]] std::pair<int, std::string> GetLatestError();
+
+        [[nodiscard]] std::vector<std::vector<std::string>>
+        GetRecordValuesFor(const std::vector<std::string>& _columns, int _start, int _count) const;
+};
+
+
+
+#endif //TIMETABLINGAPP_SQLITEACTOR_H

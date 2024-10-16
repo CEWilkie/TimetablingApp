@@ -15,7 +15,7 @@ int main(int argc, char** argv) {
     windowStack->AddWindow(WINDOWID::STUDENTHOME, new StudentHomeWindow());
 
     // Set and show the log-in page
-    windowStack->SwitchWindow(WINDOWID::STUDENTHOME);
+    windowStack->SwitchWindow(WINDOWID::LOGIN);
 
     return QApplication::exec();
 }
