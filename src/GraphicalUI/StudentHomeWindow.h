@@ -9,6 +9,7 @@
 #include <QTableWidget>
 
 #include "BasicWindow.h"
+#include "../Timetabling/Timetable.h"
 #include "../UserAccounts/Student.h"
 
 class StudentHomeWindow : public BasicWindow {
@@ -22,7 +23,7 @@ class StudentHomeWindow : public BasicWindow {
         // Timetable
         QWidget* cwTimetable = new QWidget(window);
         QGridLayout* timetableLayout = new QGridLayout(cwTimetable);
-        QTableWidget* timetableCanvas = new QTableWidget(24, 7, cwTimetable);
+        Timetable* timetable = new Timetable(cwTimetable);
 
     public:
         StudentHomeWindow();
