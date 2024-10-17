@@ -1,0 +1,15 @@
+QTableWidget {
+    background: lightgray;
+    gridline-color: lightgray;
+}
+
+#ttSlotBase,
+#ttSlotInfo {
+    background: lightblue;
+    color: black;
+}
+
+#ttSlotBase {
+    border: 2px outset black;
+    border-radius: 10px;
+}

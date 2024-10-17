@@ -15,8 +15,8 @@ StudentHomeWindow::StudentHomeWindow() : BasicWindow() {
 
     // Timetable layout
     timetableLayout->addWidget(timetableCanvas, 0, 0);
-    timetableCanvas->setShowGrid(false);
     timetableCanvas->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    timetableCanvas->setSelectionMode(QAbstractItemView::NoSelection);
 
     QStringList headers {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
     timetableCanvas->setHorizontalHeaderLabels(headers);
@@ -33,7 +33,7 @@ StudentHomeWindow::StudentHomeWindow() : BasicWindow() {
     timetableCanvas->setVerticalHeaderLabels(headers);
 
     auto* timeslot = new QWidget;
-    timeslot->setStyleSheet("border: 1px solid black");
+    timeslot->setObjectName("ttSlotBase");
     auto* tsl = new QGridLayout(timeslot);
     auto l1 = new QLabel("Year 2 Group Meeting");
     auto l2 = new QLabel("Peter Blanchfield");
@@ -46,6 +46,11 @@ StudentHomeWindow::StudentHomeWindow() : BasicWindow() {
     tsl->addWidget(l2, 1, 0);
     tsl->addWidget(l3, 2, 0);
     tsl->addWidget(l4, 3, 0);
+
+    for (int w = 0; w < 4; w++) {
+        tsl->itemAt(w)->widget()->setObjectName("ttSlotInfo");
+    }
+
     timetableCanvas->setSpan(7, 0, 5, 1);
     timetableCanvas->setCellWidget(7, 0, timeslot);
 
