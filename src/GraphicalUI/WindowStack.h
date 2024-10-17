@@ -26,7 +26,7 @@ struct WindowStack {
         void CreateStackedWidget() {
             // initialise and set up QSW
             stackedWidget = std::make_unique<QStackedWidget>();
-            stackedWidget->resize(500,500);
+            stackedWidget->resize(800,500);
         }
 
     public:

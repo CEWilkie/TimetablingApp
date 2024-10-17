@@ -154,10 +154,11 @@ int SQLite::Update(int _argc, char **_argv, char **_azColName) {
     return 0;
 }
 
-int SQLite::FetchResults(void *_instance, int _numCols, char **_colData, char **_colNames) {
+int SQLite::FetchResults(void *_instance, const int _numCols, char **_colData, char **_colNames) {
     if (_instance == nullptr) {
         printf("no valid instance provided");
         return -1;
     }
+
     return ((SQLite*)_instance)->Update(_numCols, _colData, _colNames);
 }
