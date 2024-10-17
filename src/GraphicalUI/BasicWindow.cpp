@@ -12,19 +12,24 @@ BasicWindow::BasicWindow() {
 
     // Window Layout
     window->setCentralWidget(centralWidget);
-    centralWidget->setLayout(layout);
+    centralWidget->addWidget(cwHomepage);
+    centralWidget->setCurrentWidget(cwHomepage);
 
     // Set up universal menubar (may be disabled by some windows)
     userOptions->setTitle("&UserOptions");
+    auto homepage = new QAction("Home");
     auto logout = new QAction("Log Out");
-    auto userProfile = new QAction("User Profile");
-    userOptions->addActions({userProfile, logout});
+    userOptions->addActions({homepage, logout});
 
     window->menuBar()->addMenu(userOptions);
-    window->menuBar()->addAction("&Test");
 
     // Connect menubar functions
+    QObject::connect(homepage, &QAction::triggered, [this]{Homepage();});
     QObject::connect(logout, &QAction::triggered, [this]{LogOut();});
+}
+
+void BasicWindow::Homepage() {
+    centralWidget->setCurrentWidget(cwHomepage);
 }
 
 void BasicWindow::LogOut() {

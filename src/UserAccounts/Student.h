@@ -24,7 +24,7 @@ class Student : public UserAccount {
         double attendance {100.0}; // lim to 0->100
 
     public:
-        Student();
+        Student(int _id, const std::string& _name);
         ~Student() = default;
 
         

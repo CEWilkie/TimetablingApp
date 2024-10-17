@@ -22,8 +22,11 @@ class BasicWindow {
     protected:
         // Universal Window Body objects
         QMainWindow* window = new QMainWindow;
-        QWidget* centralWidget = new QWidget(window);
-        QGridLayout* layout = new QGridLayout(centralWidget);
+        QStackedWidget* centralWidget = new QStackedWidget(window);
+
+        // Homepage
+        QWidget* cwHomepage = new QWidget();
+        QGridLayout* homepageLayout = new QGridLayout(cwHomepage);
 
         // Menubar
         QMenu* userOptions = new QMenu;
@@ -42,6 +45,7 @@ class BasicWindow {
         [[nodiscard]] QMainWindow* Window() const {return window;}
 
     public slots:
+        void Homepage();
         void LogOut();
 };
 

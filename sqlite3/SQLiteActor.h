@@ -31,7 +31,7 @@ class SQLite {
         std::vector<Record> queryResults {};
 
         int Update(int _argc, char** _argv, char** _azColName);
-        static int FetchResults(void* _instance, int _argc, char** _argv, char** _azColName);
+        static int FetchResults(void* _instance, int _numCols, char** _colData, char** _colNames);
 
     public:
         SQLite();

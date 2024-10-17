@@ -12,6 +12,7 @@ SQLite::SQLite(const std::string &_file, const int _flags) {
 SQLite::~SQLite() {
     // close database when object goes out of scope
     sqlite3_close(db);
+    db = nullptr;
 }
 
 
@@ -31,6 +32,7 @@ int SQLite::OpenDatabase(const std::string &_file, const int _flags) {
     if (sqlResult != SQLITE_OK) {
         errMsg = sqlite3_errmsg(db);
         sqlite3_close(db);
+        db = nullptr;
     }
 
     return sqlResult;
@@ -152,10 +154,10 @@ int SQLite::Update(int _argc, char **_argv, char **_azColName) {
     return 0;
 }
 
-int SQLite::FetchResults(void *_instance, int _argc, char **_argv, char **_azColName) {
+int SQLite::FetchResults(void *_instance, int _numCols, char **_colData, char **_colNames) {
     if (_instance == nullptr) {
         printf("no valid instance provided");
         return -1;
     }
-    return ((SQLite*)_instance)->Update(_argc, _argv, _azColName);
+    return ((SQLite*)_instance)->Update(_numCols, _colData, _colNames);
 }

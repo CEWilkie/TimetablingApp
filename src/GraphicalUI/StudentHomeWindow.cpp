@@ -5,24 +5,57 @@
 #include "StudentHomeWindow.h"
 
 StudentHomeWindow::StudentHomeWindow() : BasicWindow() {
-    // add widgets into layout positions
-    layout->addWidget(welcomeLabel, 0, 0);
+    window->menuBar()->addAction(viewTimetable);
+
+    // Update the windows
+    centralWidget->addWidget(cwTimetable);
+
+    // Homepage layout
+    homepageLayout->addWidget(welcomeLabel, 0, 0);
+
+    // Timetable layout
+    timetableLayout->addWidget(timetableCanvas, 0, 0);
 
     // additional widget setup
-    // ...
+    welcomeLabel->setAlignment(Qt::AlignmentFlag::AlignJustify);
 
     // connect widgets to member functions
-    // ...
-
+    QObject::connect(viewTimetable, &QAction::triggered, [this]{ViewTimetable();});
 }
+
+
+
+/*
+ *
+ */
 
 void StudentHomeWindow::SetupWindow() {
+    // Set up widgets to user account
     QString welcome = "Welcome ";
-    if (student != nullptr) welcome += student->GetName() += "!";
+    if (userAccount != nullptr) welcome += userAccount->GetName() += "!";
     welcomeLabel->setText(welcome);
+
 
 }
 
-void StudentHomeWindow::CleanupWindow() {
 
+
+/*
+ *
+ */
+
+void StudentHomeWindow::CleanupWindow() {
+    // revert menubar to default
+    userOptions->removeAction(viewTimetable);
+}
+
+
+
+/*
+ * Clear away welcome page and display weekly timetable
+ *
+ */
+
+void StudentHomeWindow::ViewTimetable() {
+    centralWidget->setCurrentWidget(cwTimetable);
 }

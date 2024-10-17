@@ -6,20 +6,30 @@
 #define TIMETABLINGAPP_STUDENTHOMEWINDOW_H
 
 #include <QLabel>
+#include <QTableWidget>
 
 #include "BasicWindow.h"
 #include "../UserAccounts/Student.h"
 
 class StudentHomeWindow : public BasicWindow {
     private:
-        // student info
-        Student* student {};
+        // Unique Menubar Options
+        QAction* viewTimetable = new QAction("&View Timetable");
+
+        // Homepage
         QLabel* welcomeLabel = new QLabel("Welcome _!");
+
+        // Timetable
+        QWidget* cwTimetable = new QWidget(window);
+        QGridLayout* timetableLayout = new QGridLayout(cwTimetable);
+        QTableWidget* timetableCanvas = new QTableWidget(24, 7, cwTimetable);
 
     public:
         StudentHomeWindow();
         void SetupWindow() override;
         void CleanupWindow() override;
+
+        void ViewTimetable();
 
     public slots:
 

@@ -11,14 +11,13 @@ LoginWindow::LoginWindow() : BasicWindow() {
     window->menuBar()->hide();
 
     // add widgets into layout positions
-    layout->rowStretch(1);
-    layout->addWidget(usernameLabel, 0, 0);
-    layout->addWidget(passwordLabel, 1, 0);
-    layout->addWidget(usernameField, 0, 1);
-    layout->addWidget(passwordField, 1, 1);
-    layout->addWidget(loginButton, 2, 0, 1, 2);
-    layout->addWidget(userErrorNotifLabel, 3, 0, 1, 2);
-
+    homepageLayout->rowStretch(1);
+    homepageLayout->addWidget(usernameLabel, 0, 0);
+    homepageLayout->addWidget(passwordLabel, 1, 0);
+    homepageLayout->addWidget(usernameField, 0, 1);
+    homepageLayout->addWidget(passwordField, 1, 1);
+    homepageLayout->addWidget(loginButton, 2, 0, 1, 2);
+    homepageLayout->addWidget(userErrorNotifLabel, 3, 0, 1, 2);
 
     // additional widget setup
     usernameField->setMaximumWidth(200);
@@ -55,7 +54,7 @@ void LoginWindow::UserLogin() {
         id = std::stoi(usernameField->text().toStdString().substr(1, std::string::npos));
     } catch (std::exception &e) {
         usernameField->setFocus();
-        return UpdateUserNotifLabel("Invalid username.");
+        return UpdateUserNotifLabel("Invalid username format.");
     }
 
     UserAccount* user = AttemptLogin(userType, id, passwordField->text().toStdString());
@@ -74,6 +73,7 @@ void LoginWindow::UserLogin() {
     }
 
     // failed login
+    UpdateUserNotifLabel("Invalid username or password, please try again.");
 }
 
 void LoginWindow::SetupWindow() {

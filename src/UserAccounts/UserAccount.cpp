@@ -4,4 +4,7 @@
 
 #include "UserAccount.h"
 
-UserAccount::UserAccount() = default;
+UserAccount::UserAccount(int _id, const std::string &_name) {
+    id = _id;
+    name = _name;
+};

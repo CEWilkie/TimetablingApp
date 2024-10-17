@@ -41,18 +41,18 @@ inline UserAccount* AttemptLogin(const std::string& _userType, const int _userID
 
     // STUDENT
     if (_userType == "n" || _userType == "N") {
-        std::string search = "select id, password from Student where id = " + std::to_string(_userID) + ";";
+        std::string search = "select id, name, password from Student where id = " + std::to_string(_userID) + ";";
         if (login.Execute(search) != SQLITE_OK) {
             printf("select error: %s\n", login.GetLatestError().second.c_str());
         }
 
         login.OutputResults();
 
-        auto retrieved = login.GetRecordValuesFor({"password"}, 0, 1);
+        auto retrieved = login.GetRecordValuesFor({"id", "name", "password"}, 0, 1);
         if (!retrieved.empty()) {
-            printf("%s %s\n", retrieved[0][0].c_str(), _password.c_str());
-            if (retrieved[0][0] == _password) {
-                account = new Student();
+            printf("%s %s %s\n", retrieved[0][0].c_str(), retrieved[0][1].c_str(), retrieved[0][2].c_str());
+            if (retrieved[0][2] == _password) {
+                account = new Student(std::stoi(retrieved[0][0]), retrieved[0][1]);
             }
         }
     }

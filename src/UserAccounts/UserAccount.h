@@ -9,14 +9,14 @@
 
 class UserAccount {
     private:
-        int id {1189434};
+        int id = -1;
         std::string name {"User_Account_Name_Unset"};
 
     public:
-        UserAccount();
+        UserAccount(int _id, const std::string& _name);
 
-        std::string GetName() {return name;}
-        int GetId() {return id;}
+        [[nodiscard]] std::string GetName() const {return name;}
+        [[nodiscard]] int GetId() const {return id;}
 
 };
 

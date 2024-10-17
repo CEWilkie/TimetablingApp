@@ -7,6 +7,9 @@
 
 #include "UserAccounts/AccountManager.h"
 
+
+
+
 int main(int argc, char** argv) {
     QApplication application(argc, argv);
 
@@ -15,7 +18,7 @@ int main(int argc, char** argv) {
     windowStack->AddWindow(WINDOWID::STUDENTHOME, new StudentHomeWindow());
 
     // Set and show the log-in page
-    windowStack->SwitchWindow(WINDOWID::LOGIN);
+    windowStack->SwitchWindow(WINDOWID::STUDENTHOME);
 
     return QApplication::exec();
 }

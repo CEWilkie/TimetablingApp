@@ -1,0 +1,14 @@
+//
+// Created by cew05 on 17/10/2024.
+//
+
+#ifndef TIMETABLINGAPP_ADMINHOMEWINDOW_H
+#define TIMETABLINGAPP_ADMINHOMEWINDOW_H
+
+
+class AdminHomeWindow {
+
+};
+
+
+#endif //TIMETABLINGAPP_ADMINHOMEWINDOW_H
