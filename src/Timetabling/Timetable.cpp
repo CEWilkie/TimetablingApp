@@ -24,20 +24,16 @@ Lesson::Lesson(Module *_module, Group *_group, const std::string &_room, const s
     // Setup UI elements
     timeslotBase->setObjectName("ttSlotBase");
     moduleLabel->setWordWrap(true);
-    moduleLabel->setMinimumHeight(15);
     moduleLabel->setText("Software Design and Implementation");
-    teacherLabel->setWordWrap(true);
-    teacherLabel->setText("Peter Blanchfield");
+    moduleLabel->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    moduleLabel->setAlignment(Qt::AlignTop);
     roomLabel->setWordWrap(true);
     roomLabel->setText((QString)room.c_str());
-    packingLabel->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     timeslotLayout->rowStretch(1);
     timeslotLayout->addWidget(moduleLabel, 0, 0);
-    timeslotLayout->addWidget(teacherLabel, 1, 0);
-    timeslotLayout->addWidget(roomLabel, 2, 0);
-    timeslotLayout->addWidget(packingLabel, 3, 0);
+    timeslotLayout->addWidget(roomLabel, 1, 0);
 
-    for (int w = 0; w < 4; w++) {
+    for (int w = 0; w < 2; w++) {
         timeslotLayout->itemAt(w)->widget()->setObjectName("ttSlotInfo");
     }
 }
@@ -71,7 +67,7 @@ Timetable::Timetable(QWidget *_parentWidget) {
 
     // apply hour section labels to the rows
     for (int h = 0; h < 24; h++) {
-        timetableCanvas->setRowHeight(h, 50);
+        timetableCanvas->setRowHeight(h, 100);
         std::string timeslotLabel  = std::to_string((h > 12) ? h - 12 : h); // block start time
         timeslotLabel += (h < 12 ? "am -> " : "pm -> ");                        // until
         timeslotLabel += std::to_string((h+1 > 12) ? h+1 - 12 : h+1);       // block end time
