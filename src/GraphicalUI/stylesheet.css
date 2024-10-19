@@ -1,6 +1,6 @@
 QTableWidget {
     background: lightgray;
-    gridline-color: lightgray;
+    gridline-color: rgba(128, 128, 128, 0.22);
 }
 
 #ttSlotBase,

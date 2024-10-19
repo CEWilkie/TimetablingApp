@@ -15,11 +15,26 @@ Lesson::Lesson(Module *_module, Group *_group, const std::string &_room, const s
     room = _room;
     type = _type;
 
-    std::string startDateTime = _startDate + "-" + _startTime;
-    std::istringstream dateStream(_startDate);
-    dateStream >> std::get_time(&startTime, "%Y-%m-%d-%H-%M");
+    std::string startDateTime = _startDate + " " + _startTime;
+    std::istringstream dateStream(_startDate + " " + _startTime);
+    printf("%s\n", dateStream.str().c_str() );
+    dateStream >> std::get_time(&startTime, "%d-%m-%Y %H:%M");
 
-    d = {_duration[0], _duration[1]};
+    std::cout << std::put_time(&startTime, "%c") << std::endl;
+
+
+    d = _duration;
+    while (d[1] >= 60) {
+        //if for whatever reason the user gives a number of mins more than 60, properly convert to hours
+        d[0]++;
+        d[1] -= 60;
+    }
+    if (d[1] >= 30) {
+        // round up to nearest hour
+        d[0]++;
+        d[1] = 0;
+    }
+
 
     // Setup UI elements
     timeslotBase->setObjectName("ttSlotBase");
@@ -50,12 +65,12 @@ void Lesson::AddToTimetableDisplay(Timetable *_timetable) {
     // determine row, column from starting hour of timeslot day
     int row, column;
     row = startTime.tm_hour;
-    column = 6 + startTime.tm_wday;
-    if (column > 6) column -= 6;
+    column = (startTime.tm_wday > 0) ? startTime.tm_wday - 1 : 6;
 
+//    auto* l = new Lesson{nullptr, nullptr, "MAE124", "Tutorial", "20-10-2024", "15-00", d};
     _timetable->timetableCanvas->setCellWidget(row, column, timeslotBase);
-    printf("%d\n", d[0]);
-    _timetable->timetableCanvas->setSpan(0, 0, 2, 1);
+    printf("%d %d\n", startTime.tm_hour, d[0]);
+    _timetable->timetableCanvas->setSpan(row, column, d[0], 1);
 }
 
 
@@ -109,8 +124,21 @@ void Timetable::FetchLessons() {
 
     // populate lessons
 
-    duration d {2, 30};
-    auto* l = new Lesson{nullptr, nullptr, "MAE124", "Tutorial", "2024-10-19", "15-00", d};
+
+    duration d {2, 0};
+    auto* l = new Lesson{nullptr, nullptr, "SAT", "Tutorial", "19-10-2024", "9:00", d};
+    weekLessons.push_back(l);
+    l = new Lesson{nullptr, nullptr, "SUN", "Tutorial", "20-10-2024", "15:00", d};
+    weekLessons.push_back(l);
+    l = new Lesson{nullptr, nullptr, "MON", "Tutorial", "21-10-2024", "17:00", d};
+    weekLessons.push_back(l);
+    l = new Lesson{nullptr, nullptr, "TUE", "Tutorial", "22-10-2024", "12:00", d};
+    weekLessons.push_back(l);
+    l = new Lesson{nullptr, nullptr, "WED", "Tutorial", "23-10-2024", "13:00", d};
+    weekLessons.push_back(l);
+    l = new Lesson{nullptr, nullptr, "THU", "Tutorial", "24-10-2024", "11:00", d};
+    weekLessons.push_back(l);
+    l = new Lesson{nullptr, nullptr, "FRI", "Tutorial", "25-10-2024", "15:00", d};
     weekLessons.push_back(l);
 }
 
