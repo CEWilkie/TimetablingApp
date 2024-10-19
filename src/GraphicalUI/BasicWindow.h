@@ -25,17 +25,18 @@ class BasicWindow {
         QStackedWidget* centralWidget = new QStackedWidget(window);
 
         // Homepage
-        QWidget* cwHomepage = new QWidget();
+        QWidget* cwHomepage = new QWidget(centralWidget);
         QGridLayout* homepageLayout = new QGridLayout(cwHomepage);
 
         // Menubar
-        QMenu* userOptions = new QMenu;
+        QMenu* userOptions = new QMenu(window->menuWidget());
 
         // User Account associated with the window login instance
         UserAccount* userAccount {};
 
     public:
-        explicit BasicWindow();
+        BasicWindow();
+        ~BasicWindow();
 
         virtual void SetupWindow();
         virtual void CleanupWindow();

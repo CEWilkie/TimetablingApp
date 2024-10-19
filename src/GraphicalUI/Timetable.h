@@ -8,13 +8,13 @@
 #include <QTableWidget>
 #include <QLabel>
 #include <QGridLayout>
+#include <QPushButton>
 #include <ctime>
-#include <iomanip>
 
 #include "../Timetabling/Module.h"
 #include "../Timetabling/Group.h"
 
-typedef std::array<int, 2> duration;
+typedef std::array<int, 2> duration; // hour mins
 class Timetable;
 
 class Lesson {
@@ -31,10 +31,8 @@ class Lesson {
         // ui members
         QWidget* timeslotBase = new QWidget();
         QGridLayout* timeslotLayout = new QGridLayout(timeslotBase);
-        QLabel* moduleLabel = new QLabel("MODULE_NAME_UNSET");
-        QLabel* teacherLabel = new QLabel("TEACHER_NAME_UNSET");
-        QLabel* roomLabel = new QLabel("LOCATION_UNSET");
-        QLabel* packingLabel = new QLabel();
+        QLabel* moduleLabel = new QLabel("MODULE_NAME_UNSET", timeslotBase);
+        QLabel* roomLabel = new QLabel("LOCATION_UNSET", timeslotBase);
 
     public:
         Lesson(Module *_module, Group *_group, const std::string &_room, const std::string &_type,
@@ -48,15 +46,28 @@ class Lesson {
 
 class Timetable {
     private:
-        QTableWidget* timetableCanvas = new QTableWidget(24, 7, nullptr);
+        //
         std::vector<Lesson*> weekLessons {};
+        unsigned int week = 1;
+
+        // Timetable UI
+        QWidget* timetableBase = new QWidget();
+        QGridLayout* timetableLayout = new QGridLayout(timetableBase);
+        QTableWidget* timetableCanvas = new QTableWidget(24, 7, timetableBase);
+        QLabel* timetableWeek = new QLabel("Academic Week <WEEK>", timetableBase);
+        QLabel* timetableWeekDate = new QLabel("Week beginning: <DAY> of <MONTH>", timetableBase);
+        QPushButton* prevWeek = new QPushButton("<", timetableBase);
+        QPushButton* nextWeek = new QPushButton(">", timetableBase);
 
     public:
         explicit Timetable(QWidget* _parentWidget);
+        ~Timetable();
         void FetchLessons();
         void DisplayLessons();
+        void ResetScroll();
 
-        [[nodiscard]] QTableWidget* GetWidget() const { return timetableCanvas; };
+        [[nodiscard]] QWidget* GetBaseWidget() const { return timetableBase; };
+        [[nodiscard]] QTableWidget* GetTimetable() const { return timetableCanvas; };
 
         friend class Lesson;
 };

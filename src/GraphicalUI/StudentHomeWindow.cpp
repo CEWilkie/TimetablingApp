@@ -8,13 +8,12 @@ StudentHomeWindow::StudentHomeWindow() : BasicWindow() {
     window->menuBar()->addAction(viewTimetable);
 
     // Update the windows
-    centralWidget->addWidget(cwTimetable);
+    centralWidget->addWidget(timetable->GetBaseWidget());
 
     // Homepage layout
     homepageLayout->addWidget(welcomeLabel, 0, 0);
 
     // Timetable layout
-    timetableLayout->addWidget(timetable->GetWidget(), 0, 0);
     timetable->FetchLessons();
     timetable->DisplayLessons();
 
@@ -59,5 +58,7 @@ void StudentHomeWindow::CleanupWindow() {
  */
 
 void StudentHomeWindow::ViewTimetable() {
-    centralWidget->setCurrentWidget(cwTimetable);
+    centralWidget->setCurrentWidget(timetable->GetBaseWidget());
+
+    timetable->ResetScroll();
 }

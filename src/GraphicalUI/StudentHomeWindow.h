@@ -15,15 +15,13 @@
 class StudentHomeWindow : public BasicWindow {
     private:
         // Unique Menubar Options
-        QAction* viewTimetable = new QAction("&View Timetable");
+        QAction* viewTimetable = new QAction("&View Timetable", window->menuWidget());
 
         // Homepage
-        QLabel* welcomeLabel = new QLabel("Welcome _!");
+        QLabel* welcomeLabel = new QLabel("Welcome _!", cwHomepage);
 
         // Timetable
-        QWidget* cwTimetable = new QWidget(window);
-        QGridLayout* timetableLayout = new QGridLayout(cwTimetable);
-        Timetable* timetable = new Timetable(cwTimetable);
+        Timetable* timetable = new Timetable(centralWidget);
 
     public:
         StudentHomeWindow();
