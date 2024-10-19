@@ -47,7 +47,93 @@ int SQLite::OpenDatabase(const std::string &_file, const int _flags) {
  * returns errors from unsuitable functions.
  */
 
-int SQLite::Execute(const std::string &_function) {
+int SQLite::Execute(const std::string& _function, const std::vector<RDT>& _argTypes, const std::vector<std::string>& _argStrings) {
+    queryResults.clear();
+
+    sqlite3_stmt* stmt;
+    sqlResult = sqlite3_prepare_v2(db, _function.c_str(), _function.length(), &stmt, nullptr);
+    if (sqlResult != SQLITE_OK) {
+        errMsg = sqlite3_errmsg(db);
+        printf("statement preparation error: %s\n", errMsg.c_str());
+        return sqlResult;
+    }
+
+    for (int a = 0; a < _argStrings.size(); a++) {
+        // retrieve argument and type
+        RDT type = _argTypes[a];
+        const std::string& arg = _argStrings[a];
+
+        switch(type) {
+            case RDT::INT:
+                sqlResult = sqlite3_bind_int(stmt, a+1, std::stoi(arg));
+                break;
+
+            case RDT::DOUBLE:
+                sqlResult = sqlite3_bind_double(stmt, a+1, std::stod(arg));
+                break;
+
+            default: //RDT::TEXT
+                sqlResult = sqlite3_bind_text(stmt, a+1, arg.c_str(), -1, SQLITE_STATIC);
+        }
+
+        if (sqlResult != SQLITE_OK) {
+            errMsg = sqlite3_errmsg(db);
+            printf("argument binding error on column %d: %s\n", a, errMsg.c_str());
+            return sqlResult;
+        }
+
+        a++;
+    }
+
+    // step as necessary
+    while ((sqlResult = sqlite3_step(stmt)) != SQLITE_DONE) {
+        if (sqlResult == SQLITE_FAIL) {
+            errMsg = sqlite3_errmsg(db);
+            return sqlResult;
+        }
+
+        // Retrieve data returned, create new record to store
+        if (sqlResult == SQLITE_ROW) {
+            Record record;
+            record.nColumns = (int)_argStrings.size();
+
+            for (int a = 0; a < _argStrings.size(); a++) {
+                std::string colName = sqlite3_column_name(stmt, a);
+                record.columnNames.push_back(colName);
+                printf("%s", record.columnNames.back().c_str());
+
+                RDT type = _argTypes[a];
+                std::string colData;
+                switch(type) {
+                    case RDT::INT:
+                        colData = std::to_string(sqlite3_column_int(stmt, a+1));
+                        break;
+
+                    case RDT::DOUBLE:
+                        colData = std::to_string(sqlite3_column_double(stmt, a+1));
+                        break;
+
+                    default: //RDT::TEXT
+                        colData = std::string((const char*)sqlite3_column_text(stmt, a+1));
+                }
+                record.columnData.push_back(colData);
+            }
+
+            queryResults.push_back(record);
+        }
+
+    }
+
+    sqlite3_finalize(stmt);
+
+//    char* charErrMsg {};
+//    sqlResult = sqlite3_exec(db, _function.c_str(), SQLite::FetchResults, this, &charErrMsg);
+//    errMsg = (charErrMsg ? charErrMsg : "no error");
+    return sqlResult;
+}
+
+
+int SQLite::ExecuteUnchecked(const std::string &_function) {
     queryResults.clear();
 
     char* charErrMsg {};
@@ -56,7 +142,6 @@ int SQLite::Execute(const std::string &_function) {
     delete charErrMsg;
     return sqlResult;
 }
-
 
 
 /*

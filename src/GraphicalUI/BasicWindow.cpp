@@ -12,6 +12,7 @@ BasicWindow::BasicWindow() {
 
     // Window Layout
     window->setCentralWidget(centralWidget);
+    cwHomepage->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     centralWidget->addWidget(cwHomepage);
     centralWidget->setCurrentWidget(cwHomepage);
 

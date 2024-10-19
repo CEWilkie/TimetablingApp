@@ -9,6 +9,8 @@
 
 int main(int argc, char** argv) {
     QApplication application(argc, argv);
+
+    // Open and apply the stylesheet to the Qt Widgets
     QFile stylesheet("../src/graphicalUI/stylesheet.css");
     if (stylesheet.open(QIODevice::ReadOnly)) {
         QTextStream styleStream(&stylesheet);
@@ -23,7 +25,7 @@ int main(int argc, char** argv) {
     windowStack->AddWindow(WINDOWID::STUDENTHOME, new StudentHomeWindow());
 
     // Set and show the log-in page
-    windowStack->SwitchWindow(WINDOWID::STUDENTHOME);
+    windowStack->SwitchWindow(WINDOWID::LOGIN);
 
     return QApplication::exec();
 }

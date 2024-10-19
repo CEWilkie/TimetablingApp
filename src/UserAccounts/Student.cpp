@@ -4,7 +4,7 @@
 
 #include "Student.h"
 
-Student::Student(int _id, const std::string &_name) : UserAccount(_id, _name) {
+Student::Student(const std::string& _id, const std::string &_name) : UserAccount(_id, _name) {
 
 }
 

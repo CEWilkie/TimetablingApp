@@ -16,6 +16,12 @@ struct Record {
     std::vector<std::string> columnNames {};
 };
 
+// Record Data Types
+
+enum class RDT {
+        INT, TEXT, DOUBLE,
+};
+
 /*
  * Interface to simplify the usage of sqlite's functions/api.
  * Will automatically close the database once this class goes out of scope
@@ -24,6 +30,7 @@ struct Record {
 class SQLite {
     private:
         sqlite3* db {nullptr};
+
         std::string errMsg {"no error"};
         int sqlResult {SQLITE_OK};
 
@@ -39,7 +46,10 @@ class SQLite {
         ~SQLite();
 
         int OpenDatabase(const std::string& _file, int _flags);
-        int Execute(const std::string& _function);
+        int Execute(const std::string& _function, const std::vector<RDT>& _argTypes,
+                    const std::vector<std::string>& _argStrings);
+
+        int ExecuteUnchecked(const std::string& _function);
 
         void OutputResults() const;
         [[nodiscard]] std::pair<int, std::string> GetLatestError();

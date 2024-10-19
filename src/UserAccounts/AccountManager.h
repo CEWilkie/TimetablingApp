@@ -27,7 +27,7 @@ inline std::string EncryptString(const std::string& _s) {
  * probably should encrypt stored passwords better but shhhh
  */
 
-inline UserAccount* AttemptLogin(const std::string& _userType, const int _userID, const std::string& _password) {
+inline UserAccount* AttemptLogin(const char _userType, const std::string &_username, const std::string& _password) {
     SQLite login;
 
     // If the user database does not exist, then fail to log in
@@ -39,11 +39,20 @@ inline UserAccount* AttemptLogin(const std::string& _userType, const int _userID
     // user database exists, branch into admin/student type login
     UserAccount* account {};
 
-    // STUDENT
-    if (_userType == "n" || _userType == "N") {
-        std::string search = "select id, name, password from Student where id = " + std::to_string(_userID) + ";";
-        if (login.Execute(search) != SQLITE_OK) {
+    // STUDENT (aka not admin)
+    if (tolower(_userType) == 'n') {
+        // ensure student id is a number for safe execution
+        std::string search;
+        try {
+            int userid = std::stoi(_username);
+            search = "select id, name, password from Student where id = " + std::to_string(userid) + ";";
+        } catch (std::exception& e) {
+            return account;
+        }
+
+        if (login.ExecuteUnchecked(search) != SQLITE_OK) {
             printf("select error: %s\n", login.GetLatestError().second.c_str());
+            return account;
         }
 
         login.OutputResults();
@@ -52,7 +61,35 @@ inline UserAccount* AttemptLogin(const std::string& _userType, const int _userID
         if (!retrieved.empty()) {
             printf("%s %s %s\n", retrieved[0][0].c_str(), retrieved[0][1].c_str(), retrieved[0][2].c_str());
             if (retrieved[0][2] == _password) {
-                account = new Student(std::stoi(retrieved[0][0]), retrieved[0][1]);
+                account = new Student(retrieved[0][0], retrieved[0][1]);
+            }
+        }
+    }
+
+    // ADMIN
+    else if (tolower(_userType) == 'a') {
+        // TODO: WARNING ADMIN LOGIN IS UNSAFE
+
+        std::string search = "select username, password, isadmin from Staff where username = '" + _username + "';";
+        if (login.ExecuteUnchecked(search) != SQLITE_OK) {
+            printf("select error: %s\n", login.GetLatestError().second.c_str());
+            return account;
+        }
+
+        login.OutputResults();
+
+        auto retrieved = login.GetRecordValuesFor({"username", "password", "isadmin"}, 0, 1);
+        if (!retrieved.empty()) {
+            printf("%s %s %s\n", retrieved[0][0].c_str(), retrieved[0][1].c_str(), retrieved[0][2].c_str());
+
+            // ADMIN
+            if (retrieved[0][1] == _password && retrieved[0][2] == "1") {
+                account = new Administrator(retrieved[0][0]);
+            }
+
+            // STAFF
+            else if (retrieved[0][1] == _password) {
+
             }
         }
     }

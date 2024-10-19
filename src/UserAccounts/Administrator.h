@@ -5,6 +5,8 @@
 #ifndef TIMETABLINGAPP_ADMINISTRATOR_H
 #define TIMETABLINGAPP_ADMINISTRATOR_H
 
+#include "UserAccount.h"
+
 /*
  * Admin User Capabilities (Core Features):
 1. Add, edit, and delete modules.
@@ -17,8 +19,12 @@
 8. Search for timetable conflicts (Advanced Feature).
  */
 
-class Administrator {
+class Administrator : public UserAccount {
+    private:
 
+
+    public:
+        Administrator(const std::string& _username);
 };
 
 

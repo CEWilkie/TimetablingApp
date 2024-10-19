@@ -7,32 +7,42 @@
 #include "../UserAccounts/AccountManager.h"
 
 LoginWindow::LoginWindow() : BasicWindow() {
-    // No need for user to access this from login screen
+    // No need for user to access menubar from login screen
     window->menuBar()->hide();
 
     // add widgets into layout positions
     homepageLayout->rowStretch(1);
-    homepageLayout->addWidget(usernameLabel, 0, 0);
-    homepageLayout->addWidget(passwordLabel, 1, 0);
-    homepageLayout->addWidget(usernameField, 0, 1);
-    homepageLayout->addWidget(passwordField, 1, 1);
-    homepageLayout->addWidget(loginButton, 2, 0, 1, 2);
-    homepageLayout->addWidget(userErrorNotifLabel, 3, 0, 1, 2);
+    homepageLayout->addWidget(loginWelcomeLabel, 0, 0, 1, 3, Qt::AlignJustify);
+    homepageLayout->addWidget(usernameLabel, 1, 0, Qt::AlignRight);
+    homepageLayout->addWidget(passwordLabel, 2, 0, Qt::AlignRight);
+    homepageLayout->addWidget(usernameField, 1, 1, Qt::AlignJustify);
+    homepageLayout->addWidget(passwordField, 2, 1, Qt::AlignJustify);
+    homepageLayout->addWidget(loginButton, 3, 1, 1, 1, Qt::AlignJustify);
+    homepageLayout->addWidget(userErrorNotifLabel, 4, 0, 1, 3);
+    homepageLayout->addWidget(staffLogin, 5, 1, 1, 1, Qt::AlignJustify);
+    homepageLayout->addWidget(studentLogin, 6, 1, 1, 1, Qt::AlignJustify);
 
     // additional widget setup
-    usernameField->setMaximumWidth(200);
+    usernameField->setFixedSize(200, 20);
     usernameField->setPlaceholderText("username. . .");
-    passwordField->setMaximumWidth(200);
+    passwordField->setFixedSize(200, 20);
     passwordField->setPlaceholderText("password. . .");
     passwordField->setEchoMode(QLineEdit::Password);
 
-    userErrorNotifLabel->setAlignment(Qt::AlignmentFlag::AlignJustify);
-    userErrorNotifLabel->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
+    loginButton->setFixedSize(passwordField->size());
+    staffLogin->setFixedSize(passwordField->size());
+    studentLogin->setFixedSize(passwordField->size());
 
-    // Connect widgets to functions with lambda [this]{func();} or std::bind(&this::func, this)
+    userErrorNotifLabel->setObjectName("userErrorNotifLabel");
+    userErrorNotifLabel->setAlignment(Qt::AlignmentFlag::AlignJustify);
+    userErrorNotifLabel->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+
+    // Connect widgets to functions with lambda [this]{func();} aka std::bind(&this::func, this)
     QObject::connect(loginButton, &QPushButton::clicked, [this] { UserLogin(); });
     QObject::connect(usernameField, &QLineEdit::returnPressed, [this]{ UserLogin();});
     QObject::connect(passwordField, &QLineEdit::returnPressed, [this]{ UserLogin();});
+    QObject::connect(staffLogin, &QPushButton::clicked, [this]{ SwitchLoginToType('a');});
+    QObject::connect(studentLogin, &QPushButton::clicked, [this]{ SwitchLoginToType('s');});
 }
 
 void LoginWindow::UpdateUserNotifLabel(const QString& _notifString) {
@@ -40,30 +50,36 @@ void LoginWindow::UpdateUserNotifLabel(const QString& _notifString) {
 }
 
 void LoginWindow::UserLogin() {
+    // Clear any previous errors
+    UpdateUserNotifLabel("");
     QString userErrorPrompt = "";
+
+    // Missing input error
     if (usernameField->text().isEmpty() || passwordField->text().isEmpty()) {
         passwordField->setFocus();
         return UpdateUserNotifLabel("Please enter a username and password into the provided fields.");
     }
 
-    // fetch user type from start of username, and substr the remainder as the user id
-    std::string userType;
-    int id;
-    try {
-        userType = (char)tolower(usernameField->text().toStdString()[0]);
-        id = std::stoi(usernameField->text().toStdString().substr(1, std::string::npos));
-    } catch (std::exception &e) {
-        usernameField->setFocus();
-        return UpdateUserNotifLabel("Invalid username format.");
+    char usertype;
+    std::string username;
+    if (attemptLoginAsStaff) {
+        // set usertype as a, and use full username for staff name
+        usertype = 'a'; // for admin/staff
+        username = usernameField->text().toStdString();
+    }
+    else {
+        // fetch user type from start of username, and substr the remainder as the username
+        usertype = (char)tolower(usernameField->text().toStdString()[0]);
+        username = usernameField->text().toStdString().substr(1, std::string::npos);
     }
 
-    UserAccount* user = AttemptLogin(userType, id, passwordField->text().toStdString());
+    UserAccount* user = AttemptLogin(usertype, username, passwordField->text().toStdString());
     if (user != nullptr) {
         // checks passed, user logs in, clear inputs should user return to window
         usernameField->setText("");
         passwordField->setText("");
 
-        WINDOWID userWindow = (userType == "n") ? WINDOWID::STUDENTHOME : WINDOWID::ADMINHOME;
+        WINDOWID userWindow = (usertype == 'n') ? WINDOWID::STUDENTHOME : WINDOWID::ADMINHOME;
 
         // later split login type depending upon username
         windowStack->SwitchWindow(userWindow);
@@ -75,6 +91,20 @@ void LoginWindow::UserLogin() {
     // failed login
     UpdateUserNotifLabel("Invalid username or password, please try again.");
 }
+
+
+void LoginWindow::SwitchLoginToType(char userType) {
+    // switch to admin login
+    if (userType == 'a') {
+        attemptLoginAsStaff = true;
+        loginWelcomeLabel->setText("Staff Login");
+    }
+    else {
+        attemptLoginAsStaff = false;
+        loginWelcomeLabel->setText("Student Login");
+    }
+}
+
 
 void LoginWindow::SetupWindow() {
 
