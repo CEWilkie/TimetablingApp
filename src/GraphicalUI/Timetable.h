@@ -11,8 +11,8 @@
 #include <ctime>
 #include <iomanip>
 
-#include "Module.h"
-#include "Group.h"
+#include "../Timetabling/Module.h"
+#include "../Timetabling/Group.h"
 
 typedef std::array<int, 2> duration;
 class Timetable;

@@ -9,7 +9,7 @@
 #include <QTableWidget>
 
 #include "BasicWindow.h"
-#include "../Timetabling/Timetable.h"
+#include "Timetable.h"
 #include "../UserAccounts/Student.h"
 
 class StudentHomeWindow : public BasicWindow {

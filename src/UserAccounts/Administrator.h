@@ -24,7 +24,7 @@ class Administrator : public UserAccount {
 
 
     public:
-        Administrator(const std::string& _username);
+        explicit Administrator(const std::string& _username);
 };
 
 

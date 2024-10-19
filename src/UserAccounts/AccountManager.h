@@ -5,15 +5,16 @@
 #ifndef TIMETABLINGAPP_ACCOUNTMANAGER_H
 #define TIMETABLINGAPP_ACCOUNTMANAGER_H
 
-#include <filesystem>
 #include <iostream>
 #include <fstream>
 
-#include "Student.h"
-#include "Administrator.h"
 #include "../../sqlite3/SQLiteActor.h"
 
-// TODO: improve this
+#include "Student.h"
+#include "Administrator.h"
+#include "Staff.h"
+
+// TODO: improve password string encryption for storage in db
 inline std::string EncryptString(const std::string& _s) {
     return _s;
 }
@@ -31,7 +32,7 @@ inline UserAccount* AttemptLogin(const char _userType, const std::string &_usern
     SQLite login;
 
     // If the user database does not exist, then fail to log in
-    if (login.OpenDatabase("../users.db", SQLITE_OPEN_READWRITE) != SQLITE_OK) {
+    if (login.OpenDatabase("../databases/users.db", SQLITE_OPEN_READONLY) != SQLITE_OK) {
         printf("%s.\nAssume database does not exist", login.GetLatestError().second.c_str());
         return nullptr;
     }

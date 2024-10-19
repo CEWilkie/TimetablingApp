@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-#include "sqlite3.h"
+#include "vendor/sqlite3.h"
 
 struct Record {
     int nColumns {};
