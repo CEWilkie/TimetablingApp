@@ -29,10 +29,10 @@ class Lesson {
         // Teacher/lecturer
 
         // ui members
-        QWidget* timeslotBase = new QWidget();
-        QGridLayout* timeslotLayout = new QGridLayout(timeslotBase);
-        QLabel* moduleLabel = new QLabel("MODULE_NAME_UNSET", timeslotBase);
-        QLabel* roomLabel = new QLabel("LOCATION_UNSET", timeslotBase);
+        std::unique_ptr<QWidget> timeslotBase = std::make_unique<QWidget>();
+        QGridLayout* timeslotLayout = new QGridLayout(timeslotBase.get());
+        QLabel* moduleLabel = new QLabel("MODULE_NAME_UNSET", timeslotBase.get());
+        QLabel* roomLabel = new QLabel("LOCATION_UNSET", timeslotBase.get());
 
     public:
         Lesson(Module *_module, Group *_group, const std::string &_room, const std::string &_type,
@@ -53,14 +53,14 @@ class Timetable {
         tm weekStart {0,0,0,1,8,124};
 
         // Timetable UI
-        QWidget* timetableBase = new QWidget();
-        QGridLayout* timetableLayout = new QGridLayout(timetableBase);
-        QTableWidget* timetableCanvas = new QTableWidget(24, 7, timetableBase);
-        QLabel* timetableWeek = new QLabel("Academic Week <WEEK>", timetableBase);
-        QLabel* timetableWeekDate = new QLabel("Week beginning: <DAY> of <MONTH>", timetableBase);
-        QPushButton* prevWeek = new QPushButton("<", timetableBase);
-        QPushButton* nextWeek = new QPushButton(">", timetableBase);
-        QPushButton* resetWeek = new QPushButton("Return to this week", timetableBase);
+        std::unique_ptr<QWidget> timetableBase = std::make_unique<QWidget>();
+        QGridLayout* timetableLayout = new QGridLayout(timetableBase.get());
+        QTableWidget* timetableCanvas = new QTableWidget(24, 7, timetableBase.get());
+        QLabel* timetableWeek = new QLabel("Academic Week <WEEK>", timetableBase.get());
+        QLabel* timetableWeekDate = new QLabel("Week beginning: <DAY> of <MONTH>", timetableBase.get());
+        QPushButton* prevWeek = new QPushButton("<", timetableBase.get());
+        QPushButton* nextWeek = new QPushButton(">", timetableBase.get());
+        QPushButton* resetWeek = new QPushButton("Return to this week", timetableBase.get());
 
         //
         void UpdateWeekLabels();
@@ -73,7 +73,7 @@ class Timetable {
         void DisplayLessons();
         void ResetScroll();
 
-        [[nodiscard]] QWidget* GetBaseWidget() const { return timetableBase; };
+        [[nodiscard]] QWidget* GetBaseWidget() const { return timetableBase.get(); };
         [[nodiscard]] QTableWidget* GetTimetable() const { return timetableCanvas; };
 
         friend class Lesson;

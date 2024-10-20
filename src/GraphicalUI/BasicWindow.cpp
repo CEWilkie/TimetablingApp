@@ -29,10 +29,7 @@ BasicWindow::BasicWindow() {
     QObject::connect(logout, &QAction::triggered, [this]{LogOut();});
 }
 
-BasicWindow::~BasicWindow() {
-    // cascading delete of all child widgets to free memory
-    delete window;
-}
+BasicWindow::~BasicWindow() = default;
 
 void BasicWindow::Homepage() {
     centralWidget->setCurrentWidget(cwHomepage);

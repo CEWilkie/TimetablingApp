@@ -51,13 +51,7 @@ Lesson::Lesson(Module *_module, Group *_group, const std::string &_room, const s
     }
 }
 
-Lesson::~Lesson() {
-    // cascading delete of all child widgets to free memory
-    // unique_ptr? never heard of it
-    printf("lesson destroyed!\n");
-
-    delete timeslotBase;
-};
+Lesson::~Lesson() = default;
 
 void Lesson::AddToTimetableDisplay(Timetable *_timetable) {
     if (_timetable == nullptr) return;
@@ -73,7 +67,7 @@ void Lesson::AddToTimetableDisplay(Timetable *_timetable) {
     column = (startTime.tm_wday > 0) ? startTime.tm_wday - 1 : 6;
 
 //    auto* l = new Lesson{nullptr, nullptr, "MAE124", "Tutorial", "20-10-2024", "15-00", d};
-    _timetable->timetableCanvas->setCellWidget(row, column, timeslotBase);
+    _timetable->timetableCanvas->setCellWidget(row, column, timeslotBase.get());
     _timetable->timetableCanvas->setSpan(row, column, d[0], 1);
 }
 
@@ -88,6 +82,7 @@ void Lesson::RemoveFromTimetableDisplay(Timetable *_timetable) {
     row = startTime.tm_hour - 1;
     column = (startTime.tm_wday > 0) ? startTime.tm_wday - 1 : 6;
 
+    // remove the lesson widget from the table
     _timetable->timetableCanvas->setCellWidget(row, column, nullptr);
 }
 
@@ -114,6 +109,9 @@ Timetable::Timetable(QWidget *_parentWidget) {
     // Apply labels to the columns
     QStringList headers {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
     timetableCanvas->setHorizontalHeaderLabels(headers);
+    for (int h = 0; h < headers.size(); h++) {
+        timetableCanvas->setColumnWidth(h, 100);
+    }
 
     // apply hour section labels to the rows
     for (int h = 0; h < 24; h++) {
@@ -122,7 +120,7 @@ Timetable::Timetable(QWidget *_parentWidget) {
         timeslotLabel += std::to_string((h+1 > 12) ? h+1 - 12 : h+1);       // block end time
         timeslotLabel += ((h+1 < 12 || h+1 == 24) ? "am" : "pm");
 
-        timetableCanvas->setRowHeight(h, 100);
+        timetableCanvas->setRowHeight(h, 50);
         timetableCanvas->setVerticalHeaderItem(h, new QTableWidgetItem(timeslotLabel.c_str()));
         timetableCanvas->verticalHeaderItem(h)->setTextAlignment(Qt::AlignCenter);
     }
@@ -137,10 +135,7 @@ Timetable::Timetable(QWidget *_parentWidget) {
     QObject::connect(resetWeek, &QPushButton::clicked, [this]{SetToCurrentWeek(); FetchLessons();});
 }
 
-Timetable::~Timetable() {
-    // cascading delete of all child widgets to free memory
-    delete timetableBase;
-}
+Timetable::~Timetable() = default;
 
 void Timetable::FetchLessons() {
     // remove previous retrieved lessons from storage and from table widgets

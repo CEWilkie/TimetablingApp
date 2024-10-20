@@ -21,8 +21,8 @@
 class BasicWindow {
     protected:
         // Universal Window Body objects
-        QMainWindow* window = new QMainWindow;
-        QStackedWidget* centralWidget = new QStackedWidget(window);
+        std::unique_ptr<QMainWindow> window = std::make_unique<QMainWindow>();
+        QStackedWidget* centralWidget = new QStackedWidget(window.get());
 
         // Homepage
         QWidget* cwHomepage = new QWidget(centralWidget);
@@ -43,7 +43,7 @@ class BasicWindow {
 
         void SetAccount(UserAccount* _account);
 
-        [[nodiscard]] QMainWindow* Window() const {return window;}
+        [[nodiscard]] QMainWindow* Window() const {return window.get();}
 
     public slots:
         void Homepage();
