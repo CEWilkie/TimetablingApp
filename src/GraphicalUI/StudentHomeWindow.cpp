@@ -15,7 +15,6 @@ StudentHomeWindow::StudentHomeWindow() : BasicWindow() {
 
     // Timetable layout
     timetable->FetchLessons();
-    timetable->DisplayLessons();
 
     // additional widget setup
     welcomeLabel->setAlignment(Qt::AlignmentFlag::AlignJustify);
@@ -48,6 +47,7 @@ void StudentHomeWindow::SetupWindow() {
 void StudentHomeWindow::CleanupWindow() {
     // revert menubar to default
     userOptions->removeAction(viewTimetable);
+    centralWidget->setCurrentWidget(cwHomepage);
 }
 
 

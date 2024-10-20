@@ -40,6 +40,7 @@ class Lesson {
         ~Lesson();
 
         void AddToTimetableDisplay(Timetable* _timetable);
+        void RemoveFromTimetableDisplay(Timetable* _timetable);
 };
 
 
@@ -47,8 +48,9 @@ class Lesson {
 class Timetable {
     private:
         //
-        std::vector<Lesson*> weekLessons {};
+        std::vector<std::unique_ptr<Lesson>> weekLessons {};
         unsigned int week = 1;
+        tm weekStart {0,0,0,1,8,124};
 
         // Timetable UI
         QWidget* timetableBase = new QWidget();
@@ -58,6 +60,11 @@ class Timetable {
         QLabel* timetableWeekDate = new QLabel("Week beginning: <DAY> of <MONTH>", timetableBase);
         QPushButton* prevWeek = new QPushButton("<", timetableBase);
         QPushButton* nextWeek = new QPushButton(">", timetableBase);
+        QPushButton* resetWeek = new QPushButton("Return to this week", timetableBase);
+
+        //
+        void UpdateWeekLabels();
+        void SetToCurrentWeek();
 
     public:
         explicit Timetable(QWidget* _parentWidget);
@@ -70,6 +77,9 @@ class Timetable {
         [[nodiscard]] QTableWidget* GetTimetable() const { return timetableCanvas; };
 
         friend class Lesson;
+
+    public slots:
+        void IncrementWeek(int _inc);
 };
 
 

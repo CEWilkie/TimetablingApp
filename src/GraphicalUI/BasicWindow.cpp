@@ -8,13 +8,13 @@
 BasicWindow::BasicWindow() {
     // Set up window
     window->setWindowTitle("Qt Window");
-    window->resize(500,500); // make stored vars
 
     // Window Layout
     window->setCentralWidget(centralWidget);
     cwHomepage->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     centralWidget->addWidget(cwHomepage);
     centralWidget->setCurrentWidget(cwHomepage);
+    centralWidget->setMinimumSize(1000, 700);
 
     // Set up universal menubar (may be disabled by some windows)
     userOptions->setTitle("&UserOptions");
@@ -54,11 +54,9 @@ void BasicWindow::CleanupWindow() {
 }
 
 void BasicWindow::SetAccount(UserAccount *_account) {
-    if (_account == nullptr) {
-        // run window cleanup -> return to defaults. Effectively sign out
-        CleanupWindow();
-        return;
-    }
+    // run window cleanup -> return to defaults. Effectively sign out
+    CleanupWindow();
+    if (_account == nullptr) return;
 
     if (userAccount == nullptr || userAccount->GetId() != _account->GetId()) {
         userAccount = _account;
