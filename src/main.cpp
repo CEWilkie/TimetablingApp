@@ -3,6 +3,7 @@
 
 #include "GraphicalUI/StudentHomeWindow.h"
 #include "GraphicalUI/LoginWindow.h"
+#include "GraphicalUI/AdminHomeWindow.h"
 #include "GraphicalUI/WindowStack.h"
 
 int main(int argc, char** argv) {
@@ -21,9 +22,10 @@ int main(int argc, char** argv) {
     // Initialise the windows
     windowStack->AddWindow(WINDOWID::LOGIN, new LoginWindow());
     windowStack->AddWindow(WINDOWID::STUDENTHOME, new StudentHomeWindow());
+    windowStack->AddWindow(WINDOWID::ADMINHOME, new AdminHomeWindow());
 
     // Set and show the log-in page
-    windowStack->SwitchWindow(WINDOWID::STUDENTHOME);
+    windowStack->SwitchWindow(WINDOWID::ADMINHOME);
 
     return QApplication::exec();
 }

@@ -46,7 +46,7 @@ class BasicWindow {
         [[nodiscard]] QMainWindow* Window() const {return window.get();}
 
     public slots:
-        void Homepage();
+        virtual void Homepage();
         void LogOut();
 };
 

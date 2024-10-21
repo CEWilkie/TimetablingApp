@@ -5,17 +5,32 @@ QTableWidget {
 
 #ttSlotBase,
 #ttSlotInfo {
-    background: lightblue;
     color: black;
     font-style: normal;
 }
 
 #ttSlotBase {
     border: 2px outset black;
+    background: lightblue;
     border-radius: 10px;
 }
 
 #userErrorNotifLabel {
     border: 2px ridge black;
     color: red;
+}
+
+#baseContainerWidget {
+    background: lightgray;
+    border: 2px ridge black;
+    color: black;
+}
+
+#standardLabel {
+    color: black;
+}
+
+#actionIcon {
+    border: 1px ridge black;
+    background: mediumseagreen;
 }

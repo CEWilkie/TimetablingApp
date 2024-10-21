@@ -18,8 +18,8 @@ BasicWindow::BasicWindow() {
 
     // Set up universal menubar (may be disabled by some windows)
     userOptions->setTitle("&UserOptions");
-    auto homepage = new QAction("Home");
-    auto logout = new QAction("Log Out");
+    auto homepage = new QAction("Home", userOptions);
+    auto logout = new QAction("Log Out", userOptions);
     userOptions->addActions({homepage, logout});
 
     window->menuBar()->addMenu(userOptions);

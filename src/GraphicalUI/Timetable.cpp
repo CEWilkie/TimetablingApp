@@ -19,8 +19,6 @@ Lesson::Lesson(Module *_module, Group *_group, const std::string &_room, const s
     std::istringstream dateStream(_startDate + " " + _startTime);
     dateStream >> std::get_time(&startTime, "%d-%m-%Y %H:%M");
 
-    std::cout << std::put_time(&startTime, "%c") << std::endl;
-
     d = _duration;
     while (d[1] >= 60) {
         //if for whatever reason the user gives a number of mins more than 60, properly convert to hours
@@ -58,7 +56,6 @@ void Lesson::AddToTimetableDisplay(Timetable *_timetable) {
 
     // ensure lesson is scheduled for the current displayed week
     time_t week = mktime(&_timetable->weekStart);
-    std::cout << std::put_time(&_timetable->weekStart, "%c") << std::endl;
     time_t t = mktime(&startTime);
     if (t < week || t > week + time_t(7*60*60*24)) return;
 
@@ -171,6 +168,8 @@ void Timetable::FetchLessons() {
 
     // Now display the fetched lessons
     DisplayLessons();
+
+
 }
 
 void Timetable::DisplayLessons() {
@@ -243,21 +242,12 @@ void Timetable::SetToCurrentWeek() {
         daysSinceStart += acYearStart->tm_wday - 1;
     }
 
-//    printf("days since: %f week: %f\n", daysSinceStart, (daysSinceStart/7.0) + 1);
-//    std::cout << std::put_time(&testTm, "%c") << std::endl;
-//    std::cout << std::put_time(acYearStart, "%c") << std::endl;
-
     // set week
     week = int(daysSinceStart / 7.0) + 1;
-
-    printf("NOW: %lld\n", now);
 
     auto t = acYearStartTime + time_t(rawDaysSinceStart*60*60*24);
     auto seconds = time_t((rawDaysSinceStart - (int)rawDaysSinceStart) * 60 * 60 * 24);
     now = now - seconds;
-
-    printf("%lld", seconds);
-    printf("NOW: %lld\n", now);
 
     weekStart = *localtime(&now);
     if (weekStart.tm_wday != 1) {
@@ -266,8 +256,6 @@ void Timetable::SetToCurrentWeek() {
         t -= seconds;
         weekStart = *localtime(&t);
     }
-
-    std::cout << std::put_time(&weekStart, "%c") << std::endl;
 
     UpdateWeekLabels();
 }
