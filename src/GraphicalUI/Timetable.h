@@ -9,6 +9,7 @@
 #include <QLabel>
 #include <QGridLayout>
 #include <QPushButton>
+#include <QComboBox>
 #include <ctime>
 
 #include "../Timetabling/Module.h"
@@ -61,8 +62,13 @@ class Timetable {
         QPushButton* prevWeek = new QPushButton("<", timetableBase.get());
         QPushButton* nextWeek = new QPushButton(">", timetableBase.get());
         QPushButton* resetWeek = new QPushButton("Return to this week", timetableBase.get());
+        QPushButton* exportTimetable = new QPushButton("Download Timetable", timetableBase.get());
+        QLabel* moduleSearchLabel = new QLabel("Show only for Module:", timetableBase.get());
+        QComboBox* moduleSelect = new QComboBox(timetableBase.get());
+        QLabel* teacherSearchLabel = new QLabel("Show only for Teacher:", timetableBase.get());
+        QComboBox* teacherSelect = new QComboBox(timetableBase.get());
 
-        //
+        // Table Functionality
         void UpdateWeekLabels();
         void SetToCurrentWeek();
 

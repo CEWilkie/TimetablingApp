@@ -58,8 +58,9 @@ void Lesson::AddToTimetableDisplay(Timetable *_timetable) {
 
     // ensure lesson is scheduled for the current displayed week
     time_t week = mktime(&_timetable->weekStart);
+    std::cout << std::put_time(&_timetable->weekStart, "%c") << std::endl;
     time_t t = mktime(&startTime);
-    if (t < week - (60*60*24) || t > week + (6*60*60*24)) return;
+    if (t < week || t > week + time_t(7*60*60*24)) return;
 
     // determine row, column from starting hour of timeslot day
     int row, column;
@@ -100,6 +101,11 @@ Timetable::Timetable(QWidget *_parentWidget) {
     timetableLayout->addWidget(timetableWeekDate, 1, 1, 1, 1, Qt::AlignJustify);
     timetableLayout->addWidget(resetWeek, 2, 1, 1, 1, Qt::AlignJustify);
     timetableLayout->addWidget(timetableCanvas, 3, 0, 1, 3);
+    timetableLayout->addWidget(exportTimetable, 4, 2, 1, 1, Qt::AlignRight);
+    timetableLayout->addWidget(moduleSearchLabel, 4, 0, 1, 1, Qt::AlignRight);
+    timetableLayout->addWidget(moduleSelect, 4, 1, 1, 1, Qt::AlignJustify);
+    timetableLayout->addWidget(teacherSearchLabel, 5, 0, 1, 1, Qt::AlignRight);
+    timetableLayout->addWidget(teacherSelect, 5, 1, 1, 1, Qt::AlignJustify);
 
     // prevent user interaction / editing of the table cells
     timetableCanvas->setEditTriggers(QAbstractItemView::NoEditTriggers);
@@ -244,14 +250,22 @@ void Timetable::SetToCurrentWeek() {
     // set week
     week = int(daysSinceStart / 7.0) + 1;
 
+    printf("NOW: %lld\n", now);
 
     auto t = acYearStartTime + time_t(rawDaysSinceStart*60*60*24);
+    auto seconds = time_t((rawDaysSinceStart - (int)rawDaysSinceStart) * 60 * 60 * 24);
+    now = now - seconds;
+
+    printf("%lld", seconds);
+    printf("NOW: %lld\n", now);
+
     weekStart = *localtime(&now);
     if (weekStart.tm_wday != 1) {
         int subDays = (weekStart.tm_wday > 0) ? weekStart.tm_wday - 1 : 6;
         t -= subDays*60*60*24;
+        t -= seconds;
+        weekStart = *localtime(&t);
     }
-    weekStart = *localtime(&t);
 
     std::cout << std::put_time(&weekStart, "%c") << std::endl;
 
