@@ -84,11 +84,6 @@ void Lesson::RemoveFromTimetableDisplay(Timetable *_timetable) {
     _timetable->timetableCanvas->setCellWidget(row, column, nullptr);
 }
 
-
-
-
-#include <QScrollBar>
-
 Timetable::Timetable(QWidget *_parentWidget) {
     // Setup timetable ui widgets
     timetableBase->setParent(_parentWidget);

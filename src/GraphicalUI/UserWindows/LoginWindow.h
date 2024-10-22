@@ -5,9 +5,6 @@
 #ifndef TIMETABLINGAPP_LOGINWINDOW_H
 #define TIMETABLINGAPP_LOGINWINDOW_H
 
-#include <QLineEdit>
-#include <QLabel>
-
 #include "BasicWindow.h"
 
 class LoginWindow : public BasicWindow {

@@ -4,7 +4,7 @@
 
 #include "LoginWindow.h"
 #include "WindowStack.h"
-#include "../UserAccounts/AccountManager.h"
+#include "../../UserAccounts/AccountManager.h"
 
 LoginWindow::LoginWindow() : BasicWindow() {
     // No need for user to access menubar from login screen

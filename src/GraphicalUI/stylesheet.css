@@ -34,3 +34,10 @@ QTableWidget {
     border: 1px ridge black;
     background: mediumseagreen;
 }
+
+#bannerLabel {
+    background: darkslategrey;
+    font-size: 15px;
+    font-weight: bold;
+    padding: 5px;
+}

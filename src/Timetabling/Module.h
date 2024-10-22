@@ -18,6 +18,7 @@ class Module {
 
 
     public:
+        Module();
 
 };
 

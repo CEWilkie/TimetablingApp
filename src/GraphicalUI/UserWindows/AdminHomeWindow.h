@@ -5,54 +5,11 @@
 #ifndef TIMETABLINGAPP_ADMINHOMEWINDOW_H
 #define TIMETABLINGAPP_ADMINHOMEWINDOW_H
 
-#include <QLabel>
-#include <QTableWidget>
-#include <QHeaderView>
-#include <QLineEdit>
-
 #include <functional>
 
 #include "BasicWindow.h"
-
-
-// shove all this somewhere else later
-class Status {
-    private:
-        std::unique_ptr<QWidget> statusBase = std::make_unique<QWidget>();
-        QGridLayout* statusLayout = new QGridLayout(statusBase.get());
-        QLabel* statusName = new QLabel("<STATUS NAME>", statusBase.get());
-        QLabel* actionLabel = new QLabel("No actions required", statusBase.get());
-        QLabel* actionIcon = new QLabel(statusBase.get());
-
-    public:
-        explicit Status(const std::string& _l);
-
-        [[nodiscard]] QWidget* GetBaseWidget() const { return statusBase.get(); };
-};
-typedef std::vector<std::unique_ptr<Status>> StatusList;
-
-class StatusTable {
-    private:
-        std::unique_ptr<QWidget> tableBase = std::make_unique<QWidget>();
-        QGridLayout* baseLayout = new QGridLayout(tableBase.get());
-        QLabel* label = new QLabel("Status Table", tableBase.get());
-        QTableWidget* table = new QTableWidget(10, 1, tableBase.get());
-
-        StatusList statusList {};
-        std::function<StatusList()> fetchStatusFunction {};
-
-    public:
-        StatusTable(const std::string& _label, std::function<StatusList()> _fsFunc);
-        ~StatusTable() = default;
-
-        void PopulateTable();
-
-        [[nodiscard]] QWidget* GetBaseWidget() const { return tableBase.get(); }
-
-};
-
-
-
+#include "../ComplexWidgets/StatusTable.h"
+#include "../../Timetabling/Module.h"
 
 /*
  * Add, edit, and delete modules.
@@ -78,10 +35,29 @@ class AdminHomeWindow : public BasicWindow {
         StatusTable* groupsTable = new StatusTable("Student Groups", [this] { return PopulateStudentGroups(); });
         StatusTable* conflictsTable = new StatusTable("Timetable Conflicts", [this] { return SearchForTimetableConflicts(); });
 
+        //
+//        std::vector<std::unique_ptr<Module>>
+
         // Modules Page
         QGridLayout* modulesPageLayout = new QGridLayout(cwModulesPage);
+
+        // Modules Page Edit Module
+        BaseWidget* emBase = new BaseWidget();
+        QLabel* emModuleLabel = new QLabel("Edit Module: No Module Selected", emBase->get());
+        QLabel* emAddGroupLabel = new QLabel("Add Module to Group:", emBase->get());
+        QComboBox* emGroupSelect = new QComboBox(emBase->get());
+        QPushButton* emAddGroup = new QPushButton("+", emBase->get());
+
+        QLabel* emCurrentModuleLead = new QLabel("Module Leader: <NO_MODULE_LEADER>", emBase->get());
+        QLabel* emModuleLead = new QLabel("Set Module Leader:", emBase->get());
+        QComboBox* emModuleLeaderOptions = new QComboBox(emBase->get());
+        QPushButton* emSetModuleLead = new QPushButton("Set", emBase->get());
+        QWidget* packingWidget = new QWidget(emBase->get());
+
+        // Modules Page Create Module
         QLineEdit* moduleName = new QLineEdit(cwModulesPage);
         QPushButton* createModule = new QPushButton("Create Module", cwModulesPage);
+
 
         // Student Groups View
         QGridLayout* groupsPageLayout = new QGridLayout(cwGroupsPage);

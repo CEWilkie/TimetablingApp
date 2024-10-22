@@ -5,12 +5,9 @@
 #ifndef TIMETABLINGAPP_STUDENTHOMEWINDOW_H
 #define TIMETABLINGAPP_STUDENTHOMEWINDOW_H
 
-#include <QLabel>
-#include <QTableWidget>
-
 #include "BasicWindow.h"
-#include "Timetable.h"
-#include "../UserAccounts/Student.h"
+#include "../ComplexWidgets/Timetable.h"
+#include "../../UserAccounts/Student.h"
 
 class StudentHomeWindow : public BasicWindow {
     private:

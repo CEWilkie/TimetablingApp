@@ -5,14 +5,9 @@
 #ifndef TIMETABLINGAPP_BASICWINDOW_H
 #define TIMETABLINGAPP_BASICWINDOW_H
 
-#include <QMainWindow>
-#include <QMenuBar>
-#include <QPushButton>
-#include <QStackedWidget>
-#include <QGridLayout>
-#include <QException>
+#include "../QInclude.h"
 
-#include "../UserAccounts/UserAccount.h"
+#include "../../UserAccounts/UserAccount.h"
 
 /*
  *

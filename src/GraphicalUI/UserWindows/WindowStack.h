@@ -30,6 +30,8 @@ struct WindowStack {
         }
 
     public:
+
+
         // Do not add windows to the stacked widget before the QApplication is created as stackedWidget cannot exist.
         void AddWindow(const WINDOWID _id, BasicWindow* _window) {
             // ensure stackedWidget is created.

@@ -5,15 +5,11 @@
 #ifndef TIMETABLINGAPP_TIMETABLE_H
 #define TIMETABLINGAPP_TIMETABLE_H
 
-#include <QTableWidget>
-#include <QLabel>
-#include <QGridLayout>
-#include <QPushButton>
-#include <QComboBox>
 #include <ctime>
 
-#include "../Timetabling/Module.h"
-#include "../Timetabling/Group.h"
+#include "../QInclude.h"
+#include "../../Timetabling/Module.h"
+#include "../../Timetabling/Group.h"
 
 typedef std::array<int, 2> duration; // hour mins
 class Timetable;

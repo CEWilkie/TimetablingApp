@@ -1,23 +1,32 @@
-#include <QApplication>
-#include <QFile>
+#include "GraphicalUI/QInclude.h"
+#include "GraphicalUI/UserWindows/StudentHomeWindow.h"
+#include "GraphicalUI/UserWindows/LoginWindow.h"
+#include "GraphicalUI/UserWindows/AdminHomeWindow.h"
+#include "GraphicalUI/UserWindows/WindowStack.h"
 
-#include "GraphicalUI/StudentHomeWindow.h"
-#include "GraphicalUI/LoginWindow.h"
-#include "GraphicalUI/AdminHomeWindow.h"
-#include "GraphicalUI/WindowStack.h"
+class Application : public QApplication {
+    public:
+        Application(int argc, char** argv) : QApplication(argc, argv) {
+            // Open and apply the stylesheet to the Qt Widgets
+            QFile stylesheet("../src/graphicalUI/stylesheet.css");
+            if (stylesheet.open(QIODevice::ReadOnly)) {
+                QTextStream styleStream(&stylesheet);
+                QString stylesheetString = styleStream.readAll();
+                setStyleSheet(stylesheetString);
+            } else {
+                printf("failed to open css stylesheet.\n");
+            }
+        }
+
+        ~Application() override {
+            // ensures that all window objects are destroyed before the application is destroyed
+            // primarily to remove the appearance of any issues with QBasicTimer derived from QComboBox.
+            windowStack.reset();
+        }
+};
 
 int main(int argc, char** argv) {
-    QApplication application(argc, argv);
-
-    // Open and apply the stylesheet to the Qt Widgets
-    QFile stylesheet("../src/graphicalUI/stylesheet.css");
-    if (stylesheet.open(QIODevice::ReadOnly)) {
-        QTextStream styleStream(&stylesheet);
-        QString stylesheetString = styleStream.readAll();
-        application.setStyleSheet(stylesheetString);
-    } else {
-        printf("failed to open css stylesheet.\n");
-    }
+    Application application(argc, argv);
 
     // Initialise the windows
     windowStack->AddWindow(WINDOWID::LOGIN, new LoginWindow());
@@ -27,5 +36,5 @@ int main(int argc, char** argv) {
     // Set and show the log-in page
     windowStack->SwitchWindow(WINDOWID::ADMINHOME);
 
-    return QApplication::exec();
+    return Application::exec();
 }
