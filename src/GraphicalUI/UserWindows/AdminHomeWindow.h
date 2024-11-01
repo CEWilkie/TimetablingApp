@@ -10,6 +10,7 @@
 #include "BasicWindow.h"
 #include "../ComplexWidgets/StatusTable.h"
 #include "../../Timetabling/Module.h"
+#include "../../Timetabling/Group.h"
 
 /*
  * Add, edit, and delete modules.
@@ -31,12 +32,11 @@ class AdminHomeWindow : public BasicWindow {
         QWidget* cwConflictsPage = new QWidget(centralWidget);
 
         // Tables
-        StatusTable* modulesTable = new StatusTable("Student Modules", [this] { return PopulateStudentModules(); });
-        StatusTable* groupsTable = new StatusTable("Student Groups", [this] { return PopulateStudentGroups(); });
-        StatusTable* conflictsTable = new StatusTable("Timetable Conflicts", [this] { return SearchForTimetableConflicts(); });
+        StatusTable<Module>* modulesTable = new StatusTable<Module>("Student Modules", [this] { return PopulateStudentModules(); });
+        StatusTable<Group>* groupsTable = new StatusTable<Group>("Student Groups", [this] { return PopulateStudentGroups(); });
+        StatusTable<int>* conflictsTable = new StatusTable<int>("Timetable Conflicts", [this] { return SearchForTimetableConflicts(); });
 
         //
-//        std::vector<std::unique_ptr<Module>>
 
         // Modules Page
         QGridLayout* modulesPageLayout = new QGridLayout(cwModulesPage);
@@ -48,7 +48,7 @@ class AdminHomeWindow : public BasicWindow {
         QComboBox* emGroupSelect = new QComboBox(emBase->get());
         QPushButton* emAddGroup = new QPushButton("+", emBase->get());
 
-        QLabel* emCurrentModuleLead = new QLabel("Module Leader: <NO_MODULE_LEADER>", emBase->get());
+        QLabel* emCurrentModuleLead = new QLabel("Module Leader: No Module Selected", emBase->get());
         QLabel* emModuleLead = new QLabel("Set Module Leader:", emBase->get());
         QComboBox* emModuleLeaderOptions = new QComboBox(emBase->get());
         QPushButton* emSetModuleLead = new QPushButton("Set", emBase->get());
@@ -66,15 +66,18 @@ class AdminHomeWindow : public BasicWindow {
         QGridLayout* conflictsPageLayout = new QGridLayout(cwConflictsPage);
 
         // Functions to populate the homepage lists
-        StatusList PopulateStudentModules();
-        StatusList PopulateStudentGroups();
-        StatusList SearchForTimetableConflicts();
+        StatusList<Module> PopulateStudentModules();
+        StatusList<Group> PopulateStudentGroups();
+        StatusList<int> SearchForTimetableConflicts();
 
         // Functions to change the centralWidget to their respective view
         void Homepage() override;
         void ViewModules();
         void ViewGroups();
         void ViewConflicts();
+
+    private slots:
+        void EditModule();
 
     public:
         AdminHomeWindow();

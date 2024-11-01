@@ -27,8 +27,11 @@ int SQLite::OpenDatabase(const std::string &_file, const int _flags) {
     // ensure any previously opened database is closed
     sqlite3_close(db);
 
+    // set flags
+    flags = _flags;
+
     // Attempt to open provided file with flags
-    sqlResult = sqlite3_open_v2(_file.c_str(), &db, _flags, nullptr);
+    sqlResult = sqlite3_open_v2(_file.c_str(), &db, flags, nullptr);
     if (sqlResult != SQLITE_OK) {
         errMsg = sqlite3_errmsg(db);
         sqlite3_close(db);
@@ -87,13 +90,16 @@ int SQLite::Execute(const std::string& _function, const std::vector<RDT>& _argTy
 
     // step as necessary
     while ((sqlResult = sqlite3_step(stmt)) != SQLITE_DONE) {
+        printf("row retrieved");
         if (sqlResult == SQLITE_FAIL) {
+            printf("search failed");
             errMsg = sqlite3_errmsg(db);
             return sqlResult;
         }
 
         // Retrieve data returned, create new record to store
         if (sqlResult == SQLITE_ROW) {
+            printf("record found");
             Record record;
             record.nColumns = (int)_argStrings.size();
 
@@ -124,7 +130,40 @@ int SQLite::Execute(const std::string& _function, const std::vector<RDT>& _argTy
 
     }
 
-    sqlite3_finalize(stmt);
+    printf("record found");
+    Record record;
+    record.nColumns = (int)_argStrings.size();
+
+    for (int a = 0; a < _argStrings.size(); a++) {
+        std::string colName = sqlite3_column_name(stmt, a);
+        record.columnNames.push_back(colName);
+        printf("%s", record.columnNames.back().c_str());
+
+        RDT type = _argTypes[a];
+        std::string colData;
+        switch(type) {
+            case RDT::INT:
+                colData = std::to_string(sqlite3_column_int(stmt, a+1));
+                break;
+
+            case RDT::DOUBLE:
+                colData = std::to_string(sqlite3_column_double(stmt, a+1));
+                break;
+
+            default: //RDT::TEXT
+            try {
+                colData = std::string((const char *) sqlite3_column_text(stmt, a + 1));
+            } catch (std::exception& e) {
+
+            }
+        }
+        record.columnData.push_back(colData);
+    }
+
+    queryResults.push_back(record);
+
+
+    sqlResult = sqlite3_finalize(stmt);
 
 //    char* charErrMsg {};
 //    sqlResult = sqlite3_exec(db, _function.c_str(), SQLite::FetchResults, this, &charErrMsg);

@@ -4,13 +4,7 @@
 
 #include "AdminHomeWindow.h"
 
-#include <utility>
-
-
-
-
-
-
+#include <QObject>
 
 AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
     // Central Widget setup
@@ -64,6 +58,9 @@ AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
     QObject::connect(switchToModules, &QAction::triggered, [this]{ViewModules();});
     QObject::connect(switchToGroups, &QAction::triggered, [this]{ViewGroups();});
     QObject::connect(switchToConflicts, &QAction::triggered, [this]{ViewConflicts();});
+
+    // modulepage functions
+    QObject::connect(modulesTable->GetTableWidget(), &QTableWidget::cellClicked, [this]{EditModule();});
 }
 
 void AdminHomeWindow::Homepage() {
@@ -74,29 +71,30 @@ void AdminHomeWindow::Homepage() {
     centralWidget->setCurrentWidget(cwHomepage);
 }
 
-StatusList AdminHomeWindow::PopulateStudentModules() {
-    StatusList sl {};
+StatusList<Module> AdminHomeWindow::PopulateStudentModules() {
+    StatusList<Module> sl {};
 
-    auto modules = {"Software Engineering", "Systems Software"};
-
-
-
+    std::vector<Module*> modules;
+    modules.push_back(new Module());
+    modules.back()->moduleLeader = "Teachy McTeachface";
+    modules.back()->moduleName = "Python Programming";
+    modules.push_back(new Module());
 
     for (auto& m : modules) {
-        sl.push_back(std::make_unique<Status>(m));
+        sl.push_back(std::make_unique<Status<Module>>(m, m->moduleName));
     }
 
     return sl;
 }
 
-StatusList AdminHomeWindow::PopulateStudentGroups() {
-    StatusList sl {};
+StatusList<Group> AdminHomeWindow::PopulateStudentGroups() {
+    StatusList<Group> sl {};
 
     return sl;
 }
 
-StatusList AdminHomeWindow::SearchForTimetableConflicts() {
-    StatusList sl {};
+StatusList<int> AdminHomeWindow::SearchForTimetableConflicts() {
+    StatusList<int> sl {};
 
     return sl;
 }
@@ -115,4 +113,29 @@ void AdminHomeWindow::ViewGroups() {
 void AdminHomeWindow::ViewConflicts() {
     conflictsPageLayout->addWidget(conflictsTable->GetBaseWidget(), 0, 0, 1, 1);
     centralWidget->setCurrentWidget(cwConflictsPage);
+}
+
+void AdminHomeWindow::EditModule() {
+    if (centralWidget->currentWidget() != cwModulesPage) return;
+
+    // fetch row index clicked to find status clicked
+    auto status = modulesTable->GetSelectedStatus();
+    if (status == nullptr) {
+        // revert to defaults
+        emModuleLabel->setText("Edit Module: No Module Selected");
+        emGroupSelect->clear();
+        emGroupSelect->setPlaceholderText("No Module Selected");
+        emModuleLead->setText("Current Module Leader: No Module Selected");
+        emModuleLeaderOptions->clear();
+        emModuleLeaderOptions->setPlaceholderText("No Module Selected");
+        return;
+    }
+
+    // set up module page
+    Module* module = static_cast<Module*>(status->GetObject());
+    if (module == nullptr) return;
+
+    emModuleLabel->setText(status->GetLabel());
+    emModuleLead->setText("Current Module Leader: " + (QString)module->moduleLeader.c_str());
+
 }

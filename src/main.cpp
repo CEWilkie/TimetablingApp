@@ -33,6 +33,7 @@ int main(int argc, char** argv) {
     windowStack->AddWindow(WINDOWID::STUDENTHOME, new StudentHomeWindow());
     windowStack->AddWindow(WINDOWID::ADMINHOME, new AdminHomeWindow());
 
+
     // Set and show the log-in page
     windowStack->SwitchWindow(WINDOWID::ADMINHOME);
 

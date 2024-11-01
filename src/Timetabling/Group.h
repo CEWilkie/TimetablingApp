@@ -5,10 +5,11 @@
 #ifndef TIMETABLINGAPP_GROUP_H
 #define TIMETABLINGAPP_GROUP_H
 
+#include <memory>
+
 #include "Module.h"
 
 // Predef
-class Module;
 class Teacher;
 class Session;
 
@@ -19,13 +20,14 @@ class Session;
 class Group {
     private:
         std::string groupName {"Group_Name_Unset"};
-        std::vector<Module*> modules {};
+        GroupModules modules {};
         std::vector<Teacher*> groupTeachers {};
         std::vector<Session*> groupSessions {};
 
     public:
+        Group() = default;
 
-
+        [[nodiscard]] GroupModules GetModules() const;
 };
 
 

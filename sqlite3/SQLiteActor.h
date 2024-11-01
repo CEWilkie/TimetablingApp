@@ -30,6 +30,7 @@ enum class RDT {
 class SQLite {
     private:
         sqlite3* db {nullptr};
+        int flags = SQLITE_OPEN_READONLY;
 
         std::string errMsg {"no error"};
         int sqlResult {SQLITE_OK};

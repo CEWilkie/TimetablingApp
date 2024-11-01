@@ -69,8 +69,6 @@ inline UserAccount* AttemptLogin(const char _userType, const std::string &_usern
 
     // ADMIN
     else if (tolower(_userType) == 'a') {
-        // TODO: WARNING ADMIN LOGIN IS UNSAFE
-
         std::string search = "select username, password, isadmin from Staff where username = '" + _username + "';";
         if (login.ExecuteUnchecked(search) != SQLITE_OK) {
             printf("select error: %s\n", login.GetLatestError().second.c_str());

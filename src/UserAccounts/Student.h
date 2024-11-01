@@ -20,14 +20,15 @@
 
 class Student : public UserAccount {
     public:
-        std::vector<Group*> groups {};
+        Group* group {};
         double attendance {100.0}; // lim to 0->100
 
     public:
         Student(const std::string& _id, const std::string& _name);
         ~Student() = default;
 
-        
+        [[nodiscard]] Group* GetGroup() const { return group; }
+        [[nodiscard]] GroupModules GetModules() const { return group->GetModules(); }
 
 };
 
