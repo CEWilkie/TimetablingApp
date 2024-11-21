@@ -6,10 +6,10 @@
 
 //Group::Group();
 
-GroupModules Group::GetModules() const {
-    GroupModules gm;
-    for (auto& module : modules) {
-        gm.push_back(module);
+std::vector<Module*> Group::GetModules() const {
+    std::vector<Module*> modules;
+    for (auto& gm : moduleGroups) {
+        modules.push_back(gm->GetParentModule());
     }
-    return gm;
+    return modules;
 }

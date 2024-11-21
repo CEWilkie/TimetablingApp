@@ -14,20 +14,18 @@ class Teacher;
 class Session;
 
 /*
- * Student -< Group -< Modules
+ * Student >- Group -< ModuleGroup >- Module
  */
 
 class Group {
     private:
         std::string groupName {"Group_Name_Unset"};
-        GroupModules modules {};
-        std::vector<Teacher*> groupTeachers {};
-        std::vector<Session*> groupSessions {};
+        ttbl::moduleGroups moduleGroups {};
 
     public:
         Group() = default;
 
-        [[nodiscard]] GroupModules GetModules() const;
+        [[nodiscard]] std::vector<Module*> GetModules() const;
 };
 
 

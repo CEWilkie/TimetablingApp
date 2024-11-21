@@ -68,7 +68,7 @@ inline UserAccount* AttemptLogin(const char _userType, const std::string &_usern
 
 //        login.OutputResults();
 
-        auto retrieved = login.GetRecordValuesFor({"id", "name", "password"}, 0, 1);
+        auto retrieved = login.GetRecordValuesFor({"id", "name", "password"});
         if (!retrieved.empty()) {
             printf("%s %s %s\n", retrieved[0][0].c_str(), retrieved[0][1].c_str(), retrieved[0][2].c_str());
             if (retrieved[0][2] == EncryptString(_password)) {
@@ -87,7 +87,7 @@ inline UserAccount* AttemptLogin(const char _userType, const std::string &_usern
 
 //        login.OutputResults();
 
-        auto retrieved = login.GetRecordValuesFor({"username", "password", "isadmin"}, 0, 1);
+        auto retrieved = login.GetRecordValuesFor({"username", "password", "isadmin"});
         if (!retrieved.empty()) {
             printf("%s %s %s\n", retrieved[0][0].c_str(), retrieved[0][1].c_str(), retrieved[0][2].c_str());
 

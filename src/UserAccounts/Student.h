@@ -28,7 +28,7 @@ class Student : public UserAccount {
         ~Student() = default;
 
         [[nodiscard]] Group* GetGroup() const { return group; }
-        [[nodiscard]] GroupModules GetModules() const { return group->GetModules(); }
+        [[nodiscard]] ttbl::modules GetModules() const { return group->GetModules(); }
 
 };
 

@@ -33,7 +33,7 @@ class Lesson {
 
     public:
         Lesson(Module *_module, Group *_group, const std::string &_room, const std::string &_type,
-               const std::string &_startDate, const std::string &_startTime, const duration &_duration);
+               const std::string &_startDateTime, const duration &_duration);
         ~Lesson();
 
         void AddToTimetableDisplay(Timetable* _timetable);

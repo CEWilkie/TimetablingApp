@@ -18,7 +18,7 @@ class Module {
         std::string moduleLeader {"Peter Blanchfield"};
         std::vector<std::string> moduleTeachers {moduleLeader};
 
-        friend class GroupModule;
+        friend class ModuleGroup;
 
     public:
         Module();
@@ -28,16 +28,23 @@ class Module {
 // TODO: global, move to _?
 inline std::vector<std::unique_ptr<Module>> studentModules;
 
-class GroupModule {
+
+
+
+
+
+class ModuleGroup {
     private:
         Module* parentModule {};
-
+        std::string moduleGroupName {"MODULE_GROUP_NAME_UNSET"};
 
     public:
 
+
+        [[nodiscard]] Module* GetParentModule() const { return parentModule; };
 };
 
-typedef std::vector<GroupModule*> GroupModules;
+
 
 
 
@@ -48,7 +55,7 @@ typedef std::vector<GroupModule*> GroupModules;
 
 inline void RetrieveModules() {
     SQLite sql;
-    std::string databasePath = "../../databases/users.db";
+    std::string databasePath = "../databases/users.db";
 
     if (sql.OpenDatabase(databasePath, SQLITE_OPEN_READONLY) != SQLITE_OK) {
         auto e = sql.GetLatestError();
@@ -56,6 +63,14 @@ inline void RetrieveModules() {
     }
 
     sql.ExecuteUnchecked("create table Module()");
+}
+
+
+
+
+namespace ttbl {
+    typedef std::vector<Module*> modules;
+    typedef std::vector<ModuleGroup*> moduleGroups;
 }
 
 

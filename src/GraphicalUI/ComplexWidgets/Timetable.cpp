@@ -9,14 +9,13 @@
 #include <sstream>
 
 Lesson::Lesson(Module *_module, Group *_group, const std::string &_room, const std::string &_type,
-               const std::string &_startDate, const std::string &_startTime, const duration &_duration) {
+               const std::string &_startDateTime, const duration &_duration) {
     module = _module;
     group = _group;
     room = _room;
     type = _type;
 
-    std::string startDateTime = _startDate + " " + _startTime;
-    std::istringstream dateStream(_startDate + " " + _startTime);
+    std::istringstream dateStream(_startDateTime);
     dateStream >> std::get_time(&startTime, "%d-%m-%Y %H:%M");
 
     d = _duration;
@@ -144,22 +143,42 @@ void Timetable::FetchLessons() {
     timetableCanvas->clearSpans();
 
     // Fetch lessons
+    SQLite timetable;
+    if (timetable.OpenDatabase("../databases/Timetabling.db", SQLITE_OPEN_READWRITE) != SQLITE_OK) {
+        printf("FAILED TO OPEN TIMETABLE DB: %s", timetable.GetLatestError().second.c_str());
+        return;
+    }
 
-    duration d {2, 0};
-    auto* l = new Lesson{nullptr, nullptr, "SAT", "Tutorial", "19-10-2024", "9:00", d};
-    weekLessons.emplace_back(l);
-    l = new Lesson{nullptr, nullptr, "SUN", "Tutorial", "20-10-2024", "15:00", d};
-    weekLessons.emplace_back(l);
-    l = new Lesson{nullptr, nullptr, "MON", "Tutorial", "21-10-2024", "17:00", d};
-    weekLessons.emplace_back(l);
-    l = new Lesson{nullptr, nullptr, "TUE", "Tutorial", "22-10-2024", "12:00", d};
-    weekLessons.emplace_back(l);
-    l = new Lesson{nullptr, nullptr, "WED", "Tutorial", "23-10-2024", "13:00", d};
-    weekLessons.emplace_back(l);
-    l = new Lesson{nullptr, nullptr, "THU", "Tutorial", "24-10-2024", "11:00", d};
-    weekLessons.emplace_back(l);
-    l = new Lesson{nullptr, nullptr, "FRI", "Tutorial", "25-10-2024", "15:00", d};
-    weekLessons.emplace_back(l);
+    std::string query = "select ModuleGroups.moduleID, ModuleGroups.groupID, Lessons.room, Lessons.type, "
+                        "Lessons.startTime, Lessons.duration"
+                        "from Lessons, ModuleGroups "
+                        "where Lessons.moduleGroupID = ModuleGroups.moduleGroupID";
+
+    // Retrieve Lesson Records
+    if (timetable.ExecuteUnchecked(query) != SQLITE_OK) {
+        printf("ERROR RETRIEVING LESSONS FROM DATABASE: %s", timetable.GetLatestError().second.c_str());
+        return;
+    }
+
+    // Store as lessons in timetable
+    for (Record record :  timetable.GetRecords()) {
+        // use retrieved module/group ID to find module and group object
+        Module* module = nullptr;
+        Group* group = nullptr;
+
+        // Take sublist of important data in lesson
+        auto lessonData = std::vector<std::string>(record.columnData.begin() + 2, record.columnData.end());
+
+        // Create lesson object
+        std::array<int, 2> duration {1, 0};
+        auto* lesson = new Lesson(module, group, lessonData[0], lessonData[1], lessonData[2], duration);
+
+        // Move into vector
+        weekLessons.emplace_back(lesson);
+    }
+
+
+
 
     // Now display the fetched lessons
     DisplayLessons();
