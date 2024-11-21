@@ -16,7 +16,17 @@
 
 // TODO: improve password string encryption for storage in db
 inline std::string EncryptString(const std::string& _s) {
-    return _s;
+    std::string key = "beansborisseventeensixtythree";
+    std::string res;
+
+    for (int c = 0; c < _s.length(); c++) {
+        if (c >= key.length())
+            res += char(_s[c] ^ key[c-key.length()]);
+        else
+            res += char(_s[c] ^ key[c]);
+    }
+
+    return res;
 }
 
 // Static Definitions of QueryResults members
@@ -56,12 +66,12 @@ inline UserAccount* AttemptLogin(const char _userType, const std::string &_usern
             return account;
         }
 
-        login.OutputResults();
+//        login.OutputResults();
 
         auto retrieved = login.GetRecordValuesFor({"id", "name", "password"}, 0, 1);
         if (!retrieved.empty()) {
             printf("%s %s %s\n", retrieved[0][0].c_str(), retrieved[0][1].c_str(), retrieved[0][2].c_str());
-            if (retrieved[0][2] == _password) {
+            if (retrieved[0][2] == EncryptString(_password)) {
                 account = new Student(retrieved[0][0], retrieved[0][1]);
             }
         }
@@ -75,19 +85,19 @@ inline UserAccount* AttemptLogin(const char _userType, const std::string &_usern
             return account;
         }
 
-        login.OutputResults();
+//        login.OutputResults();
 
         auto retrieved = login.GetRecordValuesFor({"username", "password", "isadmin"}, 0, 1);
         if (!retrieved.empty()) {
             printf("%s %s %s\n", retrieved[0][0].c_str(), retrieved[0][1].c_str(), retrieved[0][2].c_str());
 
             // ADMIN
-            if (retrieved[0][1] == _password && retrieved[0][2] == "1") {
+            if (retrieved[0][1] == EncryptString(_password) && retrieved[0][2] == "1") {
                 account = new Administrator(retrieved[0][0]);
             }
 
             // STAFF
-            else if (retrieved[0][1] == _password) {
+            else if (retrieved[0][1] == EncryptString(_password)) {
 
             }
         }

@@ -178,7 +178,7 @@ int SQLite::ExecuteUnchecked(const std::string &_function) {
     char* charErrMsg {};
     sqlResult = sqlite3_exec(db, _function.c_str(), SQLite::FetchResults, this, &charErrMsg);
     errMsg = (charErrMsg ? charErrMsg : "no error");
-    delete charErrMsg;
+//    delete charErrMsg;
     return sqlResult;
 }
 
