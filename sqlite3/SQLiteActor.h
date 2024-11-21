@@ -55,8 +55,8 @@ class SQLite {
         void OutputResults() const;
         [[nodiscard]] std::pair<int, std::string> GetLatestError();
 
-        [[nodiscard]] std::vector<std::vector<std::string>>
-        GetRecordValuesFor(const std::vector<std::string>& _columns, int _start, int _count) const;
+        [[nodiscard]] std::vector<Record> GetRecords() const {return queryResults; };
+        [[nodiscard]] std::vector<std::vector<std::string>> GetRecordValuesFor(const std::vector<std::string>& _columns) const;
 };
 
 

@@ -228,7 +228,7 @@ std::pair<int, std::string> SQLite::GetLatestError() {
  * Retrieve all data value for column by column name, start index, count
  */
 
-std::vector<std::vector<std::string>> SQLite::GetRecordValuesFor(const std::vector<std::string>& _columns, int _start, int _count) const {
+std::vector<std::vector<std::string>> SQLite::GetRecordValuesFor(const std::vector<std::string>& _columns) const {
     if (queryResults.empty()) return {};
     std::vector<std::vector<std::string>> fetchedData {};
 
