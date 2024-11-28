@@ -40,18 +40,34 @@
  * TIMETABLE VIEW
  */
 
-
+/**
+ * @brief
+ * Contains GUI Widgets for user interaction and required functions for widgets.
+ *
+ * <br> Widget Naming Scheme:
+ * <br><br> prefix 'cw' indicates that a widget is a "centralWidget" meaning that it is directly set into the
+ * windowStack's centralWidget QWidgetStack as a child. These widgets are the root of all "screens" within a window.
+ *
+ * <br><br> the remaining prefixes indicate to which page a widget belongs to:
+ *
+ * <br> 'sp' = "StudentPage"
+ * <br> 'stp' = "StaffPage"
+ * <br> 'gp' = "GroupPage"
+ * <br> 'mp' = "ModulePage"
+ * <br> 'ttp' = "TimetablePage"
+ */
 
 class AdminHomeWindow : public BasicWindow {
     private:
         // Tables
-        StatusTable<Student> studentAccountsTable = StatusTable<Student>("Student Accounts", [this] { return PopulateStudentList(); });
         StatusTable<Staff> staffAccountsTable = StatusTable<Staff>("Staff Accounts", [this] { return PopulateStaffList(); });
-        StatusTable<Module> modulesTable = StatusTable<Module>("Student Modules", [this] { return PopulateStudentModules(); });
         StatusTable<Group> groupsTable = StatusTable<Group>("Student Groups", [this] { return PopulateStudentGroups(); });
         StatusTable<int> warningsTable = StatusTable<int>("System Warnings", [this] { return PopulateWarningsTable(); });
 
-        // System Overview Window / Homepage
+    /*
+     * SYSTEM OVERVIEW / HOMEPAGE
+     */
+
         int page = 0;
         BaseWidget* homepageHeader = new BaseWidget(style::BASELABELLED, "System Overview");
         QPushButton* prevPage = new QPushButton("<", homepageHeader->get());
@@ -63,32 +79,35 @@ class AdminHomeWindow : public BasicWindow {
 
         // Student Accounts Page
         BaseWidget* cwStudentsPage = new BaseWidget();
-        BaseWidget* spEditStudentBase = new BaseWidget(style::BASELABELLED, "Edit Student Account");
-        BaseWidget* spCreateStudentBase = new BaseWidget(style::BASELABELLED, "Create New Student Account");
-        BaseWidget* spStudentAccountSearch = new BaseWidget(style::BASELABELLED, "Search Accounts");
+        BaseWidget* spEditAccountBase = new BaseWidget(style::BASELABELLED, "Edit Student Account");
+        BaseWidget* spCreateAccountBase = new BaseWidget(style::BASELABELLED, "Create New Student Account");
 
         // Search
-        PromptedInput<QLineEdit> spSearchStudentID = PromptedInput<QLineEdit>("Search By ID:");
-        PromptedInput<QComboBox> spSearchStudentGroup = PromptedInput<QComboBox>("Search By Group:", {"N", "T"});
-        QPushButton* spSearchStudentsAccounts = new QPushButton("Search", spStudentAccountSearch->get());
+        StatusTable<Student> studentAccountsTable = StatusTable<Student>("Student Accounts", [this] { return PopulateStudentList(); });
+        PromptedInput<QLineEdit> spSearchID = PromptedInput<QLineEdit>("Search By ID:");
+        PromptedInput<QComboBox> spSearchGroup = PromptedInput<QComboBox>("Search By Group:", {"N", "T"});
+        QPushButton* spSearchAccounts = new QPushButton("Search");
 
         // Edit Account
+        QPushButton* spClearChanges = new QPushButton("Clear Changes", spEditAccountBase->get());
         PromptedInput<QLineEdit> spChangeName = PromptedInput<QLineEdit>("Change Student Name:");
         PromptedInput<QComboBox> spChangeType = PromptedInput<QComboBox>("Change Student Type:", {"N", "T"});
         PromptedInput<QComboBox> spChangeGroup = PromptedInput<QComboBox>("Assigned Group:");
-        QPushButton* spCommitChanges = new QPushButton(spEditStudentBase->get());
+        QPushButton* spCommitChanges = new QPushButton("Update Account", spEditAccountBase->get());
+        Student* editingStudent {};
 
         // Create Account
-        PromptedInput<QLineEdit> spStudentName = PromptedInput<QLineEdit>("Student Name:");
-        PromptedInput<QComboBox> spStudentType = PromptedInput<QComboBox>("Student Type:", {"N", "T"});
-        PromptedInput<QComboBox> spStudentGroup = PromptedInput<QComboBox>("Student Group:");
-        QPushButton* spCreateAccount = new QPushButton("Create Account", spCreateStudentBase->get());
+        PromptedInput<QLineEdit> spCreateName = PromptedInput<QLineEdit>("Student Name:");
+        PromptedInput<QComboBox> spCreateType = PromptedInput<QComboBox>("Student Type:", {"N", "T"});
+        PromptedInput<QComboBox> spCreateGroup = PromptedInput<QComboBox>("Student Group:");
+        QPushButton* spCreateAccount = new QPushButton("Create Account", spCreateAccountBase->get());
 
         // Functions
         StatusList<Student> PopulateStudentList();
         void CreateAccount();
-        void UpdateAccount();
         void EditAccount();
+        void ClearSelection();
+        void UpdateAccount();
 
     /*
      * STAFF ACCOUNTS
@@ -110,6 +129,33 @@ class AdminHomeWindow : public BasicWindow {
 
         // Student Modules Page
         BaseWidget* cwModulesPage = new BaseWidget();
+        BaseWidget* mpEditModuleBase = new BaseWidget(style::BASELABELLED, "Edit Student Module");
+        BaseWidget* mpCreateModuleBase = new BaseWidget(style::BASELABELLED, "Create New Student Module");
+
+        // Search
+        StatusTable<Module> modulesTable = StatusTable<Module>("Student Modules", [this] { return PopulateStudentModules(); });
+        PromptedInput<QLineEdit> mpSearchID = PromptedInput<QLineEdit>("Search By ID:");
+        PromptedInput<QLineEdit> mpSearchGroup = PromptedInput<QLineEdit>("Search By Name:");
+        QPushButton* mpSearchModules = new QPushButton("Search");
+
+        // Edit Module
+        QPushButton* mpClearChanges = new QPushButton("Clear Changes", spEditAccountBase->get());
+        PromptedInput<QLineEdit> mpChangeName = PromptedInput<QLineEdit>("Change Module Name:");
+        PromptedInput<QLineEdit> mpChangeLeader = PromptedInput<QLineEdit>("Change Module Leader:");
+        QPushButton* mpCommitChanges = new QPushButton("Update Account", spEditAccountBase->get());
+        Module* editingModule {};
+
+        // Create Module
+        PromptedInput<QLineEdit> mpCreateName = PromptedInput<QLineEdit>("Module Name:");
+        PromptedInput<QLineEdit> mpCreateLeader = PromptedInput<QLineEdit>("Module Leader:");
+        QPushButton* mpCreateModule = new QPushButton("Create Account", spCreateAccountBase->get());
+
+        // Functions
+        StatusList<Module> PopulateStudentModules();
+        void CreateModule();
+        void EditModule();
+        void ClearModuleSelection();
+        void UpdateModule();
 
     /*
      * FULL TIMETABLE VIEW + SEARCH
@@ -118,31 +164,13 @@ class AdminHomeWindow : public BasicWindow {
         // Timetable View + Edit Page
         BaseWidget* cwTimetablePage = new BaseWidget();
 
-
-
-        // Modules Page Edit Module
-        BaseWidget* emBase = new BaseWidget(style::BASE);
-        QLabel* emAddGroupLabel = new QLabel("Add Module to Group:", emBase->get());
-        QComboBox* emGroupSelect = new QComboBox(emBase->get());
-        QPushButton* emAddGroup = new QPushButton("+", emBase->get());
-
-        QLabel* emCurrentModuleLead = new QLabel("Module Leader: No Module Selected", emBase->get());
-        QLabel* emModuleLead = new QLabel("Set Module Leader:", emBase->get());
-        QComboBox* emModuleLeaderOptions = new QComboBox(emBase->get());
-        QPushButton* emSetModuleLead = new QPushButton("Set", emBase->get());
-        QWidget* packingWidget = new QWidget(emBase->get());
-
-        // Modules Page Create Module
-        QLineEdit* moduleName = new QLineEdit(cwModulesPage->get());
-        QPushButton* createModule = new QPushButton("Create Module");
-
     /*
      * INTERNAL PRIVATE FUNCTIONS
      */
 
         // Functions to populate the homepage lists
         StatusList<Staff> PopulateStaffList();
-        StatusList<Module> PopulateStudentModules();
+
         StatusList<Group> PopulateStudentGroups();
         StatusList<int> PopulateWarningsTable();
 
@@ -156,7 +184,6 @@ class AdminHomeWindow : public BasicWindow {
 
     private slots:
         void SwitchPage(int _incr);
-        void EditModule();
 
     public:
         AdminHomeWindow();
