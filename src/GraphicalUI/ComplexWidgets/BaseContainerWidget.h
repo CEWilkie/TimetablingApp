@@ -6,18 +6,59 @@
 #define TIMETABLINGAPP_BASECONTAINERWIDGET_H
 
 #include "../QInclude.h"
+#include "Style.h"
 
-struct BaseWidget {
-    std::unique_ptr<QWidget> base = std::make_unique<QWidget>();
-    QGridLayout* layout = new QGridLayout(base.get());
 
-    BaseWidget() {
-        base->setObjectName("baseContainerWidget");
-        base->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-    }
+class BaseWidget {
+    private:
+        std::unique_ptr<QWidget> base = std::make_unique<QWidget>();
+        QGridLayout* layout = new QGridLayout(base.get());
+        std::unique_ptr<QLabel> containerLabel = std::make_unique<QLabel>("");
+        style::styleID styleID {style::styleID::NONE};
+        bool autosizeLabel = true;
 
-    [[nodiscard]] QWidget* get() const { return base.get(); };
+    public:
+        explicit BaseWidget(const style::StyleStruct& _style = style::NONE, const std::string& _label = "CONTAINER_LABEL_UNSET") {
+            base->setObjectName(_style.styleName);
+            base->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+
+            layout->setAlignment(Qt::AlignTop);
+
+            containerLabel->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+            containerLabel->setObjectName("bannerLabel");
+            containerLabel->setAlignment(Qt::AlignCenter);
+
+            styleID = _style.styleID;
+            if (styleID == style::styleID::BASELABELLED) {
+                containerLabel->setText(_label.c_str());
+                layout->addWidget(containerLabel.get(), 0, 0, 1, 1);
+            }
+        }
+
+        void addWidget(QWidget* _widget, int _row, int _column, int _rowSpan, int _columnSpan) const {
+            layout->addWidget(_widget, _row, _column, _rowSpan, _columnSpan);
+            if (autosizeLabel && styleID == style::styleID::BASELABELLED) {
+                layout->removeWidget(containerLabel.get());
+                layout->addWidget(containerLabel.get(), 0, 0, 1, layout->columnCount());
+            }
+        }
+
+        void addWidget(QWidget* _widget, int _row, int _column, int _rowSpan, int _columnSpan, Qt::AlignmentFlag _alignment) const {
+            layout->addWidget(_widget, _row, _column, _rowSpan, _columnSpan, _alignment);
+            if (autosizeLabel && styleID == style::styleID::BASELABELLED) {
+                layout->removeWidget(containerLabel.get());
+                layout->addWidget(containerLabel.get(), 0, 0, 1, layout->columnCount());
+            }
+        }
+
+        void SetLabelPosition(int _row, int _column, int _rowSpan, int _columnSpan) {
+            if (styleID != style::styleID::BASELABELLED) return;
+
+            layout->addWidget(containerLabel.get(), _row, _column, _rowSpan, _columnSpan);
+            autosizeLabel = false;
+        }
+
+        [[nodiscard]] QWidget* get() const { return base.get(); };
 };
-
 
 #endif //TIMETABLINGAPP_BASECONTAINERWIDGET_H

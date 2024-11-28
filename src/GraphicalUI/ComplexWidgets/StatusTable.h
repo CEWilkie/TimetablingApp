@@ -49,7 +49,7 @@ using StatusList = std::vector<std::unique_ptr<Status<S>>>;
 template<class S>
 class StatusTable {
     private:
-        BaseWidget* base = new BaseWidget();
+        std::unique_ptr<BaseWidget> base = std::make_unique<BaseWidget>(style::BASE);
         QLabel* label = new QLabel("Status Table", base->get());
         QTableWidget* table = new QTableWidget(10, 1, base->get());
 
@@ -62,15 +62,15 @@ class StatusTable {
             fetchStatusFunction = std::move(_fsFunc);
 
             // set up table widget and layout
-            base->layout->addWidget(label, 0, 0, 1, 1);
-            base->layout->addWidget(table, 1, 0, 1, 1);
+            base->addWidget(label, 0, 0, 1, 1);
+            base->addWidget(table, 1, 0, 1, 1);
 
             label->setObjectName("bannerLabel");
             label->setAlignment(Qt::AlignCenter);
 
             // set up table
             table->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Expanding);
-            table->verticalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+            table->verticalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
             table->setEditTriggers(QAbstractItemView::NoEditTriggers);
             table->setSelectionMode(QAbstractItemView::NoSelection);
             table->setHorizontalHeaderLabels({_label.c_str()});
@@ -90,6 +90,7 @@ class StatusTable {
             statusList = fetchStatusFunction();
 
             // apply to table
+            table->setRowCount(statusList.size());
             for (int row = 0; row < statusList.size(); row++) {
                 table->setCellWidget(row, 0, statusList[row]->GetBaseWidget());
             }
