@@ -19,7 +19,10 @@
  */
 
 class Student : public UserAccount {
-    public:
+    private:
+        std::string fullName {"STUDENT_NAME_UNSET"};
+        char studentType {'n'};
+        int studentID {0};
         Group* group {};
         double attendance {100.0}; // lim to 0->100
 
@@ -27,10 +30,15 @@ class Student : public UserAccount {
         Student(const std::string& _id, const std::string& _name);
         ~Student() = default;
 
+        // Student Group
+        void SetGroup(Group* _studentGroup) { group = _studentGroup; };
         [[nodiscard]] Group* GetGroup() const { return group; }
+
+        // Student Modules
         [[nodiscard]] ttbl::modules GetModules() const { return group->GetModules(); }
 
 };
+
 
 
 #endif //TIMETABLINGAPP_STUDENT_H
