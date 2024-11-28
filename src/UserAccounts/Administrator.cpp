@@ -4,6 +4,6 @@
 
 #include "Administrator.h"
 
-Administrator::Administrator(const std::string &_username) : UserAccount(_username, ""){
+Administrator::Administrator(const std::string &_username) : UserAccount(-1, _username, ""){
 
 }

@@ -4,6 +4,6 @@
 
 #include "Staff.h"
 
-Staff::Staff(const std::string &_username) : UserAccount("", _username){
+Staff::Staff(const std::string &_username) : UserAccount(-1, "", _username){
 
 }

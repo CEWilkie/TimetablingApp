@@ -56,7 +56,7 @@ inline UserAccount* AttemptLogin(const char _userType, const std::string &_usern
         std::string search;
         try {
             int userid = std::stoi(_username);
-            search = "select id, name, password from Student where id = " + std::to_string(userid) + ";";
+            search = "select type, id, name, password from Student where id = " + std::to_string(userid) + ";";
         } catch (std::exception& e) {
             return account;
         }
@@ -68,11 +68,10 @@ inline UserAccount* AttemptLogin(const char _userType, const std::string &_usern
 
 //        login.OutputResults();
 
-        auto retrieved = login.GetRecordValuesFor({"id", "name", "password"});
+        auto retrieved = login.GetRecordValuesFor({"type", "id", "name", "password"});
         if (!retrieved.empty()) {
-            printf("%s %s %s\n", retrieved[0][0].c_str(), retrieved[0][1].c_str(), retrieved[0][2].c_str());
-            if (retrieved[0][2] == EncryptString(_password)) {
-                account = new Student(retrieved[0][0], retrieved[0][1]);
+            if (retrieved[0][3] == EncryptString(_password)) {
+                account = new Student(retrieved[0][0][0], std::stoi(retrieved[0][1]), retrieved[0][2]);
             }
         }
     }

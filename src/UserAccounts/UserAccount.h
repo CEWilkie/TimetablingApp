@@ -8,16 +8,18 @@
 #include <string>
 
 class UserAccount {
-    private:
-        std::string id = "";
-        std::string name {"User_Account_Name_Unset"};
+    protected:
+        int id {-1};
+        std::string accountName {"User_Account_Name_Unset"};
+        std::string userFullName {"User_FullName_Unset"};
 
     public:
-        UserAccount(const std::string& _id, const std::string& _name);
+        UserAccount(int _id, const std::string& _accountName, const std::string& _userFullName);
 
-        [[nodiscard]] std::string GetName() const {return name;}
-        [[nodiscard]] std::string GetId() const {return id;}
-
+        // Account + User Info
+        [[nodiscard]] int GetId() const {return id;}
+        [[nodiscard]] std::string GetAccountName() const { return accountName; }
+        [[nodiscard]] std::string GetUserFullName() const { return userFullName; }
 };
 
 

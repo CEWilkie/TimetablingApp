@@ -4,9 +4,13 @@
 
 #include "Student.h"
 
-Student::Student(const std::string& _id, const std::string &_name) : UserAccount(_id, _name) {
-    fullName = _name;
-    studentType = _id[0];
-    studentID = std::stoi(_id.substr(1, std::string::npos));
+Student::Student(char _type, int _id, const std::string &_name) : UserAccount(_id, "", _name) {
+    studentType = _type;
+
+    // account name is combo of _type + _id
+    std::string idStr = std::to_string(_id);
+    idStr.insert(0, idStr.length()-7, '0');
+    idStr.insert(0, 1, studentType);
+    accountName = idStr;
 }
 

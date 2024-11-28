@@ -20,22 +20,21 @@
 
 class Student : public UserAccount {
     private:
-        std::string fullName {"STUDENT_NAME_UNSET"};
         char studentType {'n'};
-        int studentID {0};
         Group* group {};
         double attendance {100.0}; // lim to 0->100
 
     public:
-        Student(const std::string& _id, const std::string& _name);
+        Student(char _type, int _id, const std::string& _name);
         ~Student() = default;
 
         // Student Group
         void SetGroup(Group* _studentGroup) { group = _studentGroup; };
-        [[nodiscard]] Group* GetGroup() const { return group; }
 
-        // Student Modules
+        // Retrieve Student Info
+        [[nodiscard]] Group* GetGroup() const { return group; }
         [[nodiscard]] ttbl::modules GetModules() const { return group->GetModules(); }
+        [[nodiscard]] char GetType() const { return studentType; }
 
 };
 
