@@ -51,21 +51,28 @@ AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
 
     // Search
     auto* searchBase = studentAccountsTable.GetSecondaryBase();
-    searchBase->addWidget(spSearchStudentsIDPrompt, 0, 0, 1, 1);
-    searchBase->addWidget(spSearchStudentsID, 0, 1, 1, 1);
-    searchBase->addWidget(spSearchStudentsGroupPrompt, 1, 0, 1, 1);
-    searchBase->addWidget(spSearchStudentsGroup, 1, 1, 1, 1);
+    searchBase->addWidgets(spSearchStudentID.GetWidgets(), 0, 0);
+    searchBase->addWidgets(spSearchStudentGroup.GetWidgets(), 1, 0);
     searchBase->addWidget(spSearchStudentsAccounts, 2, 0, 1, 2);
 
     // Edit Student Account
-
+    spEditStudentBase->addWidgets(spChangeName.GetWidgets(), 1, 0);
+    spEditStudentBase->addWidgets(spChangeType.GetWidgets(), 2, 0);
+    spEditStudentBase->addWidgets(spChangeGroup.GetWidgets(), 3, 0);
+    spEditStudentBase->addWidget(spCommitChanges, 4, 0, 1, 2);
 
     // Create Student Account
-    spCreateStudentBase->addWidget(spAccHolderNamePrompt, 1, 0, 1, 1);
-    spCreateStudentBase->addWidget(spAccHolderName, 1, 1, 1, 1);
-    spCreateStudentBase->addWidget(spStudentTypePrompt, 2, 0, 1, 1);
-    spCreateStudentBase->addWidget(spStudentType, 2, 1, 1, 1);
-    spCreateStudentBase->addWidget(spCreateAccount, 3, 0, 1, 2);
+    spCreateStudentBase->addWidgets(spStudentName.GetWidgets(), 1, 0);
+    spCreateStudentBase->addWidgets(spStudentType.GetWidgets(), 2, 0);
+    spCreateStudentBase->addWidgets(spStudentGroup.GetWidgets(), 3, 0);
+    spCreateStudentBase->addWidget(spCreateAccount, 4, 0, 1, 2);
+
+    // Function Connections
+    QObject::connect(spSearchStudentsAccounts, &QPushButton::clicked, [this]{studentAccountsTable.PopulateTable();});
+    QObject::connect(spSearchStudentID.GetInputWidget(), &QLineEdit::returnPressed, [this]{studentAccountsTable.PopulateTable();});
+    QObject::connect(spSearchStudentGroup.GetInputWidget(), &QComboBox::currentTextChanged, [this]{studentAccountsTable.PopulateTable();});
+    QObject::connect(spCommitChanges, &QPushButton::clicked, [this]{UpdateAccount();});
+    QObject::connect(spCreateAccount, &QPushButton::clicked, [this]{CreateAccount();});
 
 /*
  * STAFF ACCOUNTS
@@ -204,13 +211,9 @@ StatusList<Student> AdminHomeWindow::PopulateStudentList() {
     }
 
     // Retrieve search terms
-    std::string idSearchString = spSearchStudentsID->text().toStdString();
-    std::string studentType;
+    std::string idSearchString = spSearchStudentID.Text();
+    std::string studentType = spSearchStudentGroup.GetInputWidget()->currentText().toStdString();
     std::string idString;
-    if (!idSearchString.empty()) {
-        studentType = (char)toupper(idSearchString[0]);
-        idString = idSearchString.substr(1, std::string::npos);
-    }
 
     std::string query = "select Student.type, Student.id, Student.name, Student.groupID from Student";
 
@@ -223,8 +226,6 @@ StatusList<Student> AdminHomeWindow::PopulateStudentList() {
         std::string queryAppend = " and Student.id like '" + idString + "' || '%'";
         query += queryAppend;
     }
-
-    printf("%s", query.c_str());
 
     if (users.ExecuteUnchecked(query) != SQLITE_OK) {
         printf("FAILED TO RETRIEVE STUDENT DATA: %s\n", users.GetLatestError().second.c_str());
@@ -338,8 +339,56 @@ void AdminHomeWindow::EditModule() {
 
 
 void AdminHomeWindow::CreateAccount() {
-    std::string nameInput = spAccHolderName->text().toStdString();
-    std::string userTypeInput = spStudentType->text().toStdString();
+    std::string nameInput = spStudentName.Text();
+    std::string userTypeInput = spStudentType.GetInputWidget()->currentText().toStdString();
+    std::string userGroupInput = spStudentGroup.GetInputWidget()->currentText().toStdString();
+
+    if (nameInput.empty()) {
+        printf("YOU REALLY NEED A BETTER WARNING THAN A PRINT STATEMENT\n"
+               "anyway, bad name mate. its empty.\n");
+        return;
+    }
+
+    std::string userType {(char)toupper(userTypeInput[0])};
+    if (userType != "N" && userType != "T") {
+        printf("YOU REALLY NEED A BETTER WARNING THAN A PRINT STATEMENT\n"
+               "anyway, bad usertype mate. its not n / t.\n");
+        return;
+    }
+
+    // Checks passed, add account into db
+
+    // TODO: WARNING EXECUTING UNCHECKED
+
+    SQLite users;
+    if (users.OpenDatabase(db::users, SQLITE_OPEN_READWRITE) != SQLITE_OK) {
+        printf("FAILED TO OPEN DB USERS: %s\n", users.GetLatestError().second.c_str());
+        return;
+    }
+
+    std::string defaultPassword = EncryptString("password1");
+
+    std::string createStudent = "insert into Student (type, name, password) values ("
+                                "'" + userType + "', '" + nameInput + "','" + defaultPassword + "')";
+
+    if (users.ExecuteUnchecked(createStudent) != SQLITE_OK) {
+        printf("FAILED TO CREATE STUDENT: %s\n", users.GetLatestError().second.c_str());
+    }
+
+    studentAccountsTable.PopulateTable();
+}
+
+
+void AdminHomeWindow::EditAccount() {
+
+}
+
+
+
+void AdminHomeWindow::UpdateAccount() {
+    std::string nameInput = spChangeName.Text();
+    std::string userTypeInput = spChangeType.GetInputWidget()->currentText().toStdString();
+    std::string userGroupInput = spStudentGroup.GetInputWidget()->currentText().toStdString();
 
     if (nameInput.empty()) {
         printf("YOU REALLY NEED A BETTER WARNING THAN A PRINT STATEMENT\n"

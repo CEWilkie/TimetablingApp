@@ -9,6 +9,7 @@
 
 #include "BasicWindow.h"
 #include "../ComplexWidgets/StatusTable.h"
+#include "../ComplexWidgets/PromptedInput.h"
 #include "../../Timetabling/Module.h"
 #include "../../Timetabling/Group.h"
 #include "../../UserAccounts/Student.h"
@@ -67,25 +68,27 @@ class AdminHomeWindow : public BasicWindow {
         BaseWidget* spStudentAccountSearch = new BaseWidget(style::BASELABELLED, "Search Accounts");
 
         // Search
-        QLabel* spSearchStudentsIDPrompt = new QLabel("Search By ID:", spStudentAccountSearch->get());
-        QLineEdit* spSearchStudentsID = new QLineEdit(spStudentAccountSearch->get());
-        QLabel* spSearchStudentsGroupPrompt = new QLabel("Search By Group:", spStudentAccountSearch->get());
-        QComboBox* spSearchStudentsGroup = new QComboBox(spStudentAccountSearch->get());
+        PromptedInput<QLineEdit> spSearchStudentID = PromptedInput<QLineEdit>("Search By ID:");
+        PromptedInput<QComboBox> spSearchStudentGroup = PromptedInput<QComboBox>("Search By Group:", {"N", "T"});
         QPushButton* spSearchStudentsAccounts = new QPushButton("Search", spStudentAccountSearch->get());
 
         // Edit Account
-
+        PromptedInput<QLineEdit> spChangeName = PromptedInput<QLineEdit>("Change Student Name:");
+        PromptedInput<QComboBox> spChangeType = PromptedInput<QComboBox>("Change Student Type:", {"N", "T"});
+        PromptedInput<QComboBox> spChangeGroup = PromptedInput<QComboBox>("Assigned Group:");
+        QPushButton* spCommitChanges = new QPushButton(spEditStudentBase->get());
 
         // Create Account
-        QLabel* spAccHolderNamePrompt = new QLabel("Student Name:", spCreateStudentBase->get());
-        QLineEdit* spAccHolderName = new QLineEdit(spCreateStudentBase->get());
-        QLabel* spStudentTypePrompt = new QLabel("Student Type [N/T]:", spCreateStudentBase->get());
-        QLineEdit* spStudentType = new QLineEdit(spCreateStudentBase->get());
+        PromptedInput<QLineEdit> spStudentName = PromptedInput<QLineEdit>("Student Name:");
+        PromptedInput<QComboBox> spStudentType = PromptedInput<QComboBox>("Student Type:", {"N", "T"});
+        PromptedInput<QComboBox> spStudentGroup = PromptedInput<QComboBox>("Student Group:");
         QPushButton* spCreateAccount = new QPushButton("Create Account", spCreateStudentBase->get());
 
         // Functions
         StatusList<Student> PopulateStudentList();
         void CreateAccount();
+        void UpdateAccount();
+        void EditAccount();
 
     /*
      * STAFF ACCOUNTS
