@@ -5,8 +5,6 @@
 #include "AdminHomeWindow.h"
 #include "../../UserAccounts/AccountManager.h"
 
-#include <QObject>
-
 AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
     // Central Widget setup
     centralWidget->addWidget(cwStudentsPage->get());
@@ -75,8 +73,8 @@ AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
     QObject::connect(spSearchGroup.GetInputWidget(), &QComboBox::currentTextChanged, [this]{studentAccountsTable.PopulateTable();});
 
     QObject::connect(spClearChanges, &QPushButton::clicked, [this]{ClearSelection();});
-    QObject::connect(spCommitChanges, &QPushButton::clicked, [this]{UpdateAccount();});
-    QObject::connect(spCreateAccount, &QPushButton::clicked, [this]{CreateAccount();});
+    QObject::connect(spCommitChanges, &QPushButton::clicked, [this]{ UpdateStudentAccount();});
+    QObject::connect(spCreateAccount, &QPushButton::clicked, [this]{ CreateStudentAccount();});
     QObject::connect(studentAccountsTable.GetTableWidget(), &QTableWidget::cellClicked, [this]{EditAccount();});
 
 /*
@@ -130,7 +128,7 @@ AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
 
     // Account Edit / Creation Functions
     QObject::connect(spSearchAccounts, &QPushButton::clicked, [this]{studentAccountsTable.PopulateTable();});
-    QObject::connect(spCreateAccount, &QPushButton::clicked, [this]{CreateAccount();});
+    QObject::connect(spCreateAccount, &QPushButton::clicked, [this]{ CreateStudentAccount();});
 
     // Module Page functions
     QObject::connect(modulesTable.GetTableWidget(), &QTableWidget::cellClicked, [this]{EditModule();});
@@ -326,44 +324,20 @@ void AdminHomeWindow::EditModule() {
 }
 
 
-void AdminHomeWindow::CreateAccount() {
+void AdminHomeWindow::CreateStudentAccount() {
     std::string nameInput = spCreateName.Text();
     std::string userTypeInput = spCreateType.GetInputWidget()->currentText().toStdString();
     std::string userGroupInput = spCreateGroup.GetInputWidget()->currentText().toStdString();
 
     if (nameInput.empty()) {
-        printf("YOU REALLY NEED A BETTER WARNING THAN A PRINT STATEMENT\n"
-               "anyway, bad name mate. its empty.\n");
+        spCreateName.GetInputWidget()->setPlaceholderText("Student Name is required!");
         return;
     }
 
-    std::string userType {(char)toupper(userTypeInput[0])};
-    if (userType != "N" && userType != "T") {
-        printf("YOU REALLY NEED A BETTER WARNING THAN A PRINT STATEMENT\n"
-               "anyway, bad usertype mate. its not n / t.\n");
-        return;
+    // Checks passed, create new Student Account into db
+    if (::CreateAccount((char)toupper(userTypeInput[0]), nameInput)) {
+        studentAccountsTable.PopulateTable();
     }
-
-    // Checks passed, add account into db
-
-    // TODO: WARNING EXECUTING UNCHECKED
-
-    SQLite users;
-    if (users.OpenDatabase(db::users, SQLITE_OPEN_READWRITE) != SQLITE_OK) {
-        printf("FAILED TO OPEN DB USERS: %s\n", users.GetLatestError().second.c_str());
-        return;
-    }
-
-    std::string defaultPassword = EncryptString("password1");
-
-    std::string createStudent = "insert into Student (type, name, password) values ("
-                                "'" + userType + "', '" + nameInput + "','" + defaultPassword + "')";
-
-    if (users.ExecuteUnchecked(createStudent) != SQLITE_OK) {
-        printf("FAILED TO CREATE STUDENT: %s\n", users.GetLatestError().second.c_str());
-    }
-
-    studentAccountsTable.PopulateTable();
 }
 
 
@@ -384,7 +358,7 @@ void AdminHomeWindow::ClearSelection() {
 }
 
 
-void AdminHomeWindow::UpdateAccount() {
+void AdminHomeWindow::UpdateStudentAccount() {
     if (editingStudent == nullptr) return;
 
     std::string nameInput = spChangeName.Text();
@@ -392,37 +366,12 @@ void AdminHomeWindow::UpdateAccount() {
     std::string userGroupInput = spCreateGroup.GetInputWidget()->currentText().toStdString();
 
     if (nameInput.empty()) {
-        printf("YOU REALLY NEED A BETTER WARNING THAN A PRINT STATEMENT\n"
-               "anyway, bad name mate. its empty.\n");
-        return;
-    }
-
-    std::string userType {(char)toupper(userTypeInput[0])};
-    if (userType != "N" && userType != "T") {
-        printf("YOU REALLY NEED A BETTER WARNING THAN A PRINT STATEMENT\n"
-               "anyway, bad usertype mate. its not n / t.\n");
+        spChangeName.GetInputWidget()->setPlaceholderText("Student Name is required!");
         return;
     }
 
     // Checks passed, add account into db
-
-    // TODO: WARNING EXECUTING UNCHECKED
-
-    SQLite users;
-    if (users.OpenDatabase(db::users, SQLITE_OPEN_READWRITE) != SQLITE_OK) {
-        printf("FAILED TO OPEN DB USERS: %s\n", users.GetLatestError().second.c_str());
-        return;
-    }
-
-    std::string defaultPassword = EncryptString("password1");
-
-    std::string createStudent = "update Student set name = '" + nameInput + "', type = '" + userType + "' where "
-                                "id = " + std::to_string(editingStudent->GetId());
-
-    if (users.ExecuteUnchecked(createStudent) != SQLITE_OK) {
-        printf("FAILED TO CREATE STUDENT: %s\n", users.GetLatestError().second.c_str());
-        return;
-    }
+    UpdateAccount(editingStudent->GetId(), (char)toupper(userTypeInput[0]), nameInput);
 
     studentAccountsTable.PopulateTable();
     ClearSelection();

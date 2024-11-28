@@ -104,10 +104,10 @@ class AdminHomeWindow : public BasicWindow {
 
         // Functions
         StatusList<Student> PopulateStudentList();
-        void CreateAccount();
+        void CreateStudentAccount();
         void EditAccount();
         void ClearSelection();
-        void UpdateAccount();
+        void UpdateStudentAccount();
 
     /*
      * STAFF ACCOUNTS
