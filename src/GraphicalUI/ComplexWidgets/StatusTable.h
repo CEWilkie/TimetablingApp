@@ -12,31 +12,30 @@ class Status {
     private:
         S* statusObject;
 
-        std::unique_ptr<QWidget> statusBase = std::make_unique<QWidget>();
-        QGridLayout* statusLayout = new QGridLayout(statusBase.get());
-        QLabel* statusName = new QLabel("<STATUS NAME>", statusBase.get());
-        QLabel* actionLabel = new QLabel("No actions required", statusBase.get());
-        QLabel* actionIcon = new QLabel(statusBase.get());
+        std::unique_ptr<BaseWidget> statusBase = std::make_unique<BaseWidget>(style::NONE);
+        QLabel* statusName = new QLabel("<STATUS NAME>", statusBase->get());
+        QLabel* actionLabel = new QLabel("No actions required", statusBase->get());
+        QLabel* actionIcon = new QLabel(statusBase->get());
 
     public:
         explicit Status(S* _statusObject, const std::string& _label) {
             statusObject = _statusObject;
 
             // Status UI setup
-            statusBase->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+            statusBase->get()->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
             statusName->setText(_label.c_str());
 
             // add to layout
-            statusLayout->addWidget(statusName, 0, 0, 1, 2, Qt::AlignLeft);
-            statusLayout->addWidget(actionLabel, 1, 0, 1, 1, Qt::AlignLeft);
-            statusLayout->addWidget(actionIcon, 1, 1, 1, 1, Qt::AlignRight);
+            statusBase->addWidget(statusName, 0, 0, 1, 2, Qt::AlignLeft);
+            statusBase->addWidget(actionLabel, 1, 0, 1, 1, Qt::AlignLeft);
+            statusBase->addWidget(actionIcon, 1, 1, 1, 1, Qt::AlignRight);
 
             statusName->setObjectName("ttSlotInfo");
             actionIcon->setObjectName("actionIcon");
             actionIcon->setFixedSize(15, 15);
         }
 
-        [[nodiscard]] QWidget* GetBaseWidget() const { return statusBase.get(); };
+        [[nodiscard]] QWidget* GetBaseWidget() const { return statusBase->get(); };
         [[nodiscard]] QString GetLabel() const { return statusName->text(); };
         [[nodiscard]] S* GetObject() const { return statusObject; };
 };
@@ -53,6 +52,8 @@ class StatusTable {
         QLabel* label = new QLabel("Status Table", base->get());
         QTableWidget* table = new QTableWidget(10, 1, base->get());
 
+        std::unique_ptr<BaseWidget> secondaryBase = std::make_unique<BaseWidget>(style::NONE);
+
         StatusList<S> statusList {};
         std::function<StatusList<S>()> fetchStatusFunction {};
 
@@ -64,6 +65,7 @@ class StatusTable {
             // set up table widget and layout
             base->addWidget(label, 0, 0, 1, 1);
             base->addWidget(table, 1, 0, 1, 1);
+            base->addWidget(secondaryBase->get(), 2, 0, 1, 1);
 
             label->setObjectName("bannerLabel");
             label->setAlignment(Qt::AlignCenter);
@@ -96,7 +98,9 @@ class StatusTable {
             }
         }
 
-        [[nodiscard]] QWidget* GetBaseWidget() const { return base->get(); }
+        [[nodiscard]] BaseWidget* GetBase() const { return base.get(); }
+        [[nodiscard]] QWidget* GetBaseWidget() const { return base->get(); };
+        [[nodiscard]] BaseWidget* GetSecondaryBase() const { return secondaryBase.get(); };
         [[nodiscard]] QTableWidget* GetTableWidget() const { return table; }
         [[nodiscard]] Status<S>* GetSelectedStatus() const {
             int row = table->currentRow();

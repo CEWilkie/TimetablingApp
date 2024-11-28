@@ -11,6 +11,8 @@
 #include "../ComplexWidgets/StatusTable.h"
 #include "../../Timetabling/Module.h"
 #include "../../Timetabling/Group.h"
+#include "../../UserAccounts/Student.h"
+#include "../../UserAccounts/Staff.h"
 
 /*
  * Add, edit, and delete modules.
@@ -23,27 +25,100 @@
 8. Search for timetable conflicts (Advanced Feature
  */
 
+/*
+ * WINDOWS:
+ * OVERVIEW
+ * page 1 : user accounts
+ * page 2 : groups, modules, lessons
+ * page 3 : system warnings
+ *
+ * STUDENT ACCOUNTS
+ * STAFF ACCOUNTS
+ * STUDENT GROUPS
+ * STUDENT MODULES
+ * TIMETABLE VIEW
+ */
+
+
+
 class AdminHomeWindow : public BasicWindow {
     private:
-        // windows
-        QLabel* welcomeLabel = new QLabel("System Status Overview", cwHomepage);
-        QWidget* cwModulesPage = new QWidget(centralWidget);
-        QWidget* cwGroupsPage = new QWidget(centralWidget);
-        QWidget* cwConflictsPage = new QWidget(centralWidget);
-
         // Tables
-        StatusTable<Module>* modulesTable = new StatusTable<Module>("Student Modules", [this] { return PopulateStudentModules(); });
-        StatusTable<Group>* groupsTable = new StatusTable<Group>("Student Groups", [this] { return PopulateStudentGroups(); });
-        StatusTable<int>* conflictsTable = new StatusTable<int>("Timetable Conflicts", [this] { return SearchForTimetableConflicts(); });
+        StatusTable<Student> studentAccountsTable = StatusTable<Student>("Student Accounts", [this] { return PopulateStudentList(); });
+        StatusTable<Staff> staffAccountsTable = StatusTable<Staff>("Staff Accounts", [this] { return PopulateStaffList(); });
+        StatusTable<Module> modulesTable = StatusTable<Module>("Student Modules", [this] { return PopulateStudentModules(); });
+        StatusTable<Group> groupsTable = StatusTable<Group>("Student Groups", [this] { return PopulateStudentGroups(); });
+        StatusTable<int> warningsTable = StatusTable<int>("System Warnings", [this] { return PopulateWarningsTable(); });
 
-        //
+        // System Overview Window / Homepage
+        int page = 0;
+        BaseWidget* homepageHeader = new BaseWidget(style::BASELABELLED, "System Overview");
+        QPushButton* prevPage = new QPushButton("<", homepageHeader->get());
+        QPushButton* nextPage = new QPushButton(">", homepageHeader->get());
 
-        // Modules Page
-        QGridLayout* modulesPageLayout = new QGridLayout(cwModulesPage);
+    /*
+     * STUDENT ACCOUNTS
+     */
+
+        // Student Accounts Page
+        BaseWidget* cwStudentsPage = new BaseWidget();
+        BaseWidget* spEditStudentBase = new BaseWidget(style::BASELABELLED, "Edit Student Account");
+        BaseWidget* spCreateStudentBase = new BaseWidget(style::BASELABELLED, "Create New Student Account");
+        BaseWidget* spStudentAccountSearch = new BaseWidget(style::BASELABELLED, "Search Accounts");
+
+        // Search
+        QLabel* spSearchStudentsIDPrompt = new QLabel("Search By ID:", spStudentAccountSearch->get());
+        QLineEdit* spSearchStudentsID = new QLineEdit(spStudentAccountSearch->get());
+        QLabel* spSearchStudentsGroupPrompt = new QLabel("Search By Group:", spStudentAccountSearch->get());
+        QComboBox* spSearchStudentsGroup = new QComboBox(spStudentAccountSearch->get());
+        QPushButton* spSearchStudentsAccounts = new QPushButton("Search", spStudentAccountSearch->get());
+
+        // Edit Account
+
+
+        // Create Account
+        QLabel* spAccHolderNamePrompt = new QLabel("Student Name:", spCreateStudentBase->get());
+        QLineEdit* spAccHolderName = new QLineEdit(spCreateStudentBase->get());
+        QLabel* spStudentTypePrompt = new QLabel("Student Type [N/T]:", spCreateStudentBase->get());
+        QLineEdit* spStudentType = new QLineEdit(spCreateStudentBase->get());
+        QPushButton* spCreateAccount = new QPushButton("Create Account", spCreateStudentBase->get());
+
+        // Functions
+        StatusList<Student> PopulateStudentList();
+        void CreateAccount();
+
+    /*
+     * STAFF ACCOUNTS
+     */
+
+        // Staff Accounts Page
+        BaseWidget* cwStaffPage = new BaseWidget();
+
+    /*
+     * STUDENT GROUPS
+     */
+
+        // Student Groups Page
+        BaseWidget* cwGroupsPage = new BaseWidget();
+
+    /*
+     * STUDENT MODULES
+     */
+
+        // Student Modules Page
+        BaseWidget* cwModulesPage = new BaseWidget();
+
+    /*
+     * FULL TIMETABLE VIEW + SEARCH
+     */
+
+        // Timetable View + Edit Page
+        BaseWidget* cwTimetablePage = new BaseWidget();
+
+
 
         // Modules Page Edit Module
-        BaseWidget* emBase = new BaseWidget();
-        QLabel* emModuleLabel = new QLabel("Edit Module: No Module Selected", emBase->get());
+        BaseWidget* emBase = new BaseWidget(style::BASE);
         QLabel* emAddGroupLabel = new QLabel("Add Module to Group:", emBase->get());
         QComboBox* emGroupSelect = new QComboBox(emBase->get());
         QPushButton* emAddGroup = new QPushButton("+", emBase->get());
@@ -55,28 +130,29 @@ class AdminHomeWindow : public BasicWindow {
         QWidget* packingWidget = new QWidget(emBase->get());
 
         // Modules Page Create Module
-        QLineEdit* moduleName = new QLineEdit(cwModulesPage);
-        QPushButton* createModule = new QPushButton("Create Module", cwModulesPage);
+        QLineEdit* moduleName = new QLineEdit(cwModulesPage->get());
+        QPushButton* createModule = new QPushButton("Create Module");
 
-
-        // Student Groups View
-        QGridLayout* groupsPageLayout = new QGridLayout(cwGroupsPage);
-
-        // Timetable Conflicts View
-        QGridLayout* conflictsPageLayout = new QGridLayout(cwConflictsPage);
+    /*
+     * INTERNAL PRIVATE FUNCTIONS
+     */
 
         // Functions to populate the homepage lists
+        StatusList<Staff> PopulateStaffList();
         StatusList<Module> PopulateStudentModules();
         StatusList<Group> PopulateStudentGroups();
-        StatusList<int> SearchForTimetableConflicts();
+        StatusList<int> PopulateWarningsTable();
 
-        // Functions to change the centralWidget to their respective view
+        // Functions to change the view/screen of the window
         void Homepage() override;
+        void ViewStudents();
+        void ViewStaff();
         void ViewModules();
         void ViewGroups();
         void ViewConflicts();
 
     private slots:
+        void SwitchPage(int _incr);
         void EditModule();
 
     public:
