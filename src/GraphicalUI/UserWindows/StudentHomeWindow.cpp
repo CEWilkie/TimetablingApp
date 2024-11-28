@@ -32,7 +32,7 @@ StudentHomeWindow::StudentHomeWindow() : BasicWindow() {
 void StudentHomeWindow::SetupWindow() {
     // Set up widgets to user account
     QString welcome = "Welcome ";
-    if (userAccount != nullptr) welcome += userAccount->GetName() += "!";
+    if (userAccount != nullptr) welcome += userAccount->GetAccountName() += "!";
     welcomeLabel->setText(welcome);
 
 
