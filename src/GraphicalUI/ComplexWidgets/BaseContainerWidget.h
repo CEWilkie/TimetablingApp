@@ -51,6 +51,20 @@ class BaseWidget {
             }
         }
 
+        void addWidgets(const std::vector<QWidget*>& _widgets, int _row, int _column) {
+            int offset = 0;
+
+            for (auto& widget : _widgets) {
+                layout->addWidget(widget, _row, _column + offset);
+                offset++;
+            }
+
+            if (autosizeLabel && styleID == style::styleID::BASELABELLED) {
+                layout->removeWidget(containerLabel.get());
+                layout->addWidget(containerLabel.get(), 0, 0, 1, layout->columnCount());
+            }
+        }
+
         void SetLabelPosition(int _row, int _column, int _rowSpan, int _columnSpan) {
             if (styleID != style::styleID::BASELABELLED) return;
 
@@ -59,6 +73,7 @@ class BaseWidget {
         }
 
         [[nodiscard]] QWidget* get() const { return base.get(); };
+        [[nodiscard]] QGridLayout* GetLayout() const { return layout; };
 };
 
 #endif //TIMETABLINGAPP_BASECONTAINERWIDGET_H
