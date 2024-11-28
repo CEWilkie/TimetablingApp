@@ -42,6 +42,12 @@ int SQLite::OpenDatabase(const std::string &_file, const int _flags) {
 }
 
 
+int SQLite::AttachDatabase(const std::string &_file, const std::string &_databaseName) {
+    std::string attachFunction = "attach '" + _file + "' as '" + _databaseName + "'";
+    return ExecuteUnchecked(attachFunction);
+}
+
+
 
 /*
  * executes upon the database

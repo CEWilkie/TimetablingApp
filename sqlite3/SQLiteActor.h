@@ -47,6 +47,7 @@ class SQLite {
         ~SQLite();
 
         int OpenDatabase(const std::string& _file, int _flags);
+        int AttachDatabase(const std::string& _file, const std::string& _databaseName);
         int Execute(const std::string& _function, const std::vector<RDT>& _argTypes,
                     const std::vector<std::string>& _argStrings);
 
@@ -59,6 +60,8 @@ class SQLite {
         [[nodiscard]] std::vector<std::vector<std::string>> GetRecordValuesFor(const std::vector<std::string>& _columns) const;
 };
 
-
-
+namespace db {
+    static const std::string users = "../databases/users.db";
+    static const std::string timetable = "../databases/Timetabling.db";
+}
 #endif //TIMETABLINGAPP_SQLITEACTOR_H
