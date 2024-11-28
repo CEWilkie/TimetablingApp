@@ -276,7 +276,8 @@ int SQLite::Update(int _argc, char **_argv, char **_azColName) {
     Record r;
     r.nColumns = _argc;
     for(int i = 0; i<r.nColumns; i++){
-        r.columnData.emplace_back(_argv[i]);
+        std::string data = (_argv[i] == nullptr) ? "" : _argv[i];
+        r.columnData.emplace_back(data);
         r.columnNames.emplace_back(_azColName[i]);
     }
 
