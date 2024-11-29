@@ -33,30 +33,6 @@ int main(int argc, char** argv) {
     windowStack->AddWindow(WINDOWID::STUDENTHOME, new StudentHomeWindow());
     windowStack->AddWindow(WINDOWID::ADMINHOME, new AdminHomeWindow());
 
-
-    SQLite timetable;
-
-    if (timetable.OpenDatabase("../databases/Timetabling.db", SQLITE_OPEN_READWRITE) != SQLITE_OK) {
-        printf("TIMETABLE DB: %s", timetable.GetLatestError().second.c_str());
-    }
-
-
-    std::string command = "create table Lessons ("
-                          "moduleGroupID int,"
-                          "type text,"
-                          "room text,"
-                          "tutor text,"
-                          "startTime time,"
-                          "duration time,"
-                          "foreign key(moduleGroupID) references ModuleGroups(moduleGroupID)"
-                          ")";
-
-
-//    if (timetable.ExecuteUnchecked(command) != SQLITE_OK) {
-//        printf("TIMETABLE CREATION: %s", timetable.GetLatestError().second.c_str());
-//    }
-
-
     // Set and show the log-in page
     windowStack->SwitchWindow(WINDOWID::ADMINHOME);
 
