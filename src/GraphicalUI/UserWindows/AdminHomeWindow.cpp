@@ -3,7 +3,6 @@
 //
 
 #include "AdminHomeWindow.h"
-#include "../../UserAccounts/AccountManager.h"
 
 AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
 /*
@@ -70,6 +69,8 @@ AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
     spEditAccountBase->addWidgets(spChangeType.GetWidgets(), 3, 0);
     spEditAccountBase->addWidgets(spChangeGroup.GetWidgets(), 4, 0);
     spEditAccountBase->addWidget(spCommitChanges, 5, 0, 1, 2);
+    spEditAccountBase->addWidget(spDeleteAccount, 7, 0, 1, 2);
+    spDeleteAccount->hide();
     spCommitChanges->hide();
 
     // Create Student Account
@@ -86,6 +87,7 @@ AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
     QObject::connect(spClearChanges, &QPushButton::clicked, [this]{ClearSelection();});
     QObject::connect(spCommitChanges, &QPushButton::clicked, [this]{ UpdateStudentAccount();});
     QObject::connect(spCreateAccount, &QPushButton::clicked, [this]{ CreateStudentAccount();});
+    QObject::connect(spDeleteAccount, &QPushButton::clicked, [this]{ DeleteStudentAccount();});
     QObject::connect(studentAccountsTable.GetTableWidget(), &QTableWidget::cellClicked, [this]{EditAccount();});
 
 /*
@@ -105,7 +107,7 @@ AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
 
     // Search Modules
     auto* mpModuleTableBase = modulesTable.GetSecondaryBase();
-    mpModuleTableBase->addWidgets(mpSearchID.GetWidgets(), 0, 0);
+    mpModuleTableBase->addWidgets(mpSearchName.GetWidgets(), 0, 0);
     mpModuleTableBase->addWidgets(mpSearchGroup.GetWidgets(), 1, 0);
     mpModuleTableBase->addWidget(mpSearchModules, 2, 0, 1, 2);
 
@@ -114,6 +116,8 @@ AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
     mpEditModuleBase->addWidgets(mpChangeName.GetWidgets(), 2, 0);
     mpEditModuleBase->addWidgets(mpChangeLeader.GetWidgets(), 3, 0);
     mpEditModuleBase->addWidget(mpCommitChanges, 4, 0, 1, 2);
+    mpEditModuleBase->addWidget(mpDeleteModule, 6, 0, 1, 2);
+    mpDeleteModule->hide();
     mpCommitChanges->hide();
 
     // Create Module
@@ -123,12 +127,13 @@ AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
 
     // Module Page functions
     QObject::connect(mpSearchModules, &QPushButton::clicked, [this]{modulesTable.PopulateTable();});
-    QObject::connect(mpSearchID.GetInputWidget(), &QLineEdit::returnPressed, [this]{modulesTable.PopulateTable();});
-    QObject::connect(mpSearchGroup.GetInputWidget(), &QLineEdit::returnPressed, [this]{modulesTable.PopulateTable();});
+    QObject::connect(mpSearchName.GetInputWidget(), &QLineEdit::returnPressed, [this]{modulesTable.PopulateTable();});
+    QObject::connect(mpSearchGroup.GetInputWidget(), &QComboBox::currentTextChanged, [this]{modulesTable.PopulateTable();});
 
     QObject::connect(mpClearChanges, &QPushButton::clicked, [this]{ClearModuleSelection();});
     QObject::connect(mpCommitChanges, &QPushButton::clicked, [this]{ UpdateModule();});
     QObject::connect(mpCreateModule, &QPushButton::clicked, [this]{ CreateModule();});
+    QObject::connect(mpDeleteModule, &QPushButton::clicked, [this]{ DeleteModule();});
     QObject::connect(modulesTable.GetTableWidget(), &QTableWidget::cellClicked, [this]{EditModule();});
 
     // Populate Tables
@@ -216,7 +221,7 @@ void AdminHomeWindow::CreateStudentAccount() {
     }
 
     // Checks passed, create new Student Account into db
-    if (CreateAccount((char)toupper(userTypeInput[0]), nameInput)) {
+    if (Student::CreateAccount((char) toupper(userTypeInput[0]), nameInput, "password1")) {
         studentAccountsTable.PopulateTable();
     }
 }
@@ -230,12 +235,14 @@ void AdminHomeWindow::EditAccount() {
     spChangeType.GetInputWidget()->setCurrentText({editingStudent->GetType()});
 
     spCommitChanges->show();
+    spDeleteAccount->show();
 }
 
 
 void AdminHomeWindow::ClearSelection() {
     spChangeName.GetInputWidget()->setText("");
     spCommitChanges->hide();
+    spDeleteAccount->hide();
 }
 
 
@@ -252,9 +259,30 @@ void AdminHomeWindow::UpdateStudentAccount() {
     }
 
     // Checks passed, add account into db
-    UpdateAccount(editingStudent->GetId(), (char)toupper(userTypeInput[0]), nameInput);
+    if (Student::UpdateAccount(editingStudent->GetId(), (char)toupper(userTypeInput[0]), nameInput)) {
+        studentAccountsTable.PopulateTable();
+    }
 
-    studentAccountsTable.PopulateTable();
+    ClearSelection();
+}
+
+void AdminHomeWindow::DeleteStudentAccount() {
+    if (editingStudent == nullptr) return;
+
+    std::string warning = "Are you sure you want to delete user account <" + editingStudent->GetAccountName() + ">?";
+
+    // popup confirmation
+    QMessageBox::StandardButton response;
+    response = QMessageBox::question(spEditAccountBase->get(), "Careful!",
+                                     warning.c_str());
+
+    if (response != QMessageBox::Yes) return;
+
+    // confirmation recieved, delete student account
+    if (Student::DeleteAccount(editingStudent->GetId())) {
+        studentAccountsTable.PopulateTable();
+    }
+
     ClearSelection();
 }
 
@@ -263,19 +291,67 @@ void AdminHomeWindow::UpdateStudentAccount() {
  */
 
 void AdminHomeWindow::CreateModule() {
+    std::string moduleName = mpCreateName.Text();
+    Staff* moduleLeader {nullptr};
 
+    if (moduleName.empty()) {
+        mpCreateName.GetInputWidget()->setPlaceholderText("Module Name is required!");
+        return;
+    }
+
+    if (Module::CreateModule(moduleName, moduleLeader)) {
+        modulesTable.PopulateTable();
+    }
 }
 
 void AdminHomeWindow::EditModule() {
+    editingModule = modulesTable.GetSelectedStatus()->GetObject();
 
+    mpChangeName.GetInputWidget()->setText(editingModule->GetName().c_str());
+    mpCommitChanges->show();
+    mpDeleteModule->show();
 }
 
 void AdminHomeWindow::ClearModuleSelection() {
-
+    mpChangeName.GetInputWidget()->setText("");
+    mpChangeLeader.GetInputWidget()->setText("");
+    mpCommitChanges->hide();
+    mpDeleteModule->hide();
 }
 
 void AdminHomeWindow::UpdateModule() {
+    if (editingModule == nullptr) return;
 
+    std::string newName = mpChangeName.Text();
+    std::string newLeaderStr = mpChangeLeader.Text();
+
+    // TODO: get moduleLeader for module update
+    Staff* newLeader {};
+
+    if (Module::UpdateModule(editingModule->GetID(), newName, newLeader)) {
+        modulesTable.PopulateTable();
+    }
+
+    ClearModuleSelection();
+}
+
+void AdminHomeWindow::DeleteModule() {
+    if (editingModule == nullptr) return;
+
+    std::string warning = "Are you sure you want to delete module <" + editingModule->GetName() + ">?";
+
+    // popup confirmation
+    QMessageBox::StandardButton response;
+    response = QMessageBox::question(mpEditModuleBase->get(), "Careful!",
+                                     warning.c_str());
+
+    if (response != QMessageBox::Yes) return;
+
+    if (Module::DeleteModule(editingModule->GetID())) {
+        modulesTable.PopulateTable();
+    }
+
+    ClearSelection();
 }
 
 /*
@@ -290,7 +366,7 @@ StatusList<Student> AdminHomeWindow::PopulateStudentList() {
     std::string idSearchString = spSearchID.Text();
     std::string studentType = spSearchGroup.GetInputWidget()->currentText().toStdString();
 
-    studentList students = FetchStudentAccounts(idSearchString, studentType, -1);
+    Student::list students = Student::FetchAccounts(idSearchString, studentType, -1);
 
     for (const auto& student : students) {
         sl.push_back(std::make_unique<Status<Student>>(student, student.GetAccountName()));
@@ -307,6 +383,14 @@ StatusList<Staff> AdminHomeWindow::PopulateStaffList() {
 
 StatusList<Module> AdminHomeWindow::PopulateStudentModules() {
     StatusList<Module> sl {};
+
+    std::string searchName = mpSearchName.Text();
+
+    auto modules = Module::FetchModules(searchName, nullptr);
+
+    for (const auto& module : modules) {
+        sl.push_back(std::make_unique<Status<Module>>(module, module.GetName()));
+    }
 
     return sl;
 }

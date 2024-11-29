@@ -14,7 +14,7 @@
 #include "../UserAccounts/Staff.h"
 
 class Module {
-    public:
+    private:
         int id {-1};
         std::string moduleName {"Module_Name_Unset"};
         std::string moduleLeader {"Peter Blanchfield"};
@@ -24,6 +24,11 @@ class Module {
 
     public:
         Module(int _id, const std::string& _name, Staff* _moduleLeader);
+
+        // Retrieve module info
+        [[nodiscard]] int GetID() const { return id; }
+        [[nodiscard]] std::string GetName() const { return moduleName; }
+        [[nodiscard]] std::string GetLeader() const { return moduleLeader; }
 
         // Module Management
         typedef std::vector<Module> list;

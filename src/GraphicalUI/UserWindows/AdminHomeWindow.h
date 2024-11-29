@@ -15,6 +15,8 @@
 #include "../../UserAccounts/Student.h"
 #include "../../UserAccounts/Staff.h"
 
+#include <QMessageBox>
+
 /*
  * Add, edit, and delete modules.
 2. Add, edit, and delete student groups.
@@ -103,6 +105,7 @@ class AdminHomeWindow : public BasicWindow {
         PromptedInput<QComboBox> spChangeType = PromptedInput<QComboBox>("Change Student Type:", {"N", "T"});
         PromptedInput<QComboBox> spChangeGroup = PromptedInput<QComboBox>("Assigned Group:");
         QPushButton* spCommitChanges = new QPushButton("Update Account", spEditAccountBase->get());
+        QPushButton* spDeleteAccount = new QPushButton("Delete Student Account", spEditAccountBase->get());
         Student* editingStudent {};
 
         // Create Account
@@ -117,6 +120,7 @@ class AdminHomeWindow : public BasicWindow {
         void EditAccount();
         void ClearSelection();
         void UpdateStudentAccount();
+        void DeleteStudentAccount();
 
     /*
      * STAFF ACCOUNTS
@@ -143,21 +147,22 @@ class AdminHomeWindow : public BasicWindow {
 
         // Search
         StatusTable<Module> modulesTable = StatusTable<Module>("Student Modules", [this] { return PopulateStudentModules(); });
-        PromptedInput<QLineEdit> mpSearchID = PromptedInput<QLineEdit>("Search By ID:");
-        PromptedInput<QLineEdit> mpSearchGroup = PromptedInput<QLineEdit>("Search By Name:");
+        PromptedInput<QLineEdit> mpSearchName = PromptedInput<QLineEdit>("Search By Name:");
+        PromptedInput<QComboBox> mpSearchGroup = PromptedInput<QComboBox>("Search By Group:");
         QPushButton* mpSearchModules = new QPushButton("Search");
 
         // Edit Module
-        QPushButton* mpClearChanges = new QPushButton("Clear Changes", spEditAccountBase->get());
+        QPushButton* mpClearChanges = new QPushButton("Clear Changes", mpEditModuleBase->get());
         PromptedInput<QLineEdit> mpChangeName = PromptedInput<QLineEdit>("Change Module Name:");
         PromptedInput<QLineEdit> mpChangeLeader = PromptedInput<QLineEdit>("Change Module Leader:");
-        QPushButton* mpCommitChanges = new QPushButton("Update Account", spEditAccountBase->get());
+        QPushButton* mpCommitChanges = new QPushButton("Update Module", mpEditModuleBase->get());
+        QPushButton* mpDeleteModule = new QPushButton("Delete Module", mpEditModuleBase->get());
         Module* editingModule {};
 
         // Create Module
         PromptedInput<QLineEdit> mpCreateName = PromptedInput<QLineEdit>("Module Name:");
         PromptedInput<QLineEdit> mpCreateLeader = PromptedInput<QLineEdit>("Module Leader:");
-        QPushButton* mpCreateModule = new QPushButton("Create Account", spCreateAccountBase->get());
+        QPushButton* mpCreateModule = new QPushButton("Create Module", mpCreateModuleBase->get());
 
         // Functions
         StatusList<Module> PopulateStudentModules();
@@ -165,6 +170,7 @@ class AdminHomeWindow : public BasicWindow {
         void EditModule();
         void ClearModuleSelection();
         void UpdateModule();
+        void DeleteModule();
 
     /*
      * FULL TIMETABLE VIEW + SEARCH
