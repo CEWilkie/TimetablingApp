@@ -10,7 +10,7 @@
 template<class S>
 class Status {
     private:
-        S* statusObject;
+        std::unique_ptr<S> statusObject;
 
         std::unique_ptr<BaseWidget> statusBase = std::make_unique<BaseWidget>(style::NONE);
         QLabel* statusName = new QLabel("<STATUS NAME>", statusBase->get());
@@ -18,8 +18,8 @@ class Status {
         QLabel* actionIcon = new QLabel(statusBase->get());
 
     public:
-        explicit Status(S* _statusObject, const std::string& _label) {
-            statusObject = _statusObject;
+        explicit Status(S _statusObject, const std::string& _label) {
+            statusObject = std::make_unique<S>(_statusObject);
 
             // Status UI setup
             statusBase->get()->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
@@ -37,7 +37,7 @@ class Status {
 
         [[nodiscard]] QWidget* GetBaseWidget() const { return statusBase->get(); };
         [[nodiscard]] QString GetLabel() const { return statusName->text(); };
-        [[nodiscard]] S* GetObject() const { return statusObject; };
+        [[nodiscard]] S* GetObject() const { return statusObject.get(); };
 };
 
 template<class S>

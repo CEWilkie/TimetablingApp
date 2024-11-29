@@ -6,7 +6,11 @@
 #include "../../UserAccounts/AccountManager.h"
 
 AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
-    // Central Widget setup
+/*
+ * CENTRAL WIDGET PAGE SETUP
+ */
+
+    // Central Widget Setup
     centralWidget->addWidget(cwStudentsPage->get());
     centralWidget->addWidget(cwStaffPage->get());
     centralWidget->addWidget(cwModulesPage->get());
@@ -14,30 +18,36 @@ AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
     centralWidget->addWidget(cwTimetablePage->get());
 
     // Menubar setup
-    auto switchToOverview = new QAction("&Overview", userOptions);
+    window->menuBar()->addAction("&System Overview", [this]{Homepage();});
+    window->menuBar()->addAction("&Timetable View and Edit", [this]{ViewPage(page::timetable);});
 
     auto accountManageMenu = new QMenu("&Manage Accounts", userOptions);
-    accountManageMenu->addAction("&Manage Student Accounts", [this]{ViewStudents();});
-    accountManageMenu->addAction("&Manage Staff Accounts", [this]{ViewStaff();});
+    accountManageMenu->addAction("&Manage Student Accounts", [this]{ViewPage(page::student);});
+    accountManageMenu->addAction("&Manage Staff Accounts", [this]{ViewPage(page::staff);});
+    window->menuBar()->addMenu(accountManageMenu);
 
     auto manageCourseMenu = new QMenu("&Manage Course", userOptions);
-    manageCourseMenu->addAction("&Manage Student Groups", [this]{ViewGroups();});
-    manageCourseMenu->addAction("&Manage Course Modules", [this]{ViewModules();});
-
-    auto switchToTimetable = new QAction("&Timetable View and Edit", userOptions);
-    window->menuBar()->addActions({switchToOverview, switchToTimetable});
-    window->menuBar()->addMenu(accountManageMenu);
+    manageCourseMenu->addAction("&Manage Student Groups", [this]{ViewPage(page::group);});
+    manageCourseMenu->addAction("&Manage Course Modules", [this]{ViewPage(page::module);});
     window->menuBar()->addMenu(manageCourseMenu);
 
-    // homepage setup
+/*
+ * HOMEPAGE SETUP
+ */
+
+    // Homepage banner setup
     homepageLayout->addWidget(homepageHeader->get(), 0,0,1,3);
     homepageHeader->SetLabelPosition(0, 1, 1, 1);
     homepageHeader->addWidget(prevPage, 0, 0, 1, 1);
     homepageHeader->addWidget(nextPage, 0, 2, 1, 1);
     homepageHeader->get()->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Minimum);
 
+    // Perform homepage setup functions
     AdminHomeWindow::Homepage();
 
+    // Connect Homepage Functions
+    QObject::connect(prevPage, &QPushButton::clicked, [this]{ SwitchPage(-1);});
+    QObject::connect(nextPage, &QPushButton::clicked, [this]{ SwitchPage(1);});
 
 /*
  * STUDENT ACCOUNTS
@@ -46,6 +56,7 @@ AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
     // Student Accounts Page Setup
     cwStudentsPage->addWidget(spEditAccountBase->get(), 0, 1, 1, 1);
     cwStudentsPage->addWidget(spCreateAccountBase->get(), 0, 2, 1, 1);
+    studentAccountsTable.PopulateTable();
 
     // Search
     auto* spAccountTableBase = studentAccountsTable.GetSecondaryBase();
@@ -90,6 +101,7 @@ AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
     // Modules Page Section Setup
     cwModulesPage->addWidget(mpEditModuleBase->get(), 0, 1, 1, 1);
     cwModulesPage->addWidget(mpCreateModuleBase->get(), 0, 2, 1, 1);
+    modulesTable.PopulateTable();
 
     // Search Modules
     auto* mpModuleTableBase = modulesTable.GetSecondaryBase();
@@ -97,46 +109,39 @@ AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
     mpModuleTableBase->addWidgets(mpSearchGroup.GetWidgets(), 1, 0);
     mpModuleTableBase->addWidget(mpSearchModules, 2, 0, 1, 2);
 
-    // Edit Student Account
+    // Edit Module
     mpEditModuleBase->addWidget(mpClearChanges, 1, 0, 1, 2);
     mpEditModuleBase->addWidgets(mpChangeName.GetWidgets(), 2, 0);
     mpEditModuleBase->addWidgets(mpChangeLeader.GetWidgets(), 3, 0);
     mpEditModuleBase->addWidget(mpCommitChanges, 4, 0, 1, 2);
     mpCommitChanges->hide();
 
-    // Create Student Account
+    // Create Module
     mpCreateModuleBase->addWidgets(mpCreateName.GetWidgets(), 1, 0);
     mpCreateModuleBase->addWidgets(mpCreateLeader.GetWidgets(), 2, 0);
     mpCreateModuleBase->addWidget(mpCreateModule, 4, 0, 1, 2);
 
+    // Module Page functions
+    QObject::connect(mpSearchModules, &QPushButton::clicked, [this]{modulesTable.PopulateTable();});
+    QObject::connect(mpSearchID.GetInputWidget(), &QLineEdit::returnPressed, [this]{modulesTable.PopulateTable();});
+    QObject::connect(mpSearchGroup.GetInputWidget(), &QLineEdit::returnPressed, [this]{modulesTable.PopulateTable();});
 
+    QObject::connect(mpClearChanges, &QPushButton::clicked, [this]{ClearModuleSelection();});
+    QObject::connect(mpCommitChanges, &QPushButton::clicked, [this]{ UpdateModule();});
+    QObject::connect(mpCreateModule, &QPushButton::clicked, [this]{ CreateModule();});
+    QObject::connect(modulesTable.GetTableWidget(), &QTableWidget::cellClicked, [this]{EditModule();});
 
     // Populate Tables
-    studentAccountsTable.PopulateTable();
+
     staffAccountsTable.PopulateTable();
-    modulesTable.PopulateTable();
     groupsTable.PopulateTable();
     warningsTable.PopulateTable();
 
-    // Menubar Functions
-    QObject::connect(switchToOverview, &QAction::triggered, [this]{Homepage();});
-    QObject::connect(switchToTimetable, &QAction::triggered, [this]{ViewConflicts();});
 
-    // Overview Page Functions
-    QObject::connect(prevPage, &QPushButton::clicked, [this]{ SwitchPage(-1);});
-    QObject::connect(nextPage, &QPushButton::clicked, [this]{ SwitchPage(1);});
 
-    // Account Edit / Creation Functions
-    QObject::connect(spSearchAccounts, &QPushButton::clicked, [this]{studentAccountsTable.PopulateTable();});
-    QObject::connect(spCreateAccount, &QPushButton::clicked, [this]{ CreateStudentAccount();});
-
-    // Module Page functions
-    QObject::connect(modulesTable.GetTableWidget(), &QTableWidget::cellClicked, [this]{EditModule();});
 }
 
-
-
-/*
+/**
  * SWITCH USER VIEW
  */
 
@@ -166,39 +171,112 @@ void AdminHomeWindow::Homepage() {
     centralWidget->setCurrentWidget(cwHomepage);
 }
 
+void AdminHomeWindow::ViewPage(enum AdminHomeWindow::page _page) {
+    switch (_page) {
+        case page::student:
+            cwStudentsPage->addWidget(studentAccountsTable.GetBaseWidget(), 0, 0, 1, 1);
+            centralWidget->setCurrentWidget(cwStudentsPage->get());
+            break;
 
-void AdminHomeWindow::ViewStudents() {
-    cwStudentsPage->addWidget(studentAccountsTable.GetBaseWidget(), 0, 0, 1, 1);
-    centralWidget->setCurrentWidget(cwStudentsPage->get());
+        case page::staff:
+            break;
+
+        case page::group:
+            cwGroupsPage->addWidget(groupsTable.GetBaseWidget(), 0, 0, 1, 1);
+            centralWidget->setCurrentWidget(cwGroupsPage->get());
+            break;
+
+        case page::module:
+            cwModulesPage->addWidget(modulesTable.GetBaseWidget(), 0, 0, 1, 1);
+            centralWidget->setCurrentWidget(cwModulesPage->get());
+            break;
+
+        case page::timetable:
+            break;
+
+        case page::warnings:
+            cwTimetablePage->addWidget(warningsTable.GetBaseWidget(), 0, 0, 1, 1);
+            centralWidget->setCurrentWidget(cwTimetablePage->get());
+            break;
+    }
+}
+
+/**
+ * STUDENT PAGE FUNCTIONALITY
+ */
+
+void AdminHomeWindow::CreateStudentAccount() {
+    std::string nameInput = spCreateName.Text();
+    std::string userTypeInput = spCreateType.GetInputWidget()->currentText().toStdString();
+    std::string userGroupInput = spCreateGroup.GetInputWidget()->currentText().toStdString();
+
+    if (nameInput.empty()) {
+        spCreateName.GetInputWidget()->setPlaceholderText("Student Name is required!");
+        return;
+    }
+
+    // Checks passed, create new Student Account into db
+    if (CreateAccount((char)toupper(userTypeInput[0]), nameInput)) {
+        studentAccountsTable.PopulateTable();
+    }
 }
 
 
-void AdminHomeWindow::ViewStaff() {
+void AdminHomeWindow::EditAccount() {
+    editingStudent = studentAccountsTable.GetSelectedStatus()->GetObject();
 
+    // Populate Edit Widgets with data from Student
+    spChangeName.GetInputWidget()->setText(editingStudent->GetUserFullName().c_str());
+    spChangeType.GetInputWidget()->setCurrentText({editingStudent->GetType()});
+
+    spCommitChanges->show();
 }
 
 
-void AdminHomeWindow::ViewModules() {
-    // move the module table view
-    cwModulesPage->addWidget(modulesTable.GetBaseWidget(), 0, 0, 1, 1);
-    centralWidget->setCurrentWidget(cwModulesPage->get());
+void AdminHomeWindow::ClearSelection() {
+    spChangeName.GetInputWidget()->setText("");
+    spCommitChanges->hide();
 }
 
 
+void AdminHomeWindow::UpdateStudentAccount() {
+    if (editingStudent == nullptr) return;
 
-void AdminHomeWindow::ViewGroups() {
-    cwGroupsPage->addWidget(groupsTable.GetBaseWidget(), 0, 0, 1, 1);
-    centralWidget->setCurrentWidget(cwGroupsPage->get());
+    std::string nameInput = spChangeName.Text();
+    std::string userTypeInput = spChangeType.GetInputWidget()->currentText().toStdString();
+    std::string userGroupInput = spCreateGroup.GetInputWidget()->currentText().toStdString();
+
+    if (nameInput.empty()) {
+        spChangeName.GetInputWidget()->setPlaceholderText("Student Name is required!");
+        return;
+    }
+
+    // Checks passed, add account into db
+    UpdateAccount(editingStudent->GetId(), (char)toupper(userTypeInput[0]), nameInput);
+
+    studentAccountsTable.PopulateTable();
+    ClearSelection();
 }
 
+/**
+ * MODULE PAGE FUNCTIONALITY
+ */
 
+void AdminHomeWindow::CreateModule() {
 
-void AdminHomeWindow::ViewConflicts() {
-    cwTimetablePage->addWidget(warningsTable.GetBaseWidget(), 0, 0, 1, 1);
-    centralWidget->setCurrentWidget(cwTimetablePage->get());
 }
 
+void AdminHomeWindow::EditModule() {
 
+}
+
+void AdminHomeWindow::ClearModuleSelection() {
+
+}
+
+void AdminHomeWindow::UpdateModule() {
+
+}
 
 /*
  * POPULATE STATUS TABLES
@@ -208,49 +286,14 @@ void AdminHomeWindow::ViewConflicts() {
 StatusList<Student> AdminHomeWindow::PopulateStudentList() {
     StatusList<Student> sl;
 
-    SQLite users;
-    if (users.OpenDatabase(db::users, SQLITE_OPEN_READONLY) != SQLITE_OK) {
-        printf("FAILED TO OPEN DB::USERS: %s\n", users.GetLatestError().second.c_str());
-        return sl;
-    }
-
-    if (users.AttachDatabase(db::timetable, "ttbl") != SQLITE_OK) {
-        printf("FAILED TO ATTACH DB::TIMETABLE: %s\n", users.GetLatestError().second.c_str());
-        return sl;
-    }
-
     // Retrieve search terms
     std::string idSearchString = spSearchID.Text();
     std::string studentType = spSearchGroup.GetInputWidget()->currentText().toStdString();
-    std::string idString;
 
-    std::string query = "select Student.type, Student.id, Student.name, Student.groupID from Student"
-                        " where Student.type = '" + studentType + "'";
+    studentList students = FetchStudentAccounts(idSearchString, studentType, -1);
 
-    if (!idSearchString.empty()){
-        query += " and Student.id like '" + idSearchString + "' || '%'";
-    }
-
-    if (users.ExecuteUnchecked(query) != SQLITE_OK) {
-        printf("FAILED TO RETRIEVE STUDENT DATA: %s\n", users.GetLatestError().second.c_str());
-        return sl;
-    }
-
-    int max = 100;
-    for (const Record& record : users.GetRecords()) {
-        // impose limit on records
-        max--;
-        if (max <= 0) break;
-
-        std::string studentID = record.columnData[0] + record.columnData[1];
-        if (studentID.length() == 1) studentID += "-1";
-
-        Group* group {nullptr}; //TODO: use groupID to find group
-
-        auto student = new Student(record.columnData[0][0], std::stoi(record.columnData[1]), record.columnData[2]);
-        student->SetGroup(group);
-
-        sl.push_back(std::make_unique<Status<Student>>(student, studentID));
+    for (const auto& student : students) {
+        sl.push_back(std::make_unique<Status<Student>>(student, student.GetAccountName()));
     }
 
     return sl;
@@ -264,16 +307,6 @@ StatusList<Staff> AdminHomeWindow::PopulateStaffList() {
 
 StatusList<Module> AdminHomeWindow::PopulateStudentModules() {
     StatusList<Module> sl {};
-
-    std::vector<Module*> modules;
-    modules.push_back(new Module());
-    modules.back()->moduleLeader = "Teachy McTeachface";
-    modules.back()->moduleName = "Python Programming";
-    modules.push_back(new Module());
-
-    for (auto& m : modules) {
-        sl.push_back(std::make_unique<Status<Module>>(m, m->moduleName));
-    }
 
     return sl;
 }
@@ -317,62 +350,3 @@ void AdminHomeWindow::SwitchPage(int _incr) {
     Homepage();
 }
 
-
-
-void AdminHomeWindow::EditModule() {
-
-}
-
-
-void AdminHomeWindow::CreateStudentAccount() {
-    std::string nameInput = spCreateName.Text();
-    std::string userTypeInput = spCreateType.GetInputWidget()->currentText().toStdString();
-    std::string userGroupInput = spCreateGroup.GetInputWidget()->currentText().toStdString();
-
-    if (nameInput.empty()) {
-        spCreateName.GetInputWidget()->setPlaceholderText("Student Name is required!");
-        return;
-    }
-
-    // Checks passed, create new Student Account into db
-    if (::CreateAccount((char)toupper(userTypeInput[0]), nameInput)) {
-        studentAccountsTable.PopulateTable();
-    }
-}
-
-
-void AdminHomeWindow::EditAccount() {
-    editingStudent = studentAccountsTable.GetSelectedStatus()->GetObject();
-
-    // Populate Edit Widgets with data from Student
-    spChangeName.GetInputWidget()->setText(editingStudent->GetUserFullName().c_str());
-    spChangeType.GetInputWidget()->setCurrentText({editingStudent->GetType()});
-
-    spCommitChanges->show();
-}
-
-
-void AdminHomeWindow::ClearSelection() {
-    spChangeName.GetInputWidget()->setText("");
-    spCommitChanges->hide();
-}
-
-
-void AdminHomeWindow::UpdateStudentAccount() {
-    if (editingStudent == nullptr) return;
-
-    std::string nameInput = spChangeName.Text();
-    std::string userTypeInput = spChangeType.GetInputWidget()->currentText().toStdString();
-    std::string userGroupInput = spCreateGroup.GetInputWidget()->currentText().toStdString();
-
-    if (nameInput.empty()) {
-        spChangeName.GetInputWidget()->setPlaceholderText("Student Name is required!");
-        return;
-    }
-
-    // Checks passed, add account into db
-    UpdateAccount(editingStudent->GetId(), (char)toupper(userTypeInput[0]), nameInput);
-
-    studentAccountsTable.PopulateTable();
-    ClearSelection();
-}

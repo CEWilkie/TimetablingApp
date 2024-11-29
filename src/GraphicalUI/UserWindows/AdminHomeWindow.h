@@ -68,10 +68,19 @@ class AdminHomeWindow : public BasicWindow {
      * SYSTEM OVERVIEW / HOMEPAGE
      */
 
+        // Homepage
         int page = 0;
         BaseWidget* homepageHeader = new BaseWidget(style::BASELABELLED, "System Overview");
         QPushButton* prevPage = new QPushButton("<", homepageHeader->get());
         QPushButton* nextPage = new QPushButton(">", homepageHeader->get());
+
+        // View Swapping
+        enum class page {
+                student, staff, group, module, timetable, warnings,
+        };
+
+        void Homepage() override;
+        void ViewPage(enum page _page);
 
     /*
      * STUDENT ACCOUNTS
@@ -175,12 +184,7 @@ class AdminHomeWindow : public BasicWindow {
         StatusList<int> PopulateWarningsTable();
 
         // Functions to change the view/screen of the window
-        void Homepage() override;
-        void ViewStudents();
-        void ViewStaff();
-        void ViewModules();
-        void ViewGroups();
-        void ViewConflicts();
+
 
     private slots:
         void SwitchPage(int _incr);
