@@ -94,7 +94,43 @@ AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
  * STAFF ACCOUNTS
  */
 
+/*
+ * STUDENT GROUPS
+ */
 
+    // Groups Page Section Setup
+    cwGroupsPage->addWidget(gpEditGroupBase->get(), 0, 1, 1, 1);
+    cwGroupsPage->addWidget(gpCreateGroupBase->get(), 0, 2, 1, 1);
+    groupsTable.PopulateTable();
+
+    // Search Groups
+    auto* gpGroupTableBase = groupsTable.GetSecondaryBase();
+    gpGroupTableBase->addWidgets(gpSearchName.GetWidgets(), 0, 0);
+    gpGroupTableBase->addWidgets(gpSearchModule.GetWidgets(), 1, 0);
+    gpGroupTableBase->addWidget(gpSearchGroup, 2, 0, 1, 2);
+
+    // Edit
+    gpEditGroupBase->addWidget(gpClearChanges, 1, 0, 1, 2);
+    gpEditGroupBase->addWidgets(gpChangeName.GetWidgets(), 2, 0);
+    gpEditGroupBase->addWidget(gpCommitChanges, 3, 0, 1, 2);
+    gpEditGroupBase->addWidget(gpDeleteGroup, 5, 0, 1, 2);
+    gpCommitChanges->hide();
+    gpDeleteGroup->hide();
+
+    // Create
+    gpCreateGroupBase->addWidgets(gpCreateName.GetWidgets(), 1, 0);
+    gpCreateGroupBase->addWidget(gpCreateGroup, 2, 0, 1, 2);
+
+    // Functionality
+    QObject::connect(gpSearchGroup, &QPushButton::clicked, [this]{groupsTable.PopulateTable();});
+    QObject::connect(gpSearchName.GetInputWidget(), &QLineEdit::returnPressed, [this]{groupsTable.PopulateTable();});
+    QObject::connect(gpSearchModule.GetInputWidget(), &QComboBox::currentTextChanged, [this]{groupsTable.PopulateTable();});
+
+    QObject::connect(gpClearChanges, &QPushButton::clicked, [this]{ClearGroupSelection();});
+    QObject::connect(gpCommitChanges, &QPushButton::clicked, [this]{ UpdateGroup();});
+    QObject::connect(gpCreateGroup, &QPushButton::clicked, [this]{ CreateGroup();});
+    QObject::connect(gpDeleteGroup, &QPushButton::clicked, [this]{ DeleteGroup();});
+    QObject::connect(groupsTable.GetTableWidget(), &QTableWidget::cellClicked, [this]{EditGroup();});
 
 /*
  * STUDENT MODULES
@@ -240,6 +276,8 @@ void AdminHomeWindow::EditAccount() {
 
 
 void AdminHomeWindow::ClearSelection() {
+    editingStudent = nullptr;
+
     spChangeName.GetInputWidget()->setText("");
     spCommitChanges->hide();
     spDeleteAccount->hide();
@@ -287,6 +325,76 @@ void AdminHomeWindow::DeleteStudentAccount() {
 }
 
 /**
+ * GROUP PAGE FUNCTIONALITY
+ */
+
+void AdminHomeWindow::CreateGroup() {
+    std::string groupName = gpCreateName.Text();
+
+    if (groupName.empty()) {
+        gpCreateName.GetInputWidget()->setPlaceholderText("Group Name is Required!");
+        return;
+    }
+
+    if (Group::CreateGroup(groupName)) {
+        groupsTable.PopulateTable();
+    }
+}
+
+void AdminHomeWindow::EditGroup() {
+    editingGroup = groupsTable.GetSelectedStatus()->GetObject();
+
+    gpChangeName.GetInputWidget()->setText(editingGroup->GetName().c_str());
+
+    gpCommitChanges->show();
+    gpDeleteGroup->show();
+
+}
+
+void AdminHomeWindow::ClearGroupSelection() {
+    editingGroup = nullptr;
+
+    gpChangeName.GetInputWidget()->setText("");
+    gpCommitChanges->hide();
+    gpDeleteGroup->hide();
+}
+
+void AdminHomeWindow::UpdateGroup() {
+    if (editingGroup == nullptr) return;
+
+    std::string newName = gpChangeName.Text();
+    if (newName.empty()) {
+        gpChangeName.GetInputWidget()->setPlaceholderText("Group Name is Required!");
+        return;
+    }
+
+    if (Group::UpdateGroup(editingGroup->GetID(), newName)) {
+        groupsTable.PopulateTable();
+    }
+
+    ClearSelection();
+}
+
+void AdminHomeWindow::DeleteGroup() {
+    if (editingGroup == nullptr) return;
+
+    std::string warning = "Are you sure you want to delete Group <" + editingGroup->GetName() + ">?";
+
+    // popup confirmation
+    QMessageBox::StandardButton response;
+    response = QMessageBox::question(spEditAccountBase->get(), "Careful!",
+                                     warning.c_str());
+
+    if (response != QMessageBox::Yes) return;
+
+    if (Group::DeleteGroup(editingGroup->GetID())) {
+        groupsTable.PopulateTable();
+    }
+
+    ClearSelection();
+}
+
+/**
  * MODULE PAGE FUNCTIONALITY
  */
 
@@ -313,6 +421,8 @@ void AdminHomeWindow::EditModule() {
 }
 
 void AdminHomeWindow::ClearModuleSelection() {
+    editingModule = nullptr;
+
     mpChangeName.GetInputWidget()->setText("");
     mpChangeLeader.GetInputWidget()->setText("");
     mpCommitChanges->hide();
@@ -324,6 +434,11 @@ void AdminHomeWindow::UpdateModule() {
 
     std::string newName = mpChangeName.Text();
     std::string newLeaderStr = mpChangeLeader.Text();
+
+    if (newName.empty()) {
+        mpChangeName.GetInputWidget()->setPlaceholderText("Module Name is required!");
+        return;
+    }
 
     // TODO: get moduleLeader for module update
     Staff* newLeader {};
@@ -354,6 +469,9 @@ void AdminHomeWindow::DeleteModule() {
     ClearSelection();
 }
 
+
+
+
 /*
  * POPULATE STATUS TABLES
  */
@@ -381,6 +499,20 @@ StatusList<Staff> AdminHomeWindow::PopulateStaffList() {
     return staffList;
 }
 
+StatusList<Group> AdminHomeWindow::PopulateStudentGroups() {
+    StatusList<Group> sl {};
+
+    std::string searchName = gpSearchName.Text();
+
+    auto groups = Group::FetchGroups(searchName);
+
+    for (const auto& group : groups) {
+        sl.push_back(std::make_unique<Status<Group>>(group, group.GetName()));
+    }
+
+    return sl;
+}
+
 StatusList<Module> AdminHomeWindow::PopulateStudentModules() {
     StatusList<Module> sl {};
 
@@ -391,12 +523,6 @@ StatusList<Module> AdminHomeWindow::PopulateStudentModules() {
     for (const auto& module : modules) {
         sl.push_back(std::make_unique<Status<Module>>(module, module.GetName()));
     }
-
-    return sl;
-}
-
-StatusList<Group> AdminHomeWindow::PopulateStudentGroups() {
-    StatusList<Group> sl {};
 
     return sl;
 }

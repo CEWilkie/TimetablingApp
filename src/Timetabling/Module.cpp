@@ -77,11 +77,7 @@ Module::list Module::FetchModules(const std::string &_searchName, Staff *_search
         return {};
     }
 
-    std::string queryModules = "select id, name from Modules";
-
-    if (!_searchName.empty()) {
-        queryModules += " where name like '" + _searchName + "' || '%'";
-    }
+    std::string queryModules = "select id, name from Modules where name like '" + _searchName + "' || '%'";
 
     // TODO: Execute Unchecked is unsafe
     if (timetabling.ExecuteUnchecked(queryModules) != SQLITE_OK) {
@@ -90,7 +86,7 @@ Module::list Module::FetchModules(const std::string &_searchName, Staff *_search
     }
 
     // Give warning about high limit value -> could cause issues with data stores if putting into StatusList
-    if (_maxReturn > 100) printf("Warning: High Student Account Return Limit");
+    if (_maxReturn > 100) printf("Warning: High Modules Return Limit");
 
     // ensure minimum of 1 maxReturn
     _maxReturn = std::max(_maxReturn, 1);

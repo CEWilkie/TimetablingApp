@@ -63,7 +63,6 @@ class AdminHomeWindow : public BasicWindow {
     private:
         // Tables
         StatusTable<Staff> staffAccountsTable = StatusTable<Staff>("Staff Accounts", [this] { return PopulateStaffList(); });
-        StatusTable<Group> groupsTable = StatusTable<Group>("Student Groups", [this] { return PopulateStudentGroups(); });
         StatusTable<int> warningsTable = StatusTable<int>("System Warnings", [this] { return PopulateWarningsTable(); });
 
     /*
@@ -129,12 +128,42 @@ class AdminHomeWindow : public BasicWindow {
         // Staff Accounts Page
         BaseWidget* cwStaffPage = new BaseWidget();
 
+        // Staff Functions
+        StatusList<Staff> PopulateStaffList();
+
     /*
      * STUDENT GROUPS
      */
 
         // Student Groups Page
         BaseWidget* cwGroupsPage = new BaseWidget();
+        BaseWidget* gpEditGroupBase = new BaseWidget(style::BASELABELLED, "Edit Student Group");
+        BaseWidget* gpCreateGroupBase = new BaseWidget(style::BASELABELLED, "Create New Student Group");
+
+        // Search
+        StatusTable<Group> groupsTable = StatusTable<Group>("Student Groups", [this] { return PopulateStudentGroups(); });
+        PromptedInput<QLineEdit> gpSearchName = PromptedInput<QLineEdit>("Search By Name:");
+        PromptedInput<QComboBox> gpSearchModule = PromptedInput<QComboBox>("Search By Module:");
+        QPushButton* gpSearchGroup = new QPushButton("Search");
+
+        // Edit
+        QPushButton* gpClearChanges = new QPushButton("Clear Changes", gpEditGroupBase->get());
+        PromptedInput<QLineEdit> gpChangeName = PromptedInput<QLineEdit>("Change Group Name:");
+        QPushButton* gpCommitChanges = new QPushButton("Update Group", gpEditGroupBase->get());
+        QPushButton* gpDeleteGroup = new QPushButton("Delete Group", gpEditGroupBase->get());
+        Group* editingGroup {};
+
+        // Create
+        PromptedInput<QLineEdit> gpCreateName = PromptedInput<QLineEdit>("Group Name:");
+        QPushButton* gpCreateGroup = new QPushButton("Create Group", gpCreateGroupBase->get());
+
+        // Student Functions
+        StatusList<Group> PopulateStudentGroups();
+        void CreateGroup();
+        void EditGroup();
+        void ClearGroupSelection();
+        void UpdateGroup();
+        void DeleteGroup();
 
     /*
      * STUDENT MODULES
@@ -179,15 +208,17 @@ class AdminHomeWindow : public BasicWindow {
         // Timetable View + Edit Page
         BaseWidget* cwTimetablePage = new BaseWidget();
 
+        //
+
     /*
      * INTERNAL PRIVATE FUNCTIONS
      */
 
         // Functions to populate the homepage lists
-        StatusList<Staff> PopulateStaffList();
 
-        StatusList<Group> PopulateStudentGroups();
+
         StatusList<int> PopulateWarningsTable();
+
 
         // Functions to change the view/screen of the window
 
