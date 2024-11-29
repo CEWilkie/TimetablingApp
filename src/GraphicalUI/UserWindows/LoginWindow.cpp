@@ -4,7 +4,8 @@
 
 #include "LoginWindow.h"
 #include "WindowStack.h"
-#include "../../UserAccounts/AccountManager.h"
+#include "../../UserAccounts/Staff.h"
+#include "../../UserAccounts/Student.h"
 
 LoginWindow::LoginWindow() : BasicWindow() {
     // No need for user to access menubar from login screen
@@ -52,44 +53,63 @@ void LoginWindow::UpdateUserNotifLabel(const QString& _notifString) {
 void LoginWindow::UserLogin() {
     // Clear any previous errors
     UpdateUserNotifLabel("");
-    QString userErrorPrompt = "";
 
     // Missing input error
     if (usernameField->text().isEmpty() || passwordField->text().isEmpty()) {
         passwordField->setFocus();
-        return UpdateUserNotifLabel("Please enter a username and password into the provided fields.");
+        UpdateUserNotifLabel("Please enter a username and password into the provided fields.");
+        passwordField->clear();
+        return;
     }
 
-    char usertype;
-    std::string username;
+    std::unique_ptr<UserAccount> user {};
     if (attemptLoginAsStaff) {
-        // set usertype as a, and use full username for staff name
-        usertype = 'a'; // for admin/staff
-        username = usernameField->text().toStdString();
+        std::string username = usernameField->text().toStdString();
+        std::string password = passwordField->text().toStdString();
+        user = Staff::AttemptLogin(username, password);
     }
     else {
-        // fetch user type from start of username, and substr the remainder as the username
-        usertype = (char)tolower(usernameField->text().toStdString()[0]);
-        username = usernameField->text().toStdString().substr(1, std::string::npos);
+        // substr the username to fetch student id
+        std::string idStr = usernameField->text().toStdString().substr(1, std::string::npos);
+        std::string password = passwordField->text().toStdString();
+        int id;
+
+        try {
+            // convert to int
+            id = std::stoi(idStr);
+        } catch (std::exception& e) {
+            // invalid id entered (nan)
+            UpdateUserNotifLabel("Invalid UserID format. Format of 'N1234567' required.");
+            passwordField->clear();
+            return;
+        }
+
+        user = Student::AttemptLogin(id, password);
     }
 
-    UserAccount* user = AttemptLogin(usertype, username, passwordField->text().toStdString());
-    if (user != nullptr) {
-        // checks passed, user logs in, clear inputs should user return to window
-        usernameField->setText("");
-        passwordField->setText("");
-
-        WINDOWID userWindow = (usertype == 'n') ? WINDOWID::STUDENTHOME : WINDOWID::ADMINHOME;
-
-        // later split login type depending upon username
-        windowStack->SwitchWindow(userWindow);
-        BasicWindow* window = windowStack->GetWindow(userWindow);
-        window->SetAccount(user);
-        window->SetupWindow();
+    if (user == nullptr) {
+        // failed login
+        UpdateUserNotifLabel("Invalid username or password, please try again.");
+        passwordField->clear();
+        return;
     }
 
-    // failed login
-    UpdateUserNotifLabel("Invalid username or password, please try again.");
+    // checks passed, user logs in, clear inputs should user return to window
+    usernameField->setText("");
+    passwordField->setText("");
+
+    WINDOWID userWindow = WINDOWID::ADMINHOME;
+    if (user->GetAccountType() == UserAccountType::student)
+        userWindow = WINDOWID::STUDENTHOME;
+    else if (user->GetAccountType() == UserAccountType::student)
+
+    WINDOWID userWindow = (user->GetAccountType() == UserAccountType::student) ? WINDOWID::STUDENTHOME : WINDOWID::ADMINHOME;
+
+    // later split login type depending upon username
+    windowStack->SwitchWindow(userWindow);
+    BasicWindow* window = windowStack->GetWindow(userWindow);
+    window->SetAccount(*user);
+    window->SetupWindow();
 }
 
 

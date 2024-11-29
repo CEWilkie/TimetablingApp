@@ -50,13 +50,12 @@ void BasicWindow::CleanupWindow() {
     printf("Base Cleanup\n");
 }
 
-void BasicWindow::SetAccount(UserAccount *_account) {
+void BasicWindow::SetAccount(const UserAccount& _account) {
     // run window cleanup -> return to defaults. Effectively sign out
     CleanupWindow();
-    if (_account == nullptr) return;
 
-    if (userAccount == nullptr || userAccount->GetId() != _account->GetId()) {
-        userAccount = _account;
+    if (userAccount == nullptr || userAccount->GetId() != _account.GetId()) {
+        userAccount = std::make_unique<UserAccount>(_account);
         SetupWindow();
     }
 }

@@ -7,5 +7,5 @@
 UserAccount::UserAccount(int _id, const std::string& _accountName, const std::string& _userFullName) {
     id = _id;
     accountName = _accountName;
-    userFullName = _userFullName;
+    accountOwner = _userFullName;
 };

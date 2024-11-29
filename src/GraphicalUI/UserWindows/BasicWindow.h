@@ -27,7 +27,7 @@ class BasicWindow {
         QMenu* userOptions = new QMenu(window->menuWidget());
 
         // User Account associated with the window login instance
-        UserAccount* userAccount {};
+        std::unique_ptr<UserAccount> userAccount {};
 
     public:
         BasicWindow();
@@ -36,7 +36,7 @@ class BasicWindow {
         virtual void SetupWindow();
         virtual void CleanupWindow();
 
-        void SetAccount(UserAccount* _account);
+        void SetAccount(const UserAccount& _account);
 
         [[nodiscard]] QMainWindow* Window() const {return window.get();}
 

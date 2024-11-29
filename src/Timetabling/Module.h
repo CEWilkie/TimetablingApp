@@ -11,9 +11,11 @@
 #include <memory>
 
 #include "../../sqlite3/SQLiteActor.h"
+#include "../UserAccounts/Staff.h"
 
 class Module {
     public:
+        int id {-1};
         std::string moduleName {"Module_Name_Unset"};
         std::string moduleLeader {"Peter Blanchfield"};
         std::vector<std::string> moduleTeachers {moduleLeader};
@@ -21,16 +23,15 @@ class Module {
         friend class ModuleGroup;
 
     public:
-        Module();
+        Module(int _id, const std::string& _name, Staff* _moduleLeader);
 
+        // Module Management
+        typedef std::vector<Module> list;
+        static bool CreateModule(const std::string& _name, Staff* _moduleLeader);
+        static bool DeleteModule(int _id);
+        static bool UpdateModule(int _id, const std::string& _newName, Staff* _newLeader);
+        static list FetchModules(const std::string& _searchName, Staff* _searchLeader, int _maxReturn = 100);
 };
-
-// TODO: global, move to _?
-inline std::vector<std::unique_ptr<Module>> studentModules;
-
-
-
-
 
 
 class ModuleGroup {
@@ -39,8 +40,6 @@ class ModuleGroup {
         std::string moduleGroupName {"MODULE_GROUP_NAME_UNSET"};
 
     public:
-
-
         [[nodiscard]] Module* GetParentModule() const { return parentModule; };
 };
 
