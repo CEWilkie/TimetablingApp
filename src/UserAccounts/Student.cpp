@@ -117,7 +117,8 @@ bool Student::UpdateAccount(int _id, char _newType, const std::string &_newName,
     std::string userType {_newType};
 
     std::string updateStudent = "update Student set name = '" + _newName + "', type = '" + userType +
-                                "' where id = " + std::to_string(_id);
+                                "', groupID = " + std::to_string(_newGroupID) +
+                                " where id = " + std::to_string(_id);
 
     // TODO: EXECUTE UNCHECKED IS USED! UNSAFE!
     if (users.ExecuteUnchecked(updateStudent) != SQLITE_OK) {
@@ -165,6 +166,11 @@ Student::list Student::FetchAccounts(const std::string &_id, const std::string &
     for ( const auto& record : users.GetRecords()) {
         list.emplace_back(record.columnData[0][0], std::stoi(record.columnData[1]),
                           record.columnData[2]);
+
+        if (!record.columnData[3].empty()) {
+            Group::list group = Group::FetchGroups("", std::stoi(record.columnData[3]));
+            list.back().SetGroup(group[0]);
+        }
 
         _maxReturn--;
         if (_maxReturn <= 0) break;

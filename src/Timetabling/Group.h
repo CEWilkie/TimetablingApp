@@ -19,6 +19,10 @@ class Group {
     public:
         Group(int _id, const std::string& _name);
 
+        bool operator==(const Group& _groupRight) {
+            return id == _groupRight.id;
+        }
+
         // Get Group Info
         [[nodiscard]] std::string GetName() const { return groupName; }
         [[nodiscard]] int GetID() const { return id; }
@@ -29,7 +33,7 @@ class Group {
         static bool DeleteGroup(int _id);
         static bool UpdateGroup(int _id, const std::string& _newGroupName);
         static bool UpdateGroupModules(const Group& _group, const Module& _module, bool _add = true);
-        static list FetchGroups(const std::string& _searchName, int _maxReturn = 100);
+        static list FetchGroups(const std::string& _searchName, int _searchID = -1, int _maxReturn = 100);
 };
 
 

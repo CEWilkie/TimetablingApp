@@ -60,7 +60,7 @@ AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
     // Search
     auto* spAccountTableBase = studentAccountsTable.GetSecondaryBase();
     spAccountTableBase->addWidgets(spSearchID.GetWidgets(), 0, 0);
-    spAccountTableBase->addWidgets(spSearchGroup.GetWidgets(), 1, 0);
+    spAccountTableBase->addWidgets(spSearchType.GetWidgets(), 1, 0);
     spAccountTableBase->addWidget(spSearchAccounts, 2, 0, 1, 2);
     studentAccountsTable.AssignStatusRemovalFunction(std::bind(&AdminHomeWindow::DeleteStudentAccount, this, std::placeholders::_1));
 
@@ -83,7 +83,7 @@ AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
     // Function Connections
     QObject::connect(spSearchAccounts, &QPushButton::clicked, [this]{studentAccountsTable.PopulateTable();});
     QObject::connect(spSearchID.GetInputWidget(), &QLineEdit::returnPressed, [this]{studentAccountsTable.PopulateTable();});
-    QObject::connect(spSearchGroup.GetInputWidget(), &QComboBox::currentTextChanged, [this]{studentAccountsTable.PopulateTable();});
+    QObject::connect(spSearchType.GetInputWidget(), &QComboBox::currentTextChanged, [this]{studentAccountsTable.PopulateTable();});
 
     QObject::connect(spClearChanges, &QPushButton::clicked, [this]{ClearSelection();});
     QObject::connect(spCommitChanges, &QPushButton::clicked, [this]{ UpdateStudentAccount();});
@@ -260,7 +260,7 @@ StatusList<Student> AdminHomeWindow::PopulateStudentList() {
 
     // Retrieve search terms
     std::string idSearchString = spSearchID.Text();
-    std::string studentType = spSearchGroup.GetInputWidget()->currentText().toStdString();
+    std::string studentType = spSearchType.GetInputWidget()->currentText().toStdString();
 
     Student::list students = Student::FetchAccounts(idSearchString, studentType, -1);
 
@@ -295,6 +295,20 @@ void AdminHomeWindow::EditAccount() {
     spChangeName.GetInputWidget()->setText(editingStudent->GetUserFullName().c_str());
     spChangeType.GetInputWidget()->setCurrentText({editingStudent->GetType()});
 
+    Group::list groups = Group::FetchGroups("");
+
+    std::vector<std::string> groupNames {};
+    for (const auto& group : groups) {
+        groupNames.push_back(group.GetName());
+    }
+
+    spChangeGroup.GetInputWidget()->clear();
+    spChangeGroup.GetInputWidget()->addItems(groups, groupNames);
+    if (editingStudent->GetGroup() != nullptr)
+        spChangeGroup.GetInputWidget()->setCurrentObject(*editingStudent->GetGroup());
+    else
+        spChangeGroup.GetInputWidget()->setCurrentIndex(-1);
+
     spCommitChanges->show();
     spDeleteAccount->show();
 }
@@ -304,6 +318,9 @@ void AdminHomeWindow::ClearSelection() {
     editingStudent = nullptr;
 
     spChangeName.GetInputWidget()->setText("");
+    spChangeGroup.GetInputWidget()->setCurrentIndex(-1);
+    spChangeGroup.GetInputWidget()->clear();
+
     spCommitChanges->hide();
     spDeleteAccount->hide();
 }
@@ -314,7 +331,7 @@ void AdminHomeWindow::UpdateStudentAccount() {
 
     std::string nameInput = spChangeName.Text();
     std::string userTypeInput = spChangeType.GetInputWidget()->currentText().toStdString();
-    std::string userGroupInput = spCreateGroup.GetInputWidget()->currentText().toStdString();
+    Group* group = spChangeGroup.GetInputWidget()->getCurrentObject();
 
     if (nameInput.empty()) {
         spChangeName.GetInputWidget()->setPlaceholderText("Student Name is required!");
@@ -322,7 +339,8 @@ void AdminHomeWindow::UpdateStudentAccount() {
     }
 
     // Checks passed, add account into db
-    if (Student::UpdateAccount(editingStudent->GetId(), (char)toupper(userTypeInput[0]), nameInput)) {
+    if (Student::UpdateAccount(editingStudent->GetId(), (char)toupper(userTypeInput[0]),
+                               nameInput, group->GetID())) {
         studentAccountsTable.PopulateTable();
     }
 

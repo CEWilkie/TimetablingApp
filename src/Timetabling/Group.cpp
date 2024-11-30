@@ -109,7 +109,7 @@ bool Group::UpdateGroupModules(const Group& _group, const Module& _module, bool 
     return true;
 }
 
-Group::list Group::FetchGroups(const std::string& _searchName,  int _maxReturn) {
+Group::list Group::FetchGroups(const std::string& _searchName, int _searchID, int _maxReturn) {
     SQLite timetabling;
     if (timetabling.OpenDatabase(db::timetable, SQLITE_OPEN_READONLY) != SQLITE_OK) {
         printf("FAILED TO OPEN DB TIMETABLE: %s\n", timetabling.GetLatestError().second.c_str());
@@ -117,6 +117,10 @@ Group::list Group::FetchGroups(const std::string& _searchName,  int _maxReturn) 
     }
 
     std::string queryGroups = "select id, groupName from Groups where groupName like '" + _searchName + "' || '%'";
+
+    if (_searchID != -1) {
+        queryGroups += " and id = " + std::to_string(_searchID);
+    }
 
     // TODO: Execute Unchecked is unsafe
     if (timetabling.ExecuteUnchecked(queryGroups) != SQLITE_OK) {

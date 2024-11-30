@@ -22,7 +22,7 @@
 class Student : public UserAccount {
     private:
         char studentType {'n'};
-        Group* group {};
+        std::shared_ptr<Group> group {};
         double attendance {100.0}; // lim to 0->100
 
     public:
@@ -30,11 +30,11 @@ class Student : public UserAccount {
         ~Student() = default;
 
         // Student Group
-        void SetGroup(Group* _studentGroup) { group = _studentGroup; };
+        void SetGroup(Group& _studentGroup) { group = std::make_shared<Group>(_studentGroup); };
 
         // Retrieve Student Info
         [[nodiscard]] char GetType() const { return studentType; }
-        [[nodiscard]] Group* GetGroup() const { return group; }
+        [[nodiscard]] Group* GetGroup() const { return group.get(); }
 
         // Student Account Management
         typedef std::vector<Student> list;

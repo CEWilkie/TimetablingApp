@@ -28,6 +28,14 @@ class ComboBoxObjects : public QComboBox {
             }
         }
 
+        void setCurrentObject(Obj _object) {
+            for (int i = 0; i < objects.size(); i++) {
+                if (_object == *objects[i]) {
+                    QComboBox::setCurrentIndex(i);
+                }
+            }
+        }
+
         [[nodiscard]] std::string getCurrentText() const {
             return QComboBox::currentText().toStdString();
         }

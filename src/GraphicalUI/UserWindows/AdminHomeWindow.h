@@ -12,6 +12,7 @@
 #include "../ComplexWidgets/StatusTable.h"
 #include "../ComplexWidgets/PromptedInput.h"
 #include "../ComplexWidgets/ComboBoxComplex.h"
+#include "../ComplexWidgets/Timetable.h"
 
 #include "../../Timetabling/Module.h"
 #include "../../Timetabling/Group.h"
@@ -98,14 +99,15 @@ class AdminHomeWindow : public BasicWindow {
         // Search
         StatusTable<Student> studentAccountsTable = StatusTable<Student>("Student Accounts", [this] { return PopulateStudentList(); });
         PromptedInput<QLineEdit> spSearchID = PromptedInput<QLineEdit>("Search By ID:");
-        PromptedInput<QComboBox> spSearchGroup = PromptedInput<QComboBox>("Search By Group:", {"N", "T"});
+        PromptedInput<QComboBox> spSearchType = PromptedInput<QComboBox>("Search By Type:", {"N", "T"});
+        PromptedInput<ComboBoxObjects<Group>> spSearchGroup = PromptedInput<ComboBoxObjects<Group>>("Search By Group:");
         QPushButton* spSearchAccounts = new QPushButton("Search");
 
         // Edit Account
         QPushButton* spClearChanges = new QPushButton("Clear Changes", spEditAccountBase->get());
         PromptedInput<QLineEdit> spChangeName = PromptedInput<QLineEdit>("Change Student Name:");
         PromptedInput<QComboBox> spChangeType = PromptedInput<QComboBox>("Change Student Type:", {"N", "T"});
-        PromptedInput<QComboBox> spChangeGroup = PromptedInput<QComboBox>("Assigned Group:");
+        PromptedInput<ComboBoxObjects<Group>> spChangeGroup = PromptedInput<ComboBoxObjects<Group>>("Assigned Group:");
         QPushButton* spCommitChanges = new QPushButton("Update Account", spEditAccountBase->get());
         QPushButton* spDeleteAccount = new QPushButton("Delete Student Account", spEditAccountBase->get());
         Student* editingStudent {};
