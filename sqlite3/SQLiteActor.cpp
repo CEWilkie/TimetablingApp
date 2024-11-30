@@ -106,7 +106,7 @@ int SQLite::Execute(const std::string& _function, const std::vector<RDT>& _argTy
         // Retrieve data returned, create new record to store
         if (sqlResult == SQLITE_ROW) {
             printf("record found");
-            Record record;
+            SQLiteRecord record;
             record.nColumns = (int)_argStrings.size();
 
             for (int a = 0; a < _argStrings.size(); a++) {
@@ -137,7 +137,7 @@ int SQLite::Execute(const std::string& _function, const std::vector<RDT>& _argTy
     }
 
     printf("record found");
-    Record record;
+    SQLiteRecord record;
     record.nColumns = (int)_argStrings.size();
 
     for (int a = 0; a < _argStrings.size(); a++) {
@@ -273,7 +273,7 @@ std::vector<std::vector<std::string>> SQLite::GetRecordValuesFor(const std::vect
 
 
 int SQLite::Update(int _argc, char **_argv, char **_azColName) {
-    Record r;
+    SQLiteRecord r;
     r.nColumns = _argc;
     for(int i = 0; i<r.nColumns; i++){
         std::string data = (_argv[i] == nullptr) ? "" : _argv[i];

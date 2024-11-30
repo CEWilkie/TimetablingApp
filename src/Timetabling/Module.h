@@ -39,16 +39,28 @@ class Module {
         static bool DeleteModule(int _id);
         static bool UpdateModule(int _id, const std::string& _newName, Staff* _newLeader);
         static list FetchModules(const std::string& _searchName, Staff* _searchLeader, Group* _searchGroup, int _maxReturn = 100);
+        static std::unique_ptr<Module> FetchModule(int _id);
 };
 
 
 class ModuleGroup {
     private:
-        Module* parentModule {};
+        int id;
+        int moduleID;
+        int groupID;
+
         std::string moduleGroupName {"MODULE_GROUP_NAME_UNSET"};
 
     public:
-        [[nodiscard]] Module* GetParentModule() const { return parentModule; };
+        ModuleGroup(int _id, int _moduleID, int _groupID);
+
+        typedef std::vector<ModuleGroup> list;
+
+        [[nodiscard]] int GetID() const { return id; }
+        [[nodiscard]] int GetModuleID() const { return moduleID; };
+        [[nodiscard]] int GetGroupID() const { return groupID; }
+
+        static std::unique_ptr<ModuleGroup> FetchModuleGroup(int _id);
 };
 
 

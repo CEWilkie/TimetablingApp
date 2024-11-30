@@ -36,7 +36,7 @@ AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
 
     // Homepage banner setup
     homepageLayout->addWidget(homepageHeader->get(), 0,0,1,3);
-    homepageHeader->SetLabelPosition(0, 1, 1, 1);
+    homepageHeader->setLabelPosition(0, 1, 1, 1);
     homepageHeader->addWidget(prevPage, 0, 0, 1, 1);
     homepageHeader->addWidget(nextPage, 0, 2, 1, 1);
     homepageHeader->get()->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Minimum);
@@ -181,13 +181,16 @@ AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
     QObject::connect(mpDeleteModule, &QPushButton::clicked, [this]{ DeleteModule(nullptr);});
     QObject::connect(modulesTable.GetTableWidget(), &QTableWidget::cellClicked, [this]{EditModule();});
 
-    // Populate Tables
+/*
+ * FULL TIMETABLE VIEW
+ */
 
-    staffAccountsTable.PopulateTable();
-    groupsTable.PopulateTable();
-    warningsTable.PopulateTable();
+    // Timetable Page Section Setup
+    cwTimetablePage->addWidget(ttpSearchLessonBase->get(), 0, 0, 1, 2);
+    cwTimetablePage->addWidget(ttpCreateLessonBase->get(), 0, 2, 1, 1);
+    ttpCreateLessonBase->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Expanding);
 
-
+    ttpSearchLessonBase->addWidget(ttpTimetable.GetBaseWidget(), 1, 0, 1, 3);
 
 }
 
@@ -242,11 +245,11 @@ void AdminHomeWindow::ViewPage(enum AdminHomeWindow::page _page) {
             break;
 
         case page::timetable:
+            centralWidget->setCurrentWidget(cwTimetablePage->get());
             break;
 
         case page::warnings:
-            cwTimetablePage->addWidget(warningsTable.GetBaseWidget(), 0, 0, 1, 1);
-            centralWidget->setCurrentWidget(cwTimetablePage->get());
+//            cwTimetablePage->addWidget(warningsTable.GetBaseWidget(), 0, 0, 1, 1);
             break;
     }
 }

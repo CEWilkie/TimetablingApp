@@ -6,6 +6,7 @@
 #define TIMETABLINGAPP_COMBOBOXCOMPLEX_H
 
 #include "BaseContainerWidget.h"
+#include "PromptedInput.h"
 
 template<class Obj>
 class ComboBoxObjects : public QComboBox {
@@ -54,5 +55,9 @@ class ComboBoxObjects : public QComboBox {
         }
 
 };
+
+template<class Obj>
+using PromptedObjectMenu = PromptedInput<ComboBoxObjects<Obj>>;
+
 
 #endif //TIMETABLINGAPP_COMBOBOXCOMPLEX_H

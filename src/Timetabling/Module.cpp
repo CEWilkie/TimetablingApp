@@ -106,3 +106,56 @@ Module::list Module::FetchModules(const std::string &_searchName, Staff* _search
 
     return modules;
 }
+
+
+std::unique_ptr<Module> Module::FetchModule(int _id) {
+    SQLite timetabling;
+    if (timetabling.OpenDatabase(db::timetable, SQLITE_OPEN_READONLY) != SQLITE_OK) {
+        printf("FAILED TO OPEN DB TIMETABLE: %s\n", timetabling.GetLatestError().second.c_str());
+        return nullptr;
+    }
+
+    std::string queryModules = "select id, name from Modules where id = " + std::to_string(_id);
+
+    // TODO: Execute Unchecked is unsafe
+    if (timetabling.ExecuteUnchecked(queryModules) != SQLITE_OK) {
+        printf("FAILED TO CREATE MODULE: %s\n", timetabling.GetLatestError().second.c_str());
+        return nullptr;
+    }
+
+    SQLiteRecord record = timetabling.GetRecords()[0];
+
+    Module m = Module(std::stoi(record.columnData[0]), record.columnData[1], nullptr);
+    return std::make_unique<Module>(m);
+}
+
+
+
+ModuleGroup::ModuleGroup(int _id, int _moduleID, int _groupID) {
+    id = _id;
+    moduleID = _moduleID;
+    groupID = _groupID;
+}
+
+
+std::unique_ptr<ModuleGroup> ModuleGroup::FetchModuleGroup(int _id) {
+    SQLite timetabling;
+    if (timetabling.OpenDatabase(db::timetable, SQLITE_OPEN_READONLY) != SQLITE_OK) {
+        printf("FAILED TO OPEN DB TIMETABLE: %s\n", timetabling.GetLatestError().second.c_str());
+        return nullptr;
+    }
+
+    std::string queryModuleGroups = "select id, name from Modules where id = " + std::to_string(_id);
+
+    // TODO: Execute Unchecked is unsafe
+    if (timetabling.ExecuteUnchecked(queryModuleGroups) != SQLITE_OK) {
+        printf("FAILED TO CREATE MODULE: %s\n", timetabling.GetLatestError().second.c_str());
+        return nullptr;
+    }
+
+    SQLiteRecord record = timetabling.GetRecords()[0];
+
+    ModuleGroup mg = ModuleGroup(std::stoi(record.columnData[0]), std::stoi(record.columnData[0]),
+                                 std::stoi(record.columnData[0]));
+    return std::make_unique<ModuleGroup>(mg);
+}

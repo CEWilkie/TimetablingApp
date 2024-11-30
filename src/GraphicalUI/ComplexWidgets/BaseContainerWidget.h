@@ -65,11 +65,16 @@ class BaseWidget {
             }
         }
 
-        void SetLabelPosition(int _row, int _column, int _rowSpan, int _columnSpan) {
+        void setLabelPosition(int _row, int _column, int _rowSpan, int _columnSpan) {
             if (styleID != style::styleID::BASELABELLED) return;
 
             layout->addWidget(containerLabel.get(), _row, _column, _rowSpan, _columnSpan);
             autosizeLabel = false;
+        }
+
+        void setSizePolicy(QSizePolicy::Policy _hor, QSizePolicy::Policy _ver) {
+            base->setSizePolicy(_hor, _ver);
+            containerLabel->setSizePolicy(_hor, QSizePolicy::Fixed);
         }
 
         [[nodiscard]] QWidget* get() const { return base.get(); };

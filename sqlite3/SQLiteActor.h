@@ -10,7 +10,9 @@
 
 #include "vendor/sqlite3.h"
 
-struct Record {
+struct SQLiteRecord {
+    typedef std::vector<SQLiteRecord> list;
+
     int nColumns {};
     std::vector<std::string> columnData {};
     std::vector<std::string> columnNames {};
@@ -36,7 +38,7 @@ class SQLite {
         int sqlResult {SQLITE_OK};
 
         // Operation Results
-        std::vector<Record> queryResults {};
+        std::vector<SQLiteRecord> queryResults {};
 
         int Update(int _argc, char** _argv, char** _azColName);
         static int FetchResults(void* _instance, int _numCols, char** _colData, char** _colNames);
@@ -56,7 +58,7 @@ class SQLite {
         void OutputResults() const;
         [[nodiscard]] std::pair<int, std::string> GetLatestError();
 
-        [[nodiscard]] std::vector<Record> GetRecords() const {return queryResults; };
+        [[nodiscard]] std::vector<SQLiteRecord> GetRecords() const {return queryResults; };
         [[nodiscard]] std::vector<std::vector<std::string>> GetRecordValuesFor(const std::vector<std::string>& _columns) const;
 };
 

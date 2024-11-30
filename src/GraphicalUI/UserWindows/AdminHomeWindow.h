@@ -85,6 +85,7 @@ class AdminHomeWindow : public BasicWindow {
         };
 
         void Homepage() override;
+        void SwitchPage(int _incr);
         void ViewPage(enum page _page);
 
     /*
@@ -100,14 +101,14 @@ class AdminHomeWindow : public BasicWindow {
         StatusTable<Student> studentAccountsTable = StatusTable<Student>("Student Accounts", [this] { return PopulateStudentList(); });
         PromptedInput<QLineEdit> spSearchID = PromptedInput<QLineEdit>("Search By ID:");
         PromptedInput<QComboBox> spSearchType = PromptedInput<QComboBox>("Search By Type:", {"N", "T"});
-        PromptedInput<ComboBoxObjects<Group>> spSearchGroup = PromptedInput<ComboBoxObjects<Group>>("Search By Group:");
+        PromptedObjectMenu<Group> spSearchGroup = PromptedObjectMenu<Group>("Search By Group:");
         QPushButton* spSearchAccounts = new QPushButton("Search");
 
         // Edit Account
         QPushButton* spClearChanges = new QPushButton("Clear Changes", spEditAccountBase->get());
         PromptedInput<QLineEdit> spChangeName = PromptedInput<QLineEdit>("Change Student Name:");
         PromptedInput<QComboBox> spChangeType = PromptedInput<QComboBox>("Change Student Type:", {"N", "T"});
-        PromptedInput<ComboBoxObjects<Group>> spChangeGroup = PromptedInput<ComboBoxObjects<Group>>("Assigned Group:");
+        PromptedObjectMenu<Group> spChangeGroup = PromptedObjectMenu<Group>("Assigned Group:");
         QPushButton* spCommitChanges = new QPushButton("Update Account", spEditAccountBase->get());
         QPushButton* spDeleteAccount = new QPushButton("Delete Student Account", spEditAccountBase->get());
         Student* editingStudent {};
@@ -155,7 +156,7 @@ class AdminHomeWindow : public BasicWindow {
         QPushButton* gpClearChanges = new QPushButton("Clear Changes", gpEditGroupBase->get());
         PromptedInput<QLineEdit> gpChangeName = PromptedInput<QLineEdit>("Change Group Name:");
         StatusTable<Module> gpModulesList = StatusTable<Module>("Group Modules", [this]{ return FetchGroupModules(); }, style::NONE);
-        PromptedInput<ComboBoxObjects<Module>> gpAddModuleSelect = PromptedInput<ComboBoxObjects<Module>>("Add Module To Group:");
+        PromptedObjectMenu<Module> gpAddModuleSelect = PromptedObjectMenu<Module>("Add Module To Group:");
         QPushButton* gpAddModule = new QPushButton("+", gpEditGroupBase->get());
         QPushButton* gpCommitChanges = new QPushButton("Update Group", gpEditGroupBase->get());
         QPushButton* gpDeleteGroup = new QPushButton("Delete Group", gpEditGroupBase->get());
@@ -218,24 +219,29 @@ class AdminHomeWindow : public BasicWindow {
 
         // Timetable View + Edit Page
         BaseWidget* cwTimetablePage = new BaseWidget();
+        BaseWidget* ttpSearchLessonBase = new BaseWidget(style::BASELABELLED, "Full Timetable Search");
+        BaseWidget* ttpCreateLessonBase = new BaseWidget(style::BASELABELLED, "Create Lesson");
+        BaseWidget* ttpEditLessonBase = new BaseWidget(style::BASELABELLED, "Edit Lesson");
 
-        //
+        // Timetable Search
+        Timetable ttpTimetable = Timetable(ttpSearchLessonBase->get());
+        PromptedObjectMenu<Group> ttpSearchGroup = PromptedObjectMenu<Group>("Search By Group:");
+        PromptedObjectMenu<Group> ttpSearchModule = PromptedObjectMenu<Group>("Search By Module:");
+        PromptedInput<QLineEdit> ttpSearchStudent = PromptedInput<QLineEdit>("Search By StudentID:");
+        PromptedInput<QLineEdit> ttpSearchStaff = PromptedInput<QLineEdit>("Search By Staff:");
+
+        // Functions
+        void
+
+
+
+
 
     /*
      * INTERNAL PRIVATE FUNCTIONS
      */
-
-        // Functions to populate the homepage lists
-
-
         StatusList<int> PopulateWarningsTable();
 
-
-        // Functions to change the view/screen of the window
-
-
-    private slots:
-        void SwitchPage(int _incr);
 
     public:
         AdminHomeWindow();

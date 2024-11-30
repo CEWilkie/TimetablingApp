@@ -8,50 +8,32 @@
 #include <iostream>
 #include <sstream>
 
-Lesson::Lesson(Module *_module, Group *_group, const std::string &_room, const std::string &_type,
-               const std::string &_startDateTime, const duration &_duration) {
-    module = _module;
-    group = _group;
-    room = _room;
-    type = _type;
+TimetableSlot::TimetableSlot(const Lesson& _lesson) {
+    lesson = std::make_unique<Lesson>(_lesson);
 
-    std::istringstream dateStream(_startDateTime);
-    dateStream >> std::get_time(&startTime, "%d-%m-%Y %H:%M");
+    // Add UI Elements into Layout
+    base->get()->setObjectName("ttSlotBase");
+    base->addWidget(moduleLabel, 0, 0, 1, 1);
+    base->addWidget(roomLabel, 1, 0, 1, 1);
 
-    d = _duration;
-    while (d[1] >= 60) {
-        //if for whatever reason the user gives a number of mins more than 60, properly convert to hours
-        d[0]++;
-        d[1] -= 60;
-    }
-    if (d[1] >= 30) {
-        // round up to nearest hour
-        d[0]++;
-        d[1] = 0;
-    }
-
-
-    // Setup UI elements
-    timeslotBase->setObjectName("ttSlotBase");
+    // Set Info of UI Elements
     moduleLabel->setWordWrap(true);
-    moduleLabel->setText("Software Design and Implementation");
-    moduleLabel->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     moduleLabel->setAlignment(Qt::AlignTop);
-    roomLabel->setWordWrap(true);
-    roomLabel->setText((QString)room.c_str());
-    timeslotLayout->rowStretch(1);
-    timeslotLayout->addWidget(moduleLabel, 0, 0);
-    timeslotLayout->addWidget(roomLabel, 1, 0);
+    moduleLabel->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    moduleLabel->setObjectName("ttSlotInfo");
+    moduleLabel->setText(lesson->GetModule()->GetName().c_str());
 
-    for (int w = 0; w < 2; w++) {
-        timeslotLayout->itemAt(w)->widget()->setObjectName("ttSlotInfo");
-    }
+    roomLabel->setWordWrap(true);
+    roomLabel->setObjectName("ttSlotInfo");
+    roomLabel->setText((QString)lesson->GetRoom().c_str());
 }
 
-Lesson::~Lesson() = default;
+TimetableSlot::~TimetableSlot() = default;
 
-void Lesson::AddToTimetableDisplay(Timetable *_timetable) {
+void TimetableSlot::AddToTimetableDisplay(Timetable *_timetable) {
     if (_timetable == nullptr) return;
+
+    tm startTime = lesson->GetTimeslot().first;
 
     // ensure lesson is scheduled for the current displayed week
     time_t week = mktime(&_timetable->weekStart);
@@ -63,16 +45,18 @@ void Lesson::AddToTimetableDisplay(Timetable *_timetable) {
     row = startTime.tm_hour - 1;
     column = (startTime.tm_wday > 0) ? startTime.tm_wday - 1 : 6;
 
-//    auto* l = new Lesson{nullptr, nullptr, "MAE124", "Tutorial", "20-10-2024", "15-00", d};
-    _timetable->timetableCanvas->setCellWidget(row, column, timeslotBase.get());
-    _timetable->timetableCanvas->setSpan(row, column, d[0], 1);
+    // Place timeslot into timetable
+    _timetable->timetableCanvas->setCellWidget(row, column, base->get());
+    _timetable->timetableCanvas->setSpan(row, column, lesson->GetTimeslot().second[0], 1);
 }
 
 
 
 
-void Lesson::RemoveFromTimetableDisplay(Timetable *_timetable) {
+void TimetableSlot::RemoveFromTimetableDisplay(Timetable *_timetable) {
     if (_timetable == nullptr) return;
+
+    tm startTime = lesson->GetTimeslot().first;
 
     // determine row, column from starting hour of timeslot day
     int row, column;
@@ -93,10 +77,6 @@ Timetable::Timetable(QWidget *_parentWidget) {
     timetableLayout->addWidget(resetWeek, 2, 1, 1, 1, Qt::AlignJustify);
     timetableLayout->addWidget(timetableCanvas, 3, 0, 1, 3);
     timetableLayout->addWidget(exportTimetable, 4, 2, 1, 1, Qt::AlignRight);
-    timetableLayout->addWidget(moduleSearchLabel, 4, 0, 1, 1, Qt::AlignRight);
-    timetableLayout->addWidget(moduleSelect, 4, 1, 1, 1, Qt::AlignJustify);
-    timetableLayout->addWidget(teacherSearchLabel, 5, 0, 1, 1, Qt::AlignRight);
-    timetableLayout->addWidget(teacherSelect, 5, 1, 1, 1, Qt::AlignJustify);
 
     // prevent user interaction / editing of the table cells
     timetableCanvas->setEditTriggers(QAbstractItemView::NoEditTriggers);
@@ -161,7 +141,7 @@ void Timetable::FetchLessons() {
     }
 
     // Store as lessons in timetable
-    for (Record record :  timetable.GetRecords()) {
+    for (SQLiteRecord record :  timetable.GetRecords()) {
         // use retrieved module/group ID to find module and group object
         Module* module = nullptr;
         Group* group = nullptr;
@@ -171,7 +151,7 @@ void Timetable::FetchLessons() {
 
         // Create lesson object
         std::array<int, 2> duration {1, 0};
-        auto* lesson = new Lesson(module, group, lessonData[0], lessonData[1], lessonData[2], duration);
+        auto* lesson = new TimetableSlot(module, group, lessonData[0], lessonData[1], lessonData[2], duration);
 
         // Move into vector
         weekLessons.emplace_back(lesson);
@@ -198,6 +178,13 @@ void Timetable::ResetScroll() {
     timetableCanvas->setCurrentCell(9, 0);
     timetableCanvas->verticalScrollBar()->setSliderPosition(9);
 }
+
+
+void Timetable::SetLessons(const TimetableSlot::list &_lessons) {
+
+}
+
+
 
 
 void Timetable::IncrementWeek(int _inc) {
