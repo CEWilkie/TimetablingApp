@@ -8,8 +8,11 @@
 #include <functional>
 
 #include "BasicWindow.h"
+
 #include "../ComplexWidgets/StatusTable.h"
 #include "../ComplexWidgets/PromptedInput.h"
+#include "../ComplexWidgets/ComboBoxComplex.h"
+
 #include "../../Timetabling/Module.h"
 #include "../../Timetabling/Group.h"
 #include "../../UserAccounts/Student.h"
@@ -119,7 +122,7 @@ class AdminHomeWindow : public BasicWindow {
         void EditAccount();
         void ClearSelection();
         void UpdateStudentAccount();
-        void DeleteStudentAccount();
+        void DeleteStudentAccount(void* _studentAccount);
 
     /*
      * STAFF ACCOUNTS
@@ -149,6 +152,9 @@ class AdminHomeWindow : public BasicWindow {
         // Edit
         QPushButton* gpClearChanges = new QPushButton("Clear Changes", gpEditGroupBase->get());
         PromptedInput<QLineEdit> gpChangeName = PromptedInput<QLineEdit>("Change Group Name:");
+        StatusTable<Module> gpModulesList = StatusTable<Module>("Group Modules", [this]{ return FetchGroupModules(); }, style::NONE);
+        PromptedInput<ComboBoxObjects<Module>> gpAddModuleSelect = PromptedInput<ComboBoxObjects<Module>>("Add Module To Group:");
+        QPushButton* gpAddModule = new QPushButton("+", gpEditGroupBase->get());
         QPushButton* gpCommitChanges = new QPushButton("Update Group", gpEditGroupBase->get());
         QPushButton* gpDeleteGroup = new QPushButton("Delete Group", gpEditGroupBase->get());
         Group* editingGroup {};
@@ -159,11 +165,14 @@ class AdminHomeWindow : public BasicWindow {
 
         // Student Functions
         StatusList<Group> PopulateStudentGroups();
+        StatusList<Module> FetchGroupModules();
+        void AddGroupModule();
+        void RemoveGroupModule();
         void CreateGroup();
         void EditGroup();
         void ClearGroupSelection();
         void UpdateGroup();
-        void DeleteGroup();
+        void DeleteGroup(void* _group);
 
     /*
      * STUDENT MODULES
@@ -199,7 +208,7 @@ class AdminHomeWindow : public BasicWindow {
         void EditModule();
         void ClearModuleSelection();
         void UpdateModule();
-        void DeleteModule();
+        void DeleteModule(void* _module);
 
     /*
      * FULL TIMETABLE VIEW + SEARCH

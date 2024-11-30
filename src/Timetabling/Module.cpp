@@ -70,7 +70,7 @@ bool Module::DeleteModule(int _id) {
     return true;
 }
 
-Module::list Module::FetchModules(const std::string &_searchName, Staff *_searchLeader, int _maxReturn) {
+Module::list Module::FetchModules(const std::string &_searchName, Staff* _searchLeader, Group* _searchGroup, int _maxReturn) {
     SQLite timetabling;
     if (timetabling.OpenDatabase(db::timetable, SQLITE_OPEN_READONLY) != SQLITE_OK) {
         printf("FAILED TO OPEN DB TIMETABLE: %s\n", timetabling.GetLatestError().second.c_str());
@@ -78,6 +78,11 @@ Module::list Module::FetchModules(const std::string &_searchName, Staff *_search
     }
 
     std::string queryModules = "select id, name from Modules where name like '" + _searchName + "' || '%'";
+
+    if (_searchGroup != nullptr) {
+        queryModules += " and id in (select moduleID from ModuleGroups where groupID = "
+                + std::to_string(_searchGroup->GetID()) + ")";
+    }
 
     // TODO: Execute Unchecked is unsafe
     if (timetabling.ExecuteUnchecked(queryModules) != SQLITE_OK) {

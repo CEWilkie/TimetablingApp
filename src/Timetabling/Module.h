@@ -12,6 +12,9 @@
 
 #include "../../sqlite3/SQLiteActor.h"
 #include "../UserAccounts/Staff.h"
+#include "Group.h"
+
+class Group;
 
 class Module {
     private:
@@ -35,7 +38,7 @@ class Module {
         static bool CreateModule(const std::string& _name, Staff* _moduleLeader);
         static bool DeleteModule(int _id);
         static bool UpdateModule(int _id, const std::string& _newName, Staff* _newLeader);
-        static list FetchModules(const std::string& _searchName, Staff* _searchLeader, int _maxReturn = 100);
+        static list FetchModules(const std::string& _searchName, Staff* _searchLeader, Group* _searchGroup, int _maxReturn = 100);
 };
 
 

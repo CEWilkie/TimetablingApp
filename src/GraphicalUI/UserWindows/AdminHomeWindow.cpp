@@ -62,6 +62,7 @@ AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
     spAccountTableBase->addWidgets(spSearchID.GetWidgets(), 0, 0);
     spAccountTableBase->addWidgets(spSearchGroup.GetWidgets(), 1, 0);
     spAccountTableBase->addWidget(spSearchAccounts, 2, 0, 1, 2);
+    studentAccountsTable.AssignStatusRemovalFunction(std::bind(&AdminHomeWindow::DeleteStudentAccount, this, std::placeholders::_1));
 
     // Edit Student Account
     spEditAccountBase->addWidget(spClearChanges, 1, 0, 1, 2);
@@ -87,7 +88,7 @@ AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
     QObject::connect(spClearChanges, &QPushButton::clicked, [this]{ClearSelection();});
     QObject::connect(spCommitChanges, &QPushButton::clicked, [this]{ UpdateStudentAccount();});
     QObject::connect(spCreateAccount, &QPushButton::clicked, [this]{ CreateStudentAccount();});
-    QObject::connect(spDeleteAccount, &QPushButton::clicked, [this]{ DeleteStudentAccount();});
+    QObject::connect(spDeleteAccount, &QPushButton::clicked, [this]{ DeleteStudentAccount(nullptr);});
     QObject::connect(studentAccountsTable.GetTableWidget(), &QTableWidget::cellClicked, [this]{EditAccount();});
 
 /*
@@ -108,12 +109,18 @@ AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
     gpGroupTableBase->addWidgets(gpSearchName.GetWidgets(), 0, 0);
     gpGroupTableBase->addWidgets(gpSearchModule.GetWidgets(), 1, 0);
     gpGroupTableBase->addWidget(gpSearchGroup, 2, 0, 1, 2);
+    groupsTable.AssignStatusRemovalFunction(std::bind(&AdminHomeWindow::DeleteGroup, this, std::placeholders::_1));
 
     // Edit
-    gpEditGroupBase->addWidget(gpClearChanges, 1, 0, 1, 2);
+    gpModulesList.GetSecondaryBase()->get()->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Minimum);
+    gpModulesList.GetTableWidget()->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Minimum);
+    gpEditGroupBase->addWidget(gpClearChanges, 1, 0, 1, 3);
     gpEditGroupBase->addWidgets(gpChangeName.GetWidgets(), 2, 0);
-    gpEditGroupBase->addWidget(gpCommitChanges, 3, 0, 1, 2);
-    gpEditGroupBase->addWidget(gpDeleteGroup, 5, 0, 1, 2);
+    gpEditGroupBase->addWidget(gpModulesList.GetBaseWidget(), 3, 0, 1, 3);
+    gpEditGroupBase->addWidgets(gpAddModuleSelect.GetWidgets(), 4, 0);
+    gpEditGroupBase->addWidget(gpAddModule, 4, 2, 1, 1);
+    gpEditGroupBase->addWidget(gpCommitChanges, 5, 0, 1, 3);
+    gpEditGroupBase->addWidget(gpDeleteGroup, 6, 0, 1, 3);
     gpCommitChanges->hide();
     gpDeleteGroup->hide();
 
@@ -129,7 +136,8 @@ AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
     QObject::connect(gpClearChanges, &QPushButton::clicked, [this]{ClearGroupSelection();});
     QObject::connect(gpCommitChanges, &QPushButton::clicked, [this]{ UpdateGroup();});
     QObject::connect(gpCreateGroup, &QPushButton::clicked, [this]{ CreateGroup();});
-    QObject::connect(gpDeleteGroup, &QPushButton::clicked, [this]{ DeleteGroup();});
+    QObject::connect(gpDeleteGroup, &QPushButton::clicked, [this]{ DeleteGroup(nullptr);});
+    QObject::connect(gpAddModule, &QPushButton::clicked, [this]{AddGroupModule();});
     QObject::connect(groupsTable.GetTableWidget(), &QTableWidget::cellClicked, [this]{EditGroup();});
 
 /*
@@ -146,6 +154,7 @@ AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
     mpModuleTableBase->addWidgets(mpSearchName.GetWidgets(), 0, 0);
     mpModuleTableBase->addWidgets(mpSearchGroup.GetWidgets(), 1, 0);
     mpModuleTableBase->addWidget(mpSearchModules, 2, 0, 1, 2);
+    modulesTable.AssignStatusRemovalFunction(std::bind(&AdminHomeWindow::DeleteModule, this, std::placeholders::_1));
 
     // Edit Module
     mpEditModuleBase->addWidget(mpClearChanges, 1, 0, 1, 2);
@@ -169,7 +178,7 @@ AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
     QObject::connect(mpClearChanges, &QPushButton::clicked, [this]{ClearModuleSelection();});
     QObject::connect(mpCommitChanges, &QPushButton::clicked, [this]{ UpdateModule();});
     QObject::connect(mpCreateModule, &QPushButton::clicked, [this]{ CreateModule();});
-    QObject::connect(mpDeleteModule, &QPushButton::clicked, [this]{ DeleteModule();});
+    QObject::connect(mpDeleteModule, &QPushButton::clicked, [this]{ DeleteModule(nullptr);});
     QObject::connect(modulesTable.GetTableWidget(), &QTableWidget::cellClicked, [this]{EditModule();});
 
     // Populate Tables
@@ -246,6 +255,22 @@ void AdminHomeWindow::ViewPage(enum AdminHomeWindow::page _page) {
  * STUDENT PAGE FUNCTIONALITY
  */
 
+StatusList<Student> AdminHomeWindow::PopulateStudentList() {
+    StatusList<Student> sl;
+
+    // Retrieve search terms
+    std::string idSearchString = spSearchID.Text();
+    std::string studentType = spSearchGroup.GetInputWidget()->currentText().toStdString();
+
+    Student::list students = Student::FetchAccounts(idSearchString, studentType, -1);
+
+    for (const auto& student : students) {
+        sl.push_back(std::make_unique<Status<Student>>(student, student.GetAccountName()));
+    }
+
+    return sl;
+}
+
 void AdminHomeWindow::CreateStudentAccount() {
     std::string nameInput = spCreateName.Text();
     std::string userTypeInput = spCreateType.GetInputWidget()->currentText().toStdString();
@@ -304,8 +329,13 @@ void AdminHomeWindow::UpdateStudentAccount() {
     ClearSelection();
 }
 
-void AdminHomeWindow::DeleteStudentAccount() {
-    if (editingStudent == nullptr) return;
+void AdminHomeWindow::DeleteStudentAccount(void* _studentAccount) {
+    printf("called");
+    if (_studentAccount != nullptr)
+        editingStudent = (Student*)_studentAccount;
+    else if (editingStudent == nullptr)
+        return;
+
 
     std::string warning = "Are you sure you want to delete user account <" + editingStudent->GetAccountName() + ">?";
 
@@ -328,6 +358,52 @@ void AdminHomeWindow::DeleteStudentAccount() {
  * GROUP PAGE FUNCTIONALITY
  */
 
+StatusList<Group> AdminHomeWindow::PopulateStudentGroups() {
+    StatusList<Group> sl {};
+
+    std::string searchName = gpSearchName.Text();
+
+    auto groups = Group::FetchGroups(searchName);
+
+    for (const auto& group : groups) {
+        sl.push_back(std::make_unique<Status<Group>>(group, group.GetName()));
+    }
+
+    return sl;
+}
+
+StatusList<Module> AdminHomeWindow::FetchGroupModules() {
+    StatusList<Module> sl {};
+
+    auto modules = Module::FetchModules("", nullptr, editingGroup);
+
+    for (const auto& module : modules) {
+        sl.push_back(std::make_unique<Status<Module>>(module, module.GetName()));
+    }
+
+    return sl;
+}
+
+void AdminHomeWindow::AddGroupModule() {
+    if (editingGroup == nullptr) return;
+
+    Module* module = gpAddModuleSelect.GetInputWidget()->getCurrentObject();
+
+    if (Group::UpdateGroupModules(*editingGroup, *module, true)) {
+        gpModulesList.PopulateTable();
+    }
+}
+
+void AdminHomeWindow::RemoveGroupModule() {
+    if (editingGroup == nullptr) return;
+
+    Module* module;
+
+    if (Group::UpdateGroupModules(*editingGroup, *module, false)) {
+        gpModulesList.PopulateTable();
+    }
+}
+
 void AdminHomeWindow::CreateGroup() {
     std::string groupName = gpCreateName.Text();
 
@@ -345,16 +421,29 @@ void AdminHomeWindow::EditGroup() {
     editingGroup = groupsTable.GetSelectedStatus()->GetObject();
 
     gpChangeName.GetInputWidget()->setText(editingGroup->GetName().c_str());
+    gpModulesList.PopulateTable();
+
+    Module::list modules = Module::FetchModules("", nullptr, nullptr);
+    std::vector<std::string> moduleNames {};
+    for (const auto& module : modules) {
+        moduleNames.push_back(module.GetName());
+    }
+    gpAddModuleSelect.GetInputWidget()->clear();
+    gpAddModuleSelect.GetInputWidget()->addItems(modules, moduleNames);
 
     gpCommitChanges->show();
     gpDeleteGroup->show();
-
 }
 
 void AdminHomeWindow::ClearGroupSelection() {
     editingGroup = nullptr;
 
     gpChangeName.GetInputWidget()->setText("");
+    gpModulesList.ClearTable();
+
+    gpAddModuleSelect.GetInputWidget()->clear();
+    gpModulesList.ClearTable();
+
     gpCommitChanges->hide();
     gpDeleteGroup->hide();
 }
@@ -375,8 +464,11 @@ void AdminHomeWindow::UpdateGroup() {
     ClearSelection();
 }
 
-void AdminHomeWindow::DeleteGroup() {
-    if (editingGroup == nullptr) return;
+void AdminHomeWindow::DeleteGroup(void* _group) {
+    if (_group != nullptr)
+        editingGroup = (Group*)_group;
+    else if (editingGroup == nullptr)
+        return;
 
     std::string warning = "Are you sure you want to delete Group <" + editingGroup->GetName() + ">?";
 
@@ -397,6 +489,21 @@ void AdminHomeWindow::DeleteGroup() {
 /**
  * MODULE PAGE FUNCTIONALITY
  */
+
+StatusList<Module> AdminHomeWindow::PopulateStudentModules() {
+    StatusList<Module> sl {};
+
+    std::string searchName = mpSearchName.Text();
+
+    auto modules = Module::FetchModules(searchName, nullptr, nullptr);
+
+    for (const auto& module : modules) {
+        sl.push_back(std::make_unique<Status<Module>>(module, module.GetName()));
+    }
+
+    return sl;
+}
+
 
 void AdminHomeWindow::CreateModule() {
     std::string moduleName = mpCreateName.Text();
@@ -425,6 +532,7 @@ void AdminHomeWindow::ClearModuleSelection() {
 
     mpChangeName.GetInputWidget()->setText("");
     mpChangeLeader.GetInputWidget()->setText("");
+
     mpCommitChanges->hide();
     mpDeleteModule->hide();
 }
@@ -450,8 +558,11 @@ void AdminHomeWindow::UpdateModule() {
     ClearModuleSelection();
 }
 
-void AdminHomeWindow::DeleteModule() {
-    if (editingModule == nullptr) return;
+void AdminHomeWindow::DeleteModule(void* _module) {
+    if (_module != nullptr)
+        editingModule = (Module*)_module;
+    else if (editingModule == nullptr)
+        return;
 
     std::string warning = "Are you sure you want to delete module <" + editingModule->GetName() + ">?";
 
@@ -477,21 +588,7 @@ void AdminHomeWindow::DeleteModule() {
  */
 
 
-StatusList<Student> AdminHomeWindow::PopulateStudentList() {
-    StatusList<Student> sl;
 
-    // Retrieve search terms
-    std::string idSearchString = spSearchID.Text();
-    std::string studentType = spSearchGroup.GetInputWidget()->currentText().toStdString();
-
-    Student::list students = Student::FetchAccounts(idSearchString, studentType, -1);
-
-    for (const auto& student : students) {
-        sl.push_back(std::make_unique<Status<Student>>(student, student.GetAccountName()));
-    }
-
-    return sl;
-}
 
 StatusList<Staff> AdminHomeWindow::PopulateStaffList() {
     StatusList<Staff> staffList;
@@ -499,33 +596,6 @@ StatusList<Staff> AdminHomeWindow::PopulateStaffList() {
     return staffList;
 }
 
-StatusList<Group> AdminHomeWindow::PopulateStudentGroups() {
-    StatusList<Group> sl {};
-
-    std::string searchName = gpSearchName.Text();
-
-    auto groups = Group::FetchGroups(searchName);
-
-    for (const auto& group : groups) {
-        sl.push_back(std::make_unique<Status<Group>>(group, group.GetName()));
-    }
-
-    return sl;
-}
-
-StatusList<Module> AdminHomeWindow::PopulateStudentModules() {
-    StatusList<Module> sl {};
-
-    std::string searchName = mpSearchName.Text();
-
-    auto modules = Module::FetchModules(searchName, nullptr);
-
-    for (const auto& module : modules) {
-        sl.push_back(std::make_unique<Status<Module>>(module, module.GetName()));
-    }
-
-    return sl;
-}
 
 StatusList<int> AdminHomeWindow::PopulateWarningsTable() {
     StatusList<int> sl {};

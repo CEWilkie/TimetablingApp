@@ -5,9 +5,7 @@
 #ifndef TIMETABLINGAPP_PROMPTEDINPUT_H
 #define TIMETABLINGAPP_PROMPTEDINPUT_H
 
-#include <QLineEdit>
 #include <QLabel>
-#include <QGridLayout>
 
 /**
  * @brief

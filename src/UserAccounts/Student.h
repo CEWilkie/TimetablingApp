@@ -35,7 +35,6 @@ class Student : public UserAccount {
         // Retrieve Student Info
         [[nodiscard]] char GetType() const { return studentType; }
         [[nodiscard]] Group* GetGroup() const { return group; }
-        [[nodiscard]] ttbl::modules GetModules() const { return group->GetModules(); }
 
         // Student Account Management
         typedef std::vector<Student> list;

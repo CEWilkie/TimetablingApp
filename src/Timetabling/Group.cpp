@@ -9,14 +9,6 @@ Group::Group(int _id, const std::string &_name) {
     groupName = _name;
 }
 
-std::vector<Module*> Group::GetModules() const {
-    std::vector<Module*> modules;
-    for (auto& gm : moduleGroups) {
-        modules.push_back(gm->GetParentModule());
-    }
-    return modules;
-}
-
 bool Group::CreateGroup(const std::string& _groupName) {
 
     SQLite timetabling;
@@ -47,7 +39,15 @@ bool Group::DeleteGroup(int _id) {
         return false;
     }
 
-    std::string deleteGroup = "delete from Groups where id = " + std::to_string(_id);
+    std::string deleteGroup = "delete from Groups where id = " + std::to_string(_id) + "; "
+            "delete from ModuleGroups where groupID = " + std::to_string(_id);
+
+    // TODO: Execute Unchecked is unsafe
+
+    if (timetabling.ExecuteUnchecked(deleteGroup) != SQLITE_OK) {
+        printf("FAILED TO DELETE GROUP: %s\n", timetabling.GetLatestError().second.c_str());
+        return false;
+    }
 
     // TODO: Execute Unchecked is unsafe
 
@@ -82,7 +82,34 @@ bool Group::UpdateGroup(int _id, const std::string& _newGroupName) {
     return true;
 }
 
-Group::list Group::FetchGroups(const std::string& _searchName, int _maxReturn) {
+bool Group::UpdateGroupModules(const Group& _group, const Module& _module, bool _add) {
+    SQLite timetabling;
+    if (timetabling.OpenDatabase(db::timetable, SQLITE_OPEN_READWRITE) != SQLITE_OK) {
+        printf("FAILED TO OPEN DB TIMETABLE: %s\n", timetabling.GetLatestError().second.c_str());
+        return {};
+    }
+
+    std::string moduleUpdate;
+    if (_add) {
+        moduleUpdate = "insert into ModuleGroups (name, groupID, moduleID) values"
+                       " ('" + _module.GetName() + "_" + _group.GetName() +
+                       "', " + std::to_string(_group.GetID()) + ", " + std::to_string(_module.GetID()) + ")";
+    }
+    else {
+        moduleUpdate = "delete from ModuleGroups where groupID = " + std::to_string(_group.GetID()) + " and "
+                       "moduleID = " + std::to_string(_module.GetID());
+    }
+
+    // TODO: Execute Unchecked is unsafe
+    if (timetabling.ExecuteUnchecked(moduleUpdate) != SQLITE_OK) {
+        printf("FAILED TO CREATE GROUP: %s\n", timetabling.GetLatestError().second.c_str());
+        return {};
+    }
+
+    return true;
+}
+
+Group::list Group::FetchGroups(const std::string& _searchName,  int _maxReturn) {
     SQLite timetabling;
     if (timetabling.OpenDatabase(db::timetable, SQLITE_OPEN_READONLY) != SQLITE_OK) {
         printf("FAILED TO OPEN DB TIMETABLE: %s\n", timetabling.GetLatestError().second.c_str());
