@@ -196,6 +196,7 @@ AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
     ttpSearchLessonBase->addWidgets(ttpSearchModule.GetWidgets(), 2, 2);
     ttpSearchLessonBase->addWidgets(ttpSearchStudent.GetWidgets(), 3, 0);
     ttpSearchLessonBase->addWidgets(ttpSearchStaff.GetWidgets(), 3, 2);
+    UpdateTimetable();
 
     // Create Lesson
     ttpCreateLessonBase->addWidgets(ttpCreateGroup.GetWidgets(), 1, 0);
@@ -679,6 +680,7 @@ void AdminHomeWindow::UpdateTimetable() {
 
     Lesson::list lessons = Lesson::FetchLessons(group, module, student, staff);
     ttpTimetable.SetLessons(lessons);
+    ttpTimetable.DisplayLessons();
 }
 
 
@@ -701,12 +703,19 @@ void AdminHomeWindow::CreateLesson() {
         return;
     }
 
+    // Ensure group has module
+    Module::list modules = Module::FetchModules("", nullptr, group);
+    if (!std::any_of(modules.begin(), modules.end(), [&](const Module& groupModule){
+        return groupModule.GetID() == module->GetID();
+    })) {
+        printf("group does not have that module");
+        return;
+    }
+
     QDateTime startTime = QDateTime(date, time);
-    printf("%s\n", startTime.toString("dd-MM-yyyy hh:mm").toStdString().c_str());
-
     std::string startDateTime = startTime.toString("dd-MM-yyyy hh:mm").toStdString();
-
     Lesson::duration d {duration.hour(), duration.minute()};
+
     Lesson lesson = Lesson(*module, *group, room, type, startDateTime, d);
     if (Lesson::CreateLesson(lesson)) {
         UpdateTimetable();

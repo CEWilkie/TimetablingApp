@@ -36,9 +36,9 @@ void TimetableSlot::AddToTimetableDisplay(Timetable *_timetable) {
     tm startTime = lesson->GetTimeslot().first;
 
     // ensure lesson is scheduled for the current displayed week
-    time_t week = mktime(&_timetable->weekStart);
-    time_t t = mktime(&startTime);
-    if (t < week || t > week + time_t(7*60*60*24)) return;
+    time_t weekStart = mktime(&_timetable->weekStart);
+    time_t lessonStart = mktime(&startTime);
+    if (lessonStart < weekStart || lessonStart > weekStart + time_t(7 * 60 * 60 * 24)) return;
 
     // determine row, column from starting hour of timeslot day
     int row, column;
@@ -61,7 +61,7 @@ void TimetableSlot::RemoveFromTimetableDisplay(Timetable *_timetable) {
 
     // determine row, column from starting hour of timeslot day
     int row, column;
-    row = startTime.tm_hour - 1;
+    row = startTime.tm_hour;
     column = (startTime.tm_wday > 0) ? startTime.tm_wday - 1 : 6;
 
     // remove the lesson widget from the table
@@ -116,8 +116,16 @@ Timetable::Timetable(QWidget *_parentWidget) {
 Timetable::~Timetable() = default;
 
 void Timetable::DisplayLessons() {
-    // populate timetable with retrieved lessons
-    for (auto& lesson : weekLessons) {
+    // Remove current lessons
+    for (auto& lesson : weekTimetabledLessons) {
+        lesson->RemoveFromTimetableDisplay(this);
+    }
+    timetableCanvas->clearSpans();
+
+    CreateTimeslots();
+
+    // populate timetable with retrieved lessons for this week
+    for (auto& lesson : weekTimetabledLessons) {
         lesson->AddToTimetableDisplay(this);
     }
 }
@@ -130,21 +138,30 @@ void Timetable::ResetScroll() {
 
 
 void Timetable::SetLessons(const Lesson::list &_lessons) {
-    // Clear out current lessons
-    for (const auto& lesson : weekLessons) {
-        lesson->RemoveFromTimetableDisplay(this);
-    }
     weekLessons.clear();
-    timetableCanvas->clearSpans();
 
     // Add in new lessons
     for (const auto& lesson : _lessons) {
-        weekLessons.push_back(std::make_unique<TimetableSlot>(lesson));
-        weekLessons.back()->AddToTimetableDisplay(this);
+        weekLessons.push_back(std::make_unique<Lesson>(lesson));
     }
 }
 
+void Timetable::CreateTimeslots() {
+    weekTimetabledLessons.clear();
 
+    for (auto& lesson : weekLessons) {
+        tm startTime = lesson->GetTimeslot().first;
+
+        // ensure lesson is scheduled for the current displayed week
+        time_t weekStart_t = mktime(&weekStart);
+        time_t lessonStart = mktime(&startTime);
+        if (lessonStart < weekStart_t || lessonStart > weekStart_t + time_t(7 * 60 * 60 * 24))
+            continue;
+
+        // Create timeslot for lesson
+        weekTimetabledLessons.push_back(std::make_unique<TimetableSlot>(*lesson));
+    }
+}
 
 
 void Timetable::IncrementWeek(int _inc) {

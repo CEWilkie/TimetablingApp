@@ -34,8 +34,11 @@ class TimetableSlot {
 
 class Timetable {
     private:
-        //
-        std::vector<std::unique_ptr<TimetableSlot>> weekLessons {};
+        // Lessons
+        std::vector<std::unique_ptr<Lesson>> weekLessons {};
+        std::vector<std::unique_ptr<TimetableSlot>> weekTimetabledLessons {};
+
+        // Timetable Display Week
         unsigned int week = 1;
         tm weekStart {0,0,0,1,8,124};
 
@@ -57,10 +60,12 @@ class Timetable {
     public:
         explicit Timetable(QWidget* _parentWidget);
         ~Timetable();
+
         void DisplayLessons();
         void ResetScroll();
 
         void SetLessons(const Lesson::list& _lessons);
+        void CreateTimeslots();
 
         [[nodiscard]] QWidget* GetBaseWidget() const { return timetableBase.get(); };
         [[nodiscard]] QTableWidget* GetTimetable() const { return timetableCanvas; };

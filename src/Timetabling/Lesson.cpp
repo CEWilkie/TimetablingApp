@@ -134,7 +134,7 @@ Lesson::list Lesson::FetchLessons(Group* _searchGroup, Module* _searchModule, St
 
     list lessons;
     for (const auto& record : timetabling.GetRecords()) {
-
+        if (record.columnData[0].empty()) continue;
         // Retrieve parent module, group from moduleGroup
         auto moduleGroup = ModuleGroup::FetchModuleGroup(std::stoi(record.columnData[0]));
         auto module = Module::FetchModule(moduleGroup->GetModuleID());
@@ -144,19 +144,15 @@ Lesson::list Lesson::FetchLessons(Group* _searchGroup, Module* _searchModule, St
         tm startTime {}, endTime {};
         std::istringstream dateTimeStream(record.columnData[3]);
         dateTimeStream >> std::get_time(&startTime, "%d-%m-%Y %H:%M");
-        printf("start: %s\n", record.columnData[3].c_str());
 
         dateTimeStream = std::istringstream(record.columnData[4]);
         dateTimeStream >> std::get_time(&endTime, "%d-%m-%Y %H:%M");
-        printf("end: %s\n", record.columnData[4].c_str());
 
         // seconds into hours + mins
         auto duration = difftime(mktime(&endTime), mktime(&startTime));
         double hours = duration / (60*60.0);
         double mins = (hours - int(hours)) * 60.0;
         Lesson::duration d = {int(hours), int(mins)};
-
-        printf("duration: %d %d\n", d[0], d[1]);
 
         lessons.emplace_back(*module, group, record.columnData[1], record.columnData[2], record.columnData[3], d);
     }
