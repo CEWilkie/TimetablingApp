@@ -37,10 +37,6 @@ class Staff : public UserAccount {
         // Staff Account Management
         typedef std::vector<Staff> list;
         static std::unique_ptr<Staff> AttemptLogin(const std::string &_username, const std::string& _password);
-        static bool CreateAccount(const std::string& _userName, const std::string& _owner, bool _admin, const std::string& _password = "password1");
-        static bool DeleteAccount(int _id);
-        static bool UpdateAccount(int _id, const std::string& _newUserName, const std::string& _newOwner, bool _newAdmin);
-        static list FetchAccounts(const std::string& _userName, const std::string& _accountOwner, int _admin, int _maxReturn);
 };
 
 

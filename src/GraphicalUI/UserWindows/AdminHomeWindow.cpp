@@ -4,7 +4,12 @@
 
 #include "AdminHomeWindow.h"
 
+#include "../../../sqlite3/SQLiteInterface.h"
+
+using namespace SQLiteInterface;
+
 AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
+
 /*
  * CENTRAL WIDGET PAGE SETUP
  */
@@ -300,35 +305,64 @@ void AdminHomeWindow::ViewPage(enum AdminHomeWindow::page _page) {
  */
 
 StatusList<Student> AdminHomeWindow::PopulateStudentList() {
-    StatusList<Student> sl;
 
-    // Retrieve search terms
+    // Retrieve search values
     std::string idSearchString = spSearchID.Text();
     std::string studentType = spSearchType.GetInputWidget()->currentText().toStdString();
 
-    Student::list students = Student::FetchAccounts(idSearchString, studentType, -1);
+    // Query Student Table for records
+    Table::fieldNames fetch {"type", "id", "name", "groupID"};
+    Table::fields search {{"id", Types::like}, {"type", Types::exact}};
+    Table::values use {idSearchString, studentType};
 
-    for (const auto& student : students) {
-        sl.push_back(std::make_unique<Status<Student>>(student, student.GetAccountName()));
+    Records studentRecords = STUDENT.Fetch(fetch, search, use);
+    StatusList<Student> sl;
+
+    // Create Statuses from Students
+    for (const auto& student : studentRecords) {
+        Student s(student.GetValues()[0][0], std::stoi(student.GetValues()[1]),
+                  student.GetValues()[2]);
+
+        // Retrieve group
+        fetch = {"id", "groupName"};
+        search = {{"id", Types::exact}};
+        use = {student.Get("groupID")};
+        Records groupRecords = GROUPS.Fetch(fetch, search, use);
+
+        if (!groupRecords.empty()) {
+            Group g(std::stoi(groupRecords[0].Get("id")), groupRecords[0].Get("groupName"));
+            s.SetGroup(g);
+        }
+
+        sl.push_back(std::make_unique<Status<Student>>(s, s.GetAccountName()));
     }
 
     return sl;
 }
 
 void AdminHomeWindow::CreateStudentAccount() {
+
+    // Retrieve new Student values from inputs
     std::string nameInput = spCreateName.Text();
     std::string userTypeInput = spCreateType.GetInputWidget()->currentText().toStdString();
     std::string userGroupInput = spCreateGroup.GetInputWidget()->currentText().toStdString();
 
+    // Input validation
     if (nameInput.empty()) {
         spCreateName.GetInputWidget()->setPlaceholderText("Student Name is required!");
         return;
     }
 
-    // Checks passed, create new Student Account into db
-    if (Student::CreateAccount((char) toupper(userTypeInput[0]), nameInput, "password1")) {
+    // Checks passed, create new Student Account into db with default password
+
+    Table::fieldNames fields {"type", "name", "password"};
+    Table::values values {{(char)toupper(userTypeInput[0])}, nameInput, EncryptString("password1")};
+
+    if (STUDENT.Create(fields, values)) {
         studentAccountsTable.PopulateTable();
     }
+
+    ClearSelection();
 }
 
 
@@ -339,11 +373,15 @@ void AdminHomeWindow::EditAccount() {
     spChangeName.GetInputWidget()->setText(editingStudent->GetUserFullName().c_str());
     spChangeType.GetInputWidget()->setCurrentText({editingStudent->GetType()});
 
-    Group::list groups = Group::FetchGroups("");
+    // Retrieve all groups
+    Table::fieldNames fetch {"id", "groupName"};
+    Records groupRecords = GROUPS.Fetch(fetch, {}, {});
 
     std::vector<std::string> groupNames {};
-    for (const auto& group : groups) {
-        groupNames.push_back(group.GetName());
+    Group::list groups {};
+    for (const auto& group : groupRecords) {
+        groupNames.push_back(group.Get("groupName"));
+        groups.emplace_back(std::stoi(group.Get("id")), group.Get("groupName"));
     }
 
     spChangeGroup.GetInputWidget()->clear();
@@ -373,31 +411,37 @@ void AdminHomeWindow::ClearSelection() {
 void AdminHomeWindow::UpdateStudentAccount() {
     if (editingStudent == nullptr) return;
 
+    // Retrieve inputs for new data
     std::string nameInput = spChangeName.Text();
     std::string userTypeInput = spChangeType.GetInputWidget()->currentText().toStdString();
     Group* group = spChangeGroup.GetInputWidget()->getCurrentObject();
 
+    // Input Validation
     if (nameInput.empty()) {
         spChangeName.GetInputWidget()->setPlaceholderText("Student Name is required!");
         return;
     }
 
-    // Checks passed, add account into db
-    if (Student::UpdateAccount(editingStudent->GetId(), (char)toupper(userTypeInput[0]),
-                               nameInput, group->GetID())) {
-        studentAccountsTable.PopulateTable();
-    }
+    // Checks passed, update account in db
+    Table::fieldNames fields {"type", "name", "groupID"};
+    Table::values values {userTypeInput, nameInput};
+
+    values.push_back((group != nullptr) ? std::to_string(group->GetID()) : "-1");
+
+    STUDENT.Update(editingStudent->GetId(), fields, values);
 
     ClearSelection();
+    studentAccountsTable.PopulateTable();
 }
 
 void AdminHomeWindow::DeleteStudentAccount(void* _studentAccount) {
-    printf("called");
-    if (_studentAccount != nullptr)
-        editingStudent = (Student*)_studentAccount;
+    if (_studentAccount != nullptr) {
+        // priority goes to caller, not current selection
+        editingStudent = (Student *) _studentAccount;
+        EditAccount();
+    }
     else if (editingStudent == nullptr)
         return;
-
 
     std::string warning = "Are you sure you want to delete user account <" + editingStudent->GetAccountName() + ">?";
 
@@ -409,7 +453,7 @@ void AdminHomeWindow::DeleteStudentAccount(void* _studentAccount) {
     if (response != QMessageBox::Yes) return;
 
     // confirmation recieved, delete student account
-    if (Student::DeleteAccount(editingStudent->GetId())) {
+    if (STUDENT.Delete(editingStudent->GetId())) {
         studentAccountsTable.PopulateTable();
     }
 
@@ -425,22 +469,33 @@ StatusList<Group> AdminHomeWindow::PopulateStudentGroups() {
 
     std::string searchName = gpSearchName.Text();
 
-    auto groups = Group::FetchGroups(searchName);
+    // Query Groups Table for records
+    Table::fieldNames fetch {"id", "groupName"};
+    Records groupRecords = GROUPS.Fetch(fetch, {}, {});
 
-    for (const auto& group : groups) {
-        sl.push_back(std::make_unique<Status<Group>>(group, group.GetName()));
+    for (const auto& group : groupRecords) {
+        Group g(std::stoi(group.Get("id")), group.Get("groupName"));
+        sl.push_back(std::make_unique<Status<Group>>(g, g.GetName()));
     }
 
     return sl;
 }
 
 StatusList<Module> AdminHomeWindow::FetchGroupModules() {
+    if (editingGroup == nullptr) return {};
+
     StatusList<Module> sl {};
 
-    auto modules = Module::FetchModules("", nullptr, editingGroup);
+    // Query Modules Table for records
+    Table::fieldNames fetch {"id", "name", "moduleLeaderID"};
+    Table::fields search {{"id", Types::in}};
+    Table::values use {"(select moduleID from ModuleGroups where groupID = " + std::to_string(editingGroup->GetID()) + ")"};
 
-    for (const auto& module : modules) {
-        sl.push_back(std::make_unique<Status<Module>>(module, module.GetName()));
+    Records moduleRecords = MODULES.Fetch(fetch, search, use);
+
+    for (const Record& module : moduleRecords) {
+        Module m(std::stoi(module.Get("id")), module.Get("name"), nullptr);
+        sl.push_back(std::make_unique<Status<Module>>(m, m.GetName()));
     }
 
     return sl;
@@ -451,7 +506,12 @@ void AdminHomeWindow::AddGroupModule() {
 
     Module* module = gpAddModuleSelect.GetInputWidget()->getCurrentObject();
 
-    if (Group::UpdateGroupModules(*editingGroup, *module, true)) {
+    // Create ModuleGroup for Group + Module if doesnt already exist
+    Table::fieldNames fields {"name", "groupID", "moduleID"};
+    Table::values values {module->GetName() + "_" + editingGroup->GetName(),
+                          std::to_string(editingGroup->GetID()), std::to_string(module->GetID())};
+
+    if (MODULEGROUPS.Create(fields, values)) {
         gpModulesList.PopulateTable();
     }
 }
@@ -459,22 +519,34 @@ void AdminHomeWindow::AddGroupModule() {
 void AdminHomeWindow::RemoveGroupModule() {
     if (editingGroup == nullptr) return;
 
-    Module* module;
+    // Fetch ModuleGroupID to remove
+    Table::fieldNames fields {"id"};
+    Records moduleGroupRecords = MODULEGROUPS.Fetch(fields, {}, {});
 
-    if (Group::UpdateGroupModules(*editingGroup, *module, false)) {
+    if (moduleGroupRecords.empty()) return;
+
+    // Remove Modulegroup
+    if (MODULEGROUPS.Delete(std::stoi(moduleGroupRecords[0].Get("id")))) {
         gpModulesList.PopulateTable();
     }
 }
 
 void AdminHomeWindow::CreateGroup() {
+
+    // Retrieve inputs
     std::string groupName = gpCreateName.Text();
 
+    // Input validation
     if (groupName.empty()) {
         gpCreateName.GetInputWidget()->setPlaceholderText("Group Name is Required!");
         return;
     }
 
-    if (Group::CreateGroup(groupName)) {
+    // Create new Group
+    Table::fieldNames fields {"groupName"};
+    Table::values values {groupName};
+
+    if (GROUPS.Create(fields, values)) {
         groupsTable.PopulateTable();
     }
 }
@@ -485,11 +557,18 @@ void AdminHomeWindow::EditGroup() {
     gpChangeName.GetInputWidget()->setText(editingGroup->GetName().c_str());
     gpModulesList.PopulateTable();
 
-    Module::list modules = Module::FetchModules("", nullptr, nullptr);
+    // Query Groups Table for records
+    Table::fieldNames fetch {"id", "name", "moduleLeaderID"};
+    Records moduleRecords = MODULES.Fetch(fetch, {}, {});
+
+
+    Module::list modules;
     std::vector<std::string> moduleNames {};
-    for (const auto& module : modules) {
-        moduleNames.push_back(module.GetName());
+    for (const Record& module : moduleRecords) {
+        modules.emplace_back(std::stoi(module.Get("id")), module.Get("name"), nullptr);
+        moduleNames.push_back(modules.back().GetName());
     }
+
     gpAddModuleSelect.GetInputWidget()->clear();
     gpAddModuleSelect.GetInputWidget()->addItems(modules, moduleNames);
 
@@ -513,13 +592,18 @@ void AdminHomeWindow::ClearGroupSelection() {
 void AdminHomeWindow::UpdateGroup() {
     if (editingGroup == nullptr) return;
 
+    // Retrieve inputs
     std::string newName = gpChangeName.Text();
+
+    // Validate Inputs
     if (newName.empty()) {
         gpChangeName.GetInputWidget()->setPlaceholderText("Group Name is Required!");
         return;
     }
 
-    if (Group::UpdateGroup(editingGroup->GetID(), newName)) {
+    Table::fieldNames fields {"groupName"};
+    Table::values values {newName};
+    if (GROUPS.Update(editingGroup->GetID(), fields, values)) {
         groupsTable.PopulateTable();
     }
 
@@ -527,8 +611,11 @@ void AdminHomeWindow::UpdateGroup() {
 }
 
 void AdminHomeWindow::DeleteGroup(void* _group) {
-    if (_group != nullptr)
-        editingGroup = (Group*)_group;
+    if (_group != nullptr) {
+        // Caller takes priority
+        editingGroup = (Group *)_group;
+        EditGroup();
+    }
     else if (editingGroup == nullptr)
         return;
 
@@ -541,7 +628,7 @@ void AdminHomeWindow::DeleteGroup(void* _group) {
 
     if (response != QMessageBox::Yes) return;
 
-    if (Group::DeleteGroup(editingGroup->GetID())) {
+    if (GROUPS.Delete(editingGroup->GetID())) {
         groupsTable.PopulateTable();
     }
 
@@ -555,12 +642,19 @@ void AdminHomeWindow::DeleteGroup(void* _group) {
 StatusList<Module> AdminHomeWindow::PopulateStudentModules() {
     StatusList<Module> sl {};
 
+    // Retrieve inputs
     std::string searchName = mpSearchName.Text();
 
-    auto modules = Module::FetchModules(searchName, nullptr, nullptr);
+    // Input validation
+    // ...
 
-    for (const auto& module : modules) {
-        sl.push_back(std::make_unique<Status<Module>>(module, module.GetName()));
+    // Query Student Table for records
+    Table::fieldNames fetch {"id", "name", "moduleLeaderID"};
+    Records moduleRecords = MODULES.Fetch(fetch, {}, {});
+
+    for (const Record& module : moduleRecords) {
+        Module m(std::stoi(module.Get("id")), module.Get("name"), nullptr);
+        sl.push_back(std::make_unique<Status<Module>>(m, m.GetName()));
     }
 
     return sl;
@@ -568,15 +662,22 @@ StatusList<Module> AdminHomeWindow::PopulateStudentModules() {
 
 
 void AdminHomeWindow::CreateModule() {
+
+    // Retrieve inputs
     std::string moduleName = mpCreateName.Text();
     Staff* moduleLeader {nullptr};
 
+    // Input Validation
     if (moduleName.empty()) {
         mpCreateName.GetInputWidget()->setPlaceholderText("Module Name is required!");
         return;
     }
 
-    if (Module::CreateModule(moduleName, moduleLeader)) {
+    // Create new Module
+    Table::fieldNames fields {"name"};
+    Table::values values {moduleName};
+
+    if (MODULES.Create(fields, values)) {
         modulesTable.PopulateTable();
     }
 }
@@ -602,9 +703,11 @@ void AdminHomeWindow::ClearModuleSelection() {
 void AdminHomeWindow::UpdateModule() {
     if (editingModule == nullptr) return;
 
+    // retrieve inputs
     std::string newName = mpChangeName.Text();
     std::string newLeaderStr = mpChangeLeader.Text();
 
+    // Validate inputs
     if (newName.empty()) {
         mpChangeName.GetInputWidget()->setPlaceholderText("Module Name is required!");
         return;
@@ -613,7 +716,10 @@ void AdminHomeWindow::UpdateModule() {
     // TODO: get moduleLeader for module update
     Staff* newLeader {};
 
-    if (Module::UpdateModule(editingModule->GetID(), newName, newLeader)) {
+    Table::fieldNames fields {"name"};
+    Table::values values {newName};
+
+    if (MODULES.Update(editingModule->GetID(), fields, values)) {
         modulesTable.PopulateTable();
     }
 
@@ -621,8 +727,11 @@ void AdminHomeWindow::UpdateModule() {
 }
 
 void AdminHomeWindow::DeleteModule(void* _module) {
-    if (_module != nullptr)
+    if (_module != nullptr) {
+        // Caller takes priority
         editingModule = (Module*)_module;
+        EditModule();
+    }
     else if (editingModule == nullptr)
         return;
 
@@ -635,7 +744,7 @@ void AdminHomeWindow::DeleteModule(void* _module) {
 
     if (response != QMessageBox::Yes) return;
 
-    if (Module::DeleteModule(editingModule->GetID())) {
+    if (MODULES.Delete(editingModule->GetID())) {
         modulesTable.PopulateTable();
     }
 
@@ -667,24 +776,64 @@ StatusList<int> AdminHomeWindow::PopulateWarningsTable() {
 
 
 void AdminHomeWindow::UpdateTimetable() {
+
+    // Retrieve Inputs
     Group* group = ttpSearchGroup.GetInputWidget()->getCurrentObject();
     Module* module = ttpSearchModule.GetInputWidget()->getCurrentObject();
     Student* student {};
     Staff* staff {};
 
     std::string studentID = ttpSearchStudent.Text();
-    Student::list students = Student::FetchAccounts(studentID, "%", 0);
-    if (!students.empty()) student = &students[0];
+    std::string staffStr = ttpSearchStaff.Text();
 
-    auto staffStr = ttpSearchStaff.Text();
+    // Query Lessons Table for records
+    Table::fieldNames fetch {"id", "moduleGroupID", "room", "type", "startTime", "duration"};
+    Table::fields search {};
+    Table::values use {};
 
-    Lesson::list lessons = Lesson::FetchLessons(group, module, student, staff);
+    Records lessonRecords = LESSONS.Fetch(fetch, {}, {});
+
+    Lesson::list lessons;
+    for (const Record& lesson : lessonRecords) {
+        // Retrieve Module from moduleGroup
+        fetch = {"id", "name", "moduleLeaderID"};
+        search = {{"id", Types::in}};
+        use = {"(select moduleID from ModuleGroups where id = " + lesson.Get("moduleGroupID") + ")"};
+
+        Records moduleRecords = MODULES.Fetch(fetch, search, use);
+        if (moduleRecords.empty()) continue;
+        Module m(std::stoi(moduleRecords[0].Get("id")), moduleRecords[0].Get("name"), nullptr);
+
+        // Retrieve Group from moduleGroup
+        fetch = {"id", "groupName"};
+        search = {{"id", Types::in}};
+        use = {"(select groupID from ModuleGroups where id = " + lesson.Get("moduleGroupID") + ")"};
+
+        Records groupRecords = GROUPS.Fetch(fetch, search, use);
+        if (groupRecords.empty()) continue;
+        Group g(std::stoi(groupRecords[0].Get("id")), groupRecords[0].Get("groupName"));
+
+        // parse time, duration from start and duration strings
+        tm startTime {}, endTime {};
+        std::istringstream dateTimeStream(lesson.Get("startTime"));
+        dateTimeStream >> std::get_time(&startTime, "%d-%m-%Y %H:%M");
+
+        dateTimeStream = std::istringstream(lesson.Get("duration"));
+        dateTimeStream >> std::get_time(&endTime, "%H:%M");
+        Lesson::duration d = {int(endTime.tm_hour), int(endTime.tm_min)};
+
+        lessons.emplace_back(m, g, lesson.Get("room"), lesson.Get("Type"),
+                             lesson.Get("startTime"), d);
+    }
+
     ttpTimetable.SetLessons(lessons);
     ttpTimetable.DisplayLessons();
 }
 
 
 void AdminHomeWindow::CreateLesson() {
+
+    // Retrieve inputs
     Group* group = ttpCreateGroup.GetInputWidget()->getCurrentObject();
     Module* module = ttpCreateModule.GetInputWidget()->getCurrentObject();
     std::string room = ttpCreateRoom.Text();
@@ -703,38 +852,59 @@ void AdminHomeWindow::CreateLesson() {
         return;
     }
 
-    // Ensure group has module
-    Module::list modules = Module::FetchModules("", nullptr, group);
-    if (!std::any_of(modules.begin(), modules.end(), [&](const Module& groupModule){
-        return groupModule.GetID() == module->GetID();
-    })) {
+    // Fetch modulegroup
+    Table::fieldNames fetch {"id"};
+    Table::fields search {{"moduleID", Types::exact}, {"groupID", Types::exact}};
+    Table::values use {std::to_string(module->GetID()), std::to_string(group->GetID())};
+
+    Records moduleRecords = MODULEGROUPS.Fetch(fetch, search, use);
+
+    // Ensure modulegroup exists
+    if (moduleRecords.empty()) {
         printf("group does not have that module");
         return;
     }
 
-    QDateTime startTime = QDateTime(date, time);
-    std::string startDateTime = startTime.toString("dd-MM-yyyy hh:mm").toStdString();
-    Lesson::duration d {duration.hour(), duration.minute()};
+    // Parse datetime, duration from inputs
+    QDateTime startTime(date, time);
+    std::string startTimeStr = startTime.toString("dd-MM-yyyy hh:mm").toStdString();
+    std::string durationStr = duration.toString("hh:mm").toStdString();
 
-    Lesson lesson = Lesson(*module, *group, room, type, startDateTime, d);
-    if (Lesson::CreateLesson(lesson)) {
+    // Create Lesson
+    Table::fieldNames fields {"moduleGroupID", "type", "room", "startTime", "duration"};
+    Table::values values {moduleRecords[0].Get("id"), type, room, startTimeStr, durationStr};
+
+    if (LESSONS.Create(fields, values)) {
         UpdateTimetable();
     }
 }
 
 
 void AdminHomeWindow::UpdateDropdowns() {
-    Group::list groups = Group::FetchGroups("", -1);
-    std::vector<std::string> groupNames;
-    for (const auto& group : groups) {
-        groupNames.push_back(group.GetName());
+
+    // Query Student Table for records
+    Table::fieldNames fetch {"id", "groupName"};
+
+    Records groupRecords = GROUPS.Fetch(fetch, {}, {});
+
+    Group::list groups {};
+    std::vector<std::string> groupNames {};
+    for (const Record& group : groupRecords) {
+        groups.emplace_back(std::stoi(group.Get("id")), group.Get("groupName"));
+        groupNames.push_back(groups.back().GetName());
     }
     ttpCreateGroup.GetInputWidget()->addItems(groups, groupNames);
 
-    Module::list modules = Module::FetchModules("", nullptr, nullptr);
-    std::vector<std::string> moduleNames;
-    for (const auto& module : modules) {
-        moduleNames.push_back(module.GetName());
+
+    fetch = {"id", "name", "moduleLeaderID"};
+
+    Records moduleRecords = MODULES.Fetch(fetch, {}, {});
+
+    Module::list modules {};
+    std::vector<std::string> moduleNames {};
+    for (const Record& module : moduleRecords) {
+        modules.emplace_back(std::stoi(module.Get("id")), module.Get("name"), nullptr);
+        moduleNames.push_back(modules.back().GetName());
     }
     ttpCreateModule.GetInputWidget()->addItems(modules, moduleNames);
 }

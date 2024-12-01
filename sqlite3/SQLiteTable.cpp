@@ -2,6 +2,8 @@
 // Created by cew05 on 30/11/2024.
 //
 
+#include <algorithm>
+
 #include "SQLiteInterface.h"
 
 using namespace SQLiteInterface;
@@ -40,8 +42,24 @@ int Table::GetIndexOfField(const fieldName& _field) const {
 }
 
 
-void Table::JoinTable(const SQLiteInterface::Table &_table) {
-    joinedTables.push_back(_table.tableName);
+void Table::JoinTable(const SQLiteInterface::Table &_table, bool _joinTable) {
+    if (_table.tableName == tableName) return;
+
+    if (_joinTable) {
+        // Ensure only 1 instance of each table name
+        if (std::any_of(joinedTables.begin(), joinedTables.end(), [&](const std::string& tblName){
+            return tblName == _table.tableName;
+        })) return;
+
+        joinedTables.push_back(_table.tableName);
+    }
+
+    else {
+        // Remove tableName from joined list
+        auto iter = std::find(joinedTables.begin(), joinedTables.end(), _table.tableName);
+        joinedTables.erase(iter);
+    }
+
 }
 
 
@@ -67,14 +85,15 @@ bool Table::Create(const fieldNames& _recordFields, const values& _recordValues)
             sql += ("'" + value + "' )");
         }
         else {
-            sql += (value + ", ");
+            sql += ("'" + value + "', ");
         }
     }
 
     // Execute Query
     // TODO: ExecuteUnchecked is unsafe!
-    if (!db.ExecuteUnchecked(sql)) {
+    if (db.ExecuteUnchecked(sql) != SQLITE_OK) {
         printf("ERROR CREATING NEW %s: %s\n", tableName.c_str(), db.GetLatestError().second.c_str());
+        printf("SQL: %s\n", sql.c_str());
         return false;
     }
 
@@ -91,8 +110,9 @@ bool Table::Delete(int _recordID) {
 
     // Execute Query
     // TODO: ExecuteUnchecked is unsafe!
-    if (!db.ExecuteUnchecked(sql)) {
-        printf("ERROR CREATING NEW %s: %s\n", tableName.c_str(), db.GetLatestError().second.c_str());
+    if (db.ExecuteUnchecked(sql) != SQLITE_OK) {
+        printf("ERROR DELETING %s RECORDS: %s\n", tableName.c_str(), db.GetLatestError().second.c_str());
+        printf("SQL: %s\n", sql.c_str());
         return false;
     }
 
@@ -120,8 +140,9 @@ bool Table::Update(int _recordID, const fieldNames& _updateFields, const values&
 
     // Execute Query
     // TODO: ExecuteUnchecked is unsafe!
-    if (!db.ExecuteUnchecked(sql)) {
-        printf("ERROR CREATING NEW %s: %s\n", tableName.c_str(), db.GetLatestError().second.c_str());
+    if (db.ExecuteUnchecked(sql) != SQLITE_OK) {
+        printf("ERROR UPDATING %s RECORDS: %s\n", tableName.c_str(), db.GetLatestError().second.c_str());
+        printf("SQL: %s\n", sql.c_str());
         return false;
     }
 
@@ -153,17 +174,21 @@ Records Table::Fetch(const fieldNames& _retrieveFields, const fields& _searchFie
         const field& field = _searchFields[f];
         const value& value = _searchValues[f];
 
-        sql += ("( " + field.first);
-
-        if (field.second == Types::like)
-            sql += (" like '" + value + "' || '%' )");
-        else if (field.second == Types::list)
-            sql += (" like '" + value + ",%' or " + field.first + " like '%,"
-                    + value + ",%' or " + field.first + " like '%," + value + "' )");
-        else if (field.second == Types::in)
-            sql += value; // value should be predefined select statement
-        else // == Types::exact
-            sql += (" = '" + value + "' )");
+        if (field.second == Types::like) {
+            sql += ("( " + field.first + " like '" + value + "' || '%' )");
+        }
+        else if (field.second == Types::list) {
+            sql += ("( " + field.first += " like '" + value += ",%' or " + field.first += " like '%,"
+                    + value += ",%' or " + field.first += " like '%," + value + "' )");
+        }
+        else if (field.second == Types::in) {
+            // value should be predefined select statement
+            sql += (field.first + " in " + value);
+        }
+        else {
+            // == Types::exact
+            sql += ("( " + field.first + " = '" + value + "' )");
+        }
 
 
         if (field != _searchFields.back())
@@ -172,10 +197,11 @@ Records Table::Fetch(const fieldNames& _retrieveFields, const fields& _searchFie
 
     // Execute Query
     // TODO: ExecuteUnchecked is unsafe!
-    if (!db.ExecuteUnchecked(sql)) {
-        printf("ERROR CREATING NEW %s: %s\n", tableName.c_str(), db.GetLatestError().second.c_str());
+    if (db.ExecuteUnchecked(sql) != SQLITE_OK) {
+        printf("ERROR FETCHING %s RECORDS: %s\n", tableName.c_str(), db.GetLatestError().second.c_str());
+        printf("SQL: %s\n", sql.c_str());
         return {};
     }
 
-    return {};
+    return db.GetRecords();
 }

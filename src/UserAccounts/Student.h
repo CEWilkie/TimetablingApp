@@ -39,10 +39,6 @@ class Student : public UserAccount {
         // Student Account Management
         typedef std::vector<Student> list;
         static std::unique_ptr<Student> AttemptLogin(int _id, const std::string& _password);
-        static bool CreateAccount(char _type, const std::string& _name, const std::string& _password);
-        static bool DeleteAccount(int _id);
-        static bool UpdateAccount(int _id, char _newType, const std::string& _newName, int _newGroupID = -1);
-        static list FetchAccounts(const std::string& _id, const std::string& _type, int _group, int _maxReturn = 100);
 };
 
 

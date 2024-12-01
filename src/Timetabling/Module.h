@@ -10,7 +10,7 @@
 #include <vector>
 #include <memory>
 
-#include "../../sqlite3/SQLiteActor.h"
+#include "../../sqlite3/SQLiteInterface.h"
 #include "../UserAccounts/Staff.h"
 #include "Group.h"
 
@@ -62,36 +62,5 @@ class ModuleGroup {
 
         static std::unique_ptr<ModuleGroup> FetchModuleGroup(int _id);
 };
-
-
-
-
-
-
-/*
- * Retrieve the modules from the sql database
- */
-
-inline void RetrieveModules() {
-    SQLite sql;
-    std::string databasePath = "../databases/users.db";
-
-    if (sql.OpenDatabase(databasePath, SQLITE_OPEN_READONLY) != SQLITE_OK) {
-        auto e = sql.GetLatestError();
-        printf("Failed to retrieve Modules from %s\n Return %d\n", e.second.c_str(), e.first);
-    }
-
-    sql.ExecuteUnchecked("create table Module()");
-}
-
-
-
-
-namespace ttbl {
-    typedef std::vector<Module*> modules;
-    typedef std::vector<ModuleGroup*> moduleGroups;
-}
-
-
 
 #endif //TIMETABLINGAPP_MODULE_H

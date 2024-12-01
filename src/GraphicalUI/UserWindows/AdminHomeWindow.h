@@ -13,6 +13,7 @@
 #include "../ComplexWidgets/PromptedInput.h"
 #include "../ComplexWidgets/ComboBoxComplex.h"
 #include "../ComplexWidgets/Timetable.h"
+#include "../ComplexWidgets/PopupWindow.h"
 
 #include "../../Timetabling/Module.h"
 #include "../../Timetabling/Group.h"
@@ -22,7 +23,6 @@
 #include <QMessageBox>
 #include <QCalendarWidget>
 #include <QTimeEdit>
-#include "../ComplexWidgets/PopupWindow.h"
 
 /*
  * Add, edit, and delete modules.

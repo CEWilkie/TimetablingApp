@@ -8,7 +8,7 @@
 #include <iostream>
 #include <fstream>
 
-#include "../../sqlite3/SQLiteActor.h"
+#include "../../sqlite3/SQLiteInterface.h"
 
 /**
  *

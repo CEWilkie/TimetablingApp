@@ -49,7 +49,7 @@ namespace SQLiteInterface {
             ~Table() = default;
 
             // Functions for sqlite db interactions
-            void JoinTable(const Table& _table);
+            void JoinTable(const Table& _table, bool _join);
             bool Create(const fieldNames &_recordFields, const values &_recordValues);
             bool Delete(int _recordID);
             bool Update(int _recordID, const fieldNames& _updateFields, const values& _newValues);
@@ -71,8 +71,8 @@ namespace SQLiteInterface {
     };
 
     // Users Tables
-    static Table STUDENT = Table(timetable, "Student");
-    static Table STAFF = Table(timetable, "Staff");
+    static Table STUDENT = Table(users, "Student");
+    static Table STAFF = Table(users, "Staff");
 
     // Timetabling Tables
     static Table MODULES = Table(timetable, "Modules");
