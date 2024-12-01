@@ -42,12 +42,13 @@ void TimetableSlot::AddToTimetableDisplay(Timetable *_timetable) {
 
     // determine row, column from starting hour of timeslot day
     int row, column;
-    row = startTime.tm_hour - 1;
+    row = startTime.tm_hour;
     column = (startTime.tm_wday > 0) ? startTime.tm_wday - 1 : 6;
 
     // Place timeslot into timetable
     _timetable->timetableCanvas->setCellWidget(row, column, base->get());
-    _timetable->timetableCanvas->setSpan(row, column, lesson->GetTimeslot().second[0], 1);
+    if (lesson->GetTimeslot().second[0] > 1)
+        _timetable->timetableCanvas->setSpan(row, column, lesson->GetTimeslot().second[0], 1);
 }
 
 
@@ -109,62 +110,10 @@ Timetable::Timetable(QWidget *_parentWidget) {
     // Connect widget functions
     QObject::connect(prevWeek, &QPushButton::clicked, [this]{ IncrementWeek(-1);});
     QObject::connect(nextWeek, &QPushButton::clicked, [this]{ IncrementWeek(1);});
-    QObject::connect(resetWeek, &QPushButton::clicked, [this]{SetToCurrentWeek(); FetchLessons();});
+    QObject::connect(resetWeek, &QPushButton::clicked, [this]{SetToCurrentWeek(); DisplayLessons();});
 }
 
 Timetable::~Timetable() = default;
-
-void Timetable::FetchLessons() {
-    // remove previous retrieved lessons from storage and from table widgets
-    for (auto& lesson : weekLessons) {
-        lesson->RemoveFromTimetableDisplay(this);
-    }
-    weekLessons.clear();
-    timetableCanvas->clearSpans();
-
-    // Fetch lessons
-    SQLite timetable;
-    if (timetable.OpenDatabase("../databases/Timetabling.db", SQLITE_OPEN_READWRITE) != SQLITE_OK) {
-        printf("FAILED TO OPEN TIMETABLE DB: %s", timetable.GetLatestError().second.c_str());
-        return;
-    }
-
-    std::string query = "select ModuleGroups.moduleID, ModuleGroups.groupID, Lessons.room, Lessons.type, "
-                        "Lessons.startTime, Lessons.duration"
-                        "from Lessons, ModuleGroups "
-                        "where Lessons.moduleGroupID = ModuleGroups.moduleGroupID";
-
-    // Retrieve Lesson Records
-    if (timetable.ExecuteUnchecked(query) != SQLITE_OK) {
-        printf("ERROR RETRIEVING LESSONS FROM DATABASE: %s", timetable.GetLatestError().second.c_str());
-        return;
-    }
-
-    // Store as lessons in timetable
-    for (SQLiteRecord record :  timetable.GetRecords()) {
-        // use retrieved module/group ID to find module and group object
-        Module* module = nullptr;
-        Group* group = nullptr;
-
-        // Take sublist of important data in lesson
-        auto lessonData = std::vector<std::string>(record.columnData.begin() + 2, record.columnData.end());
-
-        // Create lesson object
-        std::array<int, 2> duration {1, 0};
-        auto* lesson = new TimetableSlot(module, group, lessonData[0], lessonData[1], lessonData[2], duration);
-
-        // Move into vector
-        weekLessons.emplace_back(lesson);
-    }
-
-
-
-
-    // Now display the fetched lessons
-    DisplayLessons();
-
-
-}
 
 void Timetable::DisplayLessons() {
     // populate timetable with retrieved lessons
@@ -180,8 +129,19 @@ void Timetable::ResetScroll() {
 }
 
 
-void Timetable::SetLessons(const TimetableSlot::list &_lessons) {
+void Timetable::SetLessons(const Lesson::list &_lessons) {
+    // Clear out current lessons
+    for (const auto& lesson : weekLessons) {
+        lesson->RemoveFromTimetableDisplay(this);
+    }
+    weekLessons.clear();
+    timetableCanvas->clearSpans();
 
+    // Add in new lessons
+    for (const auto& lesson : _lessons) {
+        weekLessons.push_back(std::make_unique<TimetableSlot>(lesson));
+        weekLessons.back()->AddToTimetableDisplay(this);
+    }
 }
 
 
@@ -201,9 +161,9 @@ void Timetable::IncrementWeek(int _inc) {
     // Update dates
     UpdateWeekLabels();
 
-    // Fetch lessons for the new week
+    // Display lessons of the new week
     ResetScroll();
-    FetchLessons();
+    DisplayLessons();
 }
 
 

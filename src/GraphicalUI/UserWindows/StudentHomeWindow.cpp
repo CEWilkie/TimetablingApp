@@ -13,9 +13,6 @@ StudentHomeWindow::StudentHomeWindow() : BasicWindow() {
     // Homepage layout
     homepageLayout->addWidget(welcomeLabel, 0, 0);
 
-    // Timetable layout
-    timetable->FetchLessons();
-
     // additional widget setup
     welcomeLabel->setAlignment(Qt::AlignmentFlag::AlignJustify);
 

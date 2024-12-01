@@ -42,7 +42,11 @@ class ComboBoxObjects : public QComboBox {
         }
 
         [[nodiscard]] Obj* getCurrentObject() const {
+            if (objects.empty()) return nullptr;
+
             auto index = QComboBox::currentIndex();
+            if (index == -1) return nullptr;
+
             return objects[index].get();
         }
 

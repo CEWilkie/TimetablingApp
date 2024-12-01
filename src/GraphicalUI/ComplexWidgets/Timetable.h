@@ -57,11 +57,10 @@ class Timetable {
     public:
         explicit Timetable(QWidget* _parentWidget);
         ~Timetable();
-        void FetchLessons();
         void DisplayLessons();
         void ResetScroll();
 
-        void SetLessons(const TimetableSlot::list& _lessons);
+        void SetLessons(const Lesson::list& _lessons);
 
         [[nodiscard]] QWidget* GetBaseWidget() const { return timetableBase.get(); };
         [[nodiscard]] QTableWidget* GetTimetable() const { return timetableCanvas; };

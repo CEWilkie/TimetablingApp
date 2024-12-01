@@ -188,10 +188,34 @@ AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
     // Timetable Page Section Setup
     cwTimetablePage->addWidget(ttpSearchLessonBase->get(), 0, 0, 1, 2);
     cwTimetablePage->addWidget(ttpCreateLessonBase->get(), 0, 2, 1, 1);
-    ttpCreateLessonBase->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Expanding);
+    ttpCreateLessonBase->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
 
-    ttpSearchLessonBase->addWidget(ttpTimetable.GetBaseWidget(), 1, 0, 1, 3);
+    // Search
+    ttpSearchLessonBase->addWidget(ttpTimetable.GetBaseWidget(), 1, 0, 1, 4);
+    ttpSearchLessonBase->addWidgets(ttpSearchGroup.GetWidgets(), 2, 0);
+    ttpSearchLessonBase->addWidgets(ttpSearchModule.GetWidgets(), 2, 2);
+    ttpSearchLessonBase->addWidgets(ttpSearchStudent.GetWidgets(), 3, 0);
+    ttpSearchLessonBase->addWidgets(ttpSearchStaff.GetWidgets(), 3, 2);
 
+    // Create Lesson
+    ttpCreateLessonBase->addWidgets(ttpCreateGroup.GetWidgets(), 1, 0);
+    ttpCreateLessonBase->addWidgets(ttpCreateModule.GetWidgets(), 2, 0);
+    ttpCreateLessonBase->addWidgets(ttpCreateRoom.GetWidgets(), 3, 0);
+    ttpCreateLessonBase->addWidgets(ttpCreateType.GetWidgets(), 4, 0);
+    ttpCreateLessonBase->addWidgets(ttpCreateDay.GetWidgets(), 5, 0);
+    ttpCreateLessonBase->addWidgets(ttpCreateStartTime.GetWidgets(), 6, 0);
+    ttpCreateLessonBase->addWidgets(ttpCreateDuration.GetWidgets(), 7, 0);
+    ttpCreateLessonBase->addWidget(ttpCreateLesson, 8, 0, 1, 2);
+
+    ttpCreateDay.GetInputWidget()->setVerticalHeaderFormat(QCalendarWidget::VerticalHeaderFormat::NoVerticalHeader);
+    ttpCreateDay.GetInputWidget()->setHorizontalHeaderFormat(QCalendarWidget::HorizontalHeaderFormat::NoHorizontalHeader);
+    ttpCreateDay.GetInputWidget()->setGridVisible(true);
+
+    UpdateDropdowns();
+
+    // Connect Functionality
+    QObject::connect(ttpSearchGroup.GetInputWidget(), &QComboBox::currentTextChanged, [this]{UpdateTimetable();});
+    QObject::connect(ttpCreateLesson, &QPushButton::clicked, [this]{CreateLesson();});
 }
 
 /**
@@ -222,6 +246,22 @@ void AdminHomeWindow::Homepage() {
     }
 
     centralWidget->setCurrentWidget(cwHomepage);
+}
+
+/**
+ * @brief
+ * Switch the current page of the Admin Window Overview
+ * @param
+ * _incr increment of +-1 to page
+ */
+
+void AdminHomeWindow::SwitchPage(int _incr) {
+    page += _incr;
+    if (page > 2) page = 0;
+    if (page < 0) page = 2;
+
+    // Update Homepage
+    Homepage();
 }
 
 void AdminHomeWindow::ViewPage(enum AdminHomeWindow::page _page) {
@@ -625,29 +665,67 @@ StatusList<int> AdminHomeWindow::PopulateWarningsTable() {
 }
 
 
+void AdminHomeWindow::UpdateTimetable() {
+    Group* group = ttpSearchGroup.GetInputWidget()->getCurrentObject();
+    Module* module = ttpSearchModule.GetInputWidget()->getCurrentObject();
+    Student* student {};
+    Staff* staff {};
 
+    std::string studentID = ttpSearchStudent.Text();
+    Student::list students = Student::FetchAccounts(studentID, "%", 0);
+    if (!students.empty()) student = &students[0];
 
+    auto staffStr = ttpSearchStaff.Text();
 
-
-
-
-/*
- * PRIVATE SLOTS
- */
-
-/**
- * @brief
- * Switch the current page of the Admin Window Overview
- * @param
- * _incr increment of +-1 to page
- */
-
-void AdminHomeWindow::SwitchPage(int _incr) {
-    page += _incr;
-    if (page > 2) page = 0;
-    if (page < 0) page = 2;
-
-    // Update Homepage
-    Homepage();
+    Lesson::list lessons = Lesson::FetchLessons(group, module, student, staff);
+    ttpTimetable.SetLessons(lessons);
 }
 
+
+void AdminHomeWindow::CreateLesson() {
+    Group* group = ttpCreateGroup.GetInputWidget()->getCurrentObject();
+    Module* module = ttpCreateModule.GetInputWidget()->getCurrentObject();
+    std::string room = ttpCreateRoom.Text();
+    std::string type = ttpCreateType.Text();
+    QDate date = ttpCreateDay.GetInputWidget()->selectedDate();
+    QTime time = ttpCreateStartTime.GetInputWidget()->time();
+    QTime duration = ttpCreateDuration.GetInputWidget()->time();
+
+    if (group == nullptr) {
+        ttpCreateGroup.GetInputWidget()->setPlaceholderText("A Group is Required!");
+        return;
+    }
+
+    if (module == nullptr) {
+        ttpCreateModule.GetInputWidget()->setPlaceholderText("A Module is Required!");
+        return;
+    }
+
+    QDateTime startTime = QDateTime(date, time);
+    printf("%s\n", startTime.toString("dd-MM-yyyy hh:mm").toStdString().c_str());
+
+    std::string startDateTime = startTime.toString("dd-MM-yyyy hh:mm").toStdString();
+
+    Lesson::duration d {duration.hour(), duration.minute()};
+    Lesson lesson = Lesson(*module, *group, room, type, startDateTime, d);
+    if (Lesson::CreateLesson(lesson)) {
+        UpdateTimetable();
+    }
+}
+
+
+void AdminHomeWindow::UpdateDropdowns() {
+    Group::list groups = Group::FetchGroups("", -1);
+    std::vector<std::string> groupNames;
+    for (const auto& group : groups) {
+        groupNames.push_back(group.GetName());
+    }
+    ttpCreateGroup.GetInputWidget()->addItems(groups, groupNames);
+
+    Module::list modules = Module::FetchModules("", nullptr, nullptr);
+    std::vector<std::string> moduleNames;
+    for (const auto& module : modules) {
+        moduleNames.push_back(module.GetName());
+    }
+    ttpCreateModule.GetInputWidget()->addItems(modules, moduleNames);
+}

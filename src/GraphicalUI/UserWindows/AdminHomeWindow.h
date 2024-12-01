@@ -20,6 +20,9 @@
 #include "../../UserAccounts/Staff.h"
 
 #include <QMessageBox>
+#include <QCalendarWidget>
+#include <QTimeEdit>
+#include "../ComplexWidgets/PopupWindow.h"
 
 /*
  * Add, edit, and delete modules.
@@ -226,16 +229,26 @@ class AdminHomeWindow : public BasicWindow {
         // Timetable Search
         Timetable ttpTimetable = Timetable(ttpSearchLessonBase->get());
         PromptedObjectMenu<Group> ttpSearchGroup = PromptedObjectMenu<Group>("Search By Group:");
-        PromptedObjectMenu<Group> ttpSearchModule = PromptedObjectMenu<Group>("Search By Module:");
+        PromptedObjectMenu<Module> ttpSearchModule = PromptedObjectMenu<Module>("Search By Module:");
         PromptedInput<QLineEdit> ttpSearchStudent = PromptedInput<QLineEdit>("Search By StudentID:");
         PromptedInput<QLineEdit> ttpSearchStaff = PromptedInput<QLineEdit>("Search By Staff:");
 
+        // Create Lesson
+        PromptedObjectMenu<Group> ttpCreateGroup = PromptedObjectMenu<Group>("For Group:");
+        PromptedObjectMenu<Module> ttpCreateModule = PromptedObjectMenu<Module>("For Module:");
+        PromptedInput<QLineEdit> ttpCreateRoom = PromptedInput<QLineEdit>("Lesson Room:");
+        PromptedInput<QLineEdit> ttpCreateType = PromptedInput<QLineEdit>("Lesson Type:");
+        PromptedInput<QCalendarWidget> ttpCreateDay = PromptedInput<QCalendarWidget>("Select Day:");
+        PromptedInput<QTimeEdit> ttpCreateStartTime = PromptedInput<QTimeEdit>("Start Time:");
+        PromptedInput<QTimeEdit> ttpCreateDuration = PromptedInput<QTimeEdit>("Duration:");
+        QPushButton* ttpCreateLesson = new QPushButton("Create Lesson", ttpCreateLessonBase->get());
+        // Edit Lesson
+
+
         // Functions
-        void
-
-
-
-
+        void UpdateTimetable();
+        void CreateLesson();
+        void UpdateDropdowns();
 
     /*
      * INTERNAL PRIVATE FUNCTIONS

@@ -5,8 +5,8 @@
 #include "SQLiteInterface.h"
 
 SQLiteInterface::SQLiteInterface(const std::string& _tableName, const std::string& _databasePath) {
-    tableName = _tableName;
-    dbPath = _databasePath;
+//    tableName = _tableName;
+//    dbPath = _databasePath;
 }
 
 

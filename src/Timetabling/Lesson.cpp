@@ -8,8 +8,8 @@
 
 Lesson::Lesson(const Module& _module, const Group& _group, const std::string &_room, const std::string &_type,
                              const std::string &_startDateTime, const Lesson::duration &_duration) {
-    module = std::make_unique<Module>(_module);
-    group = std::make_unique<Group>(_group);
+    module = std::make_shared<Module>(_module);
+    group = std::make_shared<Group>(_group);
     room = _room;
     type = _type;
 
@@ -140,10 +140,25 @@ Lesson::list Lesson::FetchLessons(Group* _searchGroup, Module* _searchModule, St
         auto module = Module::FetchModule(moduleGroup->GetModuleID());
         auto group = Group::FetchGroups("", moduleGroup->GetGroupID())[0];
 
+        // parse time, duration from start, endTime
+        tm startTime {}, endTime {};
+        std::istringstream dateTimeStream(record.columnData[3]);
+        dateTimeStream >> std::get_time(&startTime, "%d-%m-%Y %H:%M");
+        printf("start: %s\n", record.columnData[3].c_str());
 
+        dateTimeStream = std::istringstream(record.columnData[4]);
+        dateTimeStream >> std::get_time(&endTime, "%d-%m-%Y %H:%M");
+        printf("end: %s\n", record.columnData[4].c_str());
 
+        // seconds into hours + mins
+        auto duration = difftime(mktime(&endTime), mktime(&startTime));
+        double hours = duration / (60*60.0);
+        double mins = (hours - int(hours)) * 60.0;
+        Lesson::duration d = {int(hours), int(mins)};
 
-        lessons.emplace_back(*module, group, record.columnData[1], record.columnData[2], )
+        printf("duration: %d %d\n", d[0], d[1]);
+
+        lessons.emplace_back(*module, group, record.columnData[1], record.columnData[2], record.columnData[3], d);
     }
 
     return lessons;

@@ -3,6 +3,17 @@ QTableWidget {
     gridline-color: rgba(128, 128, 128, 0.22);
 }
 
+#qt_calendar_calendarview {
+    background: darkgray;
+    selection-background-color: darkslategrey;
+    gridline-color: rgba(128, 128, 128, 0.22);
+    border-left: #2d2d2d;
+}
+
+#qt_calendar_navigationbar, qt_calendar_horizontalheader {
+    background: #2d2d2d;
+}
+
 #ttSlotBase,
 #ttSlotInfo {
     color: black;

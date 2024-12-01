@@ -19,8 +19,8 @@ class Lesson {
 
     private:
         // lesson info
-        std::unique_ptr<Module> module {};
-        std::unique_ptr<Group> group {};
+        std::shared_ptr<Module> module;
+        std::shared_ptr<Group> group;
         std::string room {"ISC005"};
         std::string type {"Laboratory"};
         tm startTime {};
@@ -29,11 +29,11 @@ class Lesson {
     public:
         Lesson(const Module& _module, const Group& _group, const std::string &_room, const std::string &_type,
                       const std::string &_startDateTime, const duration &_duration);
-        ~Lesson();
+        ~Lesson() = default;
 
         // Retrieve Lesson Info
-        [[nodiscard]] Module*  GetModule() const { return module; }
-        [[nodiscard]] Group* GetGroup() const { return group; }
+        [[nodiscard]] Module*  GetModule() const { return module.get(); }
+        [[nodiscard]] Group* GetGroup() const { return group.get(); }
         [[nodiscard]] std::string GetRoom() const { return room; }
         [[nodiscard]] std::string GetType() const { return type; }
         [[nodiscard]] timeslot GetTimeslot() const { return {startTime, length}; }

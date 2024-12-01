@@ -74,7 +74,6 @@ class BaseWidget {
 
         void setSizePolicy(QSizePolicy::Policy _hor, QSizePolicy::Policy _ver) {
             base->setSizePolicy(_hor, _ver);
-            containerLabel->setSizePolicy(_hor, QSizePolicy::Fixed);
         }
 
         [[nodiscard]] QWidget* get() const { return base.get(); };
