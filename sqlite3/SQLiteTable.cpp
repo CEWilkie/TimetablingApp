@@ -2,16 +2,180 @@
 // Created by cew05 on 30/11/2024.
 //
 
-#include "SQLiteTable.h"
+#include "SQLiteInterface.h"
 
-SQLiteTable::SQLiteTable(const std::string& _dbPath, const SQLiteTable::fields &_fields) {
+using namespace SQLiteInterface;
+
+Table::Table(const std::string& _dbPath, const std::string& _tableName) {
     dbPath = _dbPath;
-    dataFields = _fields;
+    tableName = _tableName;
+
+    // Retrieve table fields from db
+    Connection db(dbPath, SQLITE_OPEN_READONLY);
+    db.ExecuteUnchecked("pragma table_info('" + _tableName + "')");
 
     int index = 0;
-    for (const auto& field : dataFields) {
+    for (const auto& record : db.GetRecords()) {
+        field field;
+        field.first = record.Get("name");
+        std::string type = record.Get("type");
+
+        if (type == "INTEGER" || type == "INT")
+            field.second = Types::numeric;
+        else if (type == "TEXT" && field.first.back() == 's')
+            field.second = Types::list;
+        else
+            field.second = Types::text;
+
+        dataFields.push_back(field);
         dataFieldNames.push_back(field.first);
         fieldIndexes[field.first] = index;
         index++;
     }
+}
+
+int Table::GetIndexOfField(const fieldName& _field) const {
+    if (fieldIndexes.count(_field) == 0) return -1;
+    return fieldIndexes.at(_field);
+}
+
+
+void Table::JoinTable(const SQLiteInterface::Table &_table) {
+    joinedTables.push_back(_table.tableName);
+}
+
+
+
+
+bool Table::Create(const fieldNames& _recordFields, const values& _recordValues) {
+
+    // Open Connection
+    Connection db = Connection(dbPath, SQLITE_OPEN_READWRITE);
+
+    std::string sql = "insert into " + tableName + " ( ";
+    for (const fieldName& field : _recordFields) {
+        if (field == _recordFields.back())
+            sql += (field);
+        else
+            sql += (field + ", ");
+    }
+
+    sql += " ) values ( ";
+
+    for (const value& value : _recordValues) {
+        if (value == _recordValues.back()) {
+            sql += ("'" + value + "' )");
+        }
+        else {
+            sql += (value + ", ");
+        }
+    }
+
+    // Execute Query
+    // TODO: ExecuteUnchecked is unsafe!
+    if (!db.ExecuteUnchecked(sql)) {
+        printf("ERROR CREATING NEW %s: %s\n", tableName.c_str(), db.GetLatestError().second.c_str());
+        return false;
+    }
+
+    // Success, connection closes
+    return true;
+}
+
+bool Table::Delete(int _recordID) {
+
+    // Open Connection
+    Connection db = Connection(dbPath, SQLITE_OPEN_READWRITE);
+
+    std::string sql = "delete from " + tableName + " where id = " + std::to_string(_recordID);
+
+    // Execute Query
+    // TODO: ExecuteUnchecked is unsafe!
+    if (!db.ExecuteUnchecked(sql)) {
+        printf("ERROR CREATING NEW %s: %s\n", tableName.c_str(), db.GetLatestError().second.c_str());
+        return false;
+    }
+
+    // Success, connection closes
+    return true;
+
+}
+
+bool Table::Update(int _recordID, const fieldNames& _updateFields, const values& _newValues) {
+
+    // Open Connection
+    Connection db = Connection(dbPath, SQLITE_OPEN_READWRITE);
+
+    std::string sql = "update " + tableName + " set ";
+
+    for (int f = 0; f < _updateFields.size(); f++) {
+        const fieldName& field = _updateFields[f];
+        const value& value = _newValues[f];
+
+        sql += (field + " = '" + value + "'");
+        if (field != _updateFields.back()) sql += ", ";
+    }
+
+    sql += " where id = " + std::to_string(_recordID);
+
+    // Execute Query
+    // TODO: ExecuteUnchecked is unsafe!
+    if (!db.ExecuteUnchecked(sql)) {
+        printf("ERROR CREATING NEW %s: %s\n", tableName.c_str(), db.GetLatestError().second.c_str());
+        return false;
+    }
+
+    // Success, connection closes
+    return true;
+}
+
+
+Records Table::Fetch(const fieldNames& _retrieveFields, const fields& _searchFields, const values& _searchValues) {
+
+    // Open Connection
+    Connection db = Connection(dbPath, SQLITE_OPEN_READONLY);
+
+    std::string sql = "select ";
+
+    for (const fieldName& field : _retrieveFields) {
+        if (field == _retrieveFields.back())
+            sql += (field);
+        else
+            sql += (field + ", ");
+    }
+
+    sql += " from " + tableName;
+
+    if (!_searchFields.empty())
+        sql += " where ";
+
+    for (int f = 0; f < _searchFields.size(); f++) {
+        const field& field = _searchFields[f];
+        const value& value = _searchValues[f];
+
+        sql += ("( " + field.first);
+
+        if (field.second == Types::like)
+            sql += (" like '" + value + "' || '%' )");
+        else if (field.second == Types::list)
+            sql += (" like '" + value + ",%' or " + field.first + " like '%,"
+                    + value + ",%' or " + field.first + " like '%," + value + "' )");
+        else if (field.second == Types::in)
+            sql += value; // value should be predefined select statement
+        else // == Types::exact
+            sql += (" = '" + value + "' )");
+
+
+        if (field != _searchFields.back())
+            sql += " and ";
+    }
+
+    // Execute Query
+    // TODO: ExecuteUnchecked is unsafe!
+    if (!db.ExecuteUnchecked(sql)) {
+        printf("ERROR CREATING NEW %s: %s\n", tableName.c_str(), db.GetLatestError().second.c_str());
+        return {};
+    }
+
+    return {};
 }

@@ -5,34 +5,156 @@
 #ifndef TIMETABLINGAPP_SQLITEINTERFACE_H
 #define TIMETABLINGAPP_SQLITEINTERFACE_H
 
-#include "SQLiteActor.h"
-#include "SQLiteTable.h"
+#include <vector>
+#include <unordered_map>
+#include <string>
 
-class SQLiteInterface {
-    private:
-        static int SQLiteMaxFetch;
-        typedef std::vector<std::string> fields;
-        typedef std::vector<std::string> values;
+#include "vendor/sqlite3.h"
 
-    public:
-        SQLiteInterface(const std::string& _tableName, const std::string& _databasePath);
+namespace SQLiteInterface {
 
-        // Static Functions for sqlite db interactions
-        static bool SQLiteCreate(const SQLiteTable& _table, const fields& _recordFields, const values& _recordValues);
-        static bool SQLiteDelete(const SQLiteTable& _table, int _recordID);
-        static bool SQLiteUpdate(const SQLiteTable& _table, int _recordID, const fields& _updateRecordFields, const values& _newRecordValues);
-        static SQLiteRecord::list SQLiteFetch(const SQLiteTable& _table, const values& _retrieveFields, const values& _searchFields, const values& _searchValues);
+    // Database Paths
+    typedef std::string dbPath;
+    static const std::string users = "../databases/users.db";
+    static const std::string timetable = "../databases/Timetabling.db";
 
-        // Max Fetch Records
-        static void SetSQLiteMaxFetch(int _maxFetch) {
-            SQLiteMaxFetch = _maxFetch;
-            SQLiteMaxFetch = std::max(SQLiteMaxFetch, 1);
+    // Used for input fields and searching
+    enum class Types {
+        numeric = 0x0001, integer, real, text, list,
 
-            if (SQLiteMaxFetch > 100)
-                printf("WARNING: SQLiteMaxFetch is > 100 ( = %d)\n"
-                       "Reduce for faster data parsing!\n", SQLiteMaxFetch);
-        }
-};
+        exact = 0x0100, like, listed, in,
+    };
 
+
+    class Record;
+    typedef std::vector<Record> Records;
+
+    /**
+     *
+     */
+
+    class Table {
+        public:
+            typedef std::string fieldName;
+            typedef std::pair<fieldName, Types> field;
+            typedef std::vector<field> fields;
+            typedef std::vector<fieldName> fieldNames;
+            typedef std::vector<Types> fieldTypes;
+
+            typedef std::string value;
+            typedef std::vector<value> values;
+
+            // Constructors
+            Table(const dbPath& _dbPath, const std::string& _tableName);
+            ~Table() = default;
+
+            // Functions for sqlite db interactions
+            void JoinTable(const Table& _table);
+            bool Create(const fieldNames &_recordFields, const values &_recordValues);
+            bool Delete(int _recordID);
+            bool Update(int _recordID, const fieldNames& _updateFields, const values& _newValues);
+            Records Fetch(const fieldNames &_retrieveFields, const fields &_searchFields,
+                          const values &_searchValues);
+
+            // Data Retrieval
+            [[nodiscard]] int GetIndexOfField(const fieldName& _field) const;
+
+        protected:
+            std::string dbPath;
+            std::string tableName;
+
+            fields dataFields;
+            fieldNames dataFieldNames;
+            std::unordered_map<std::string, int> fieldIndexes;
+
+            std::vector<std::string> joinedTables {};
+    };
+
+    // Users Tables
+    static Table STUDENT = Table(timetable, "Student");
+    static Table STAFF = Table(timetable, "Staff");
+
+    // Timetabling Tables
+    static Table MODULES = Table(timetable, "Modules");
+    static Table GROUPS = Table(timetable, "Groups");
+    static Table MODULEGROUPS = Table(timetable, "ModuleGroups");
+    static Table LESSONS = Table(timetable, "Lessons");
+
+
+
+
+
+
+
+    /*
+     *
+     */
+
+    class Record {
+        protected:
+            Table::fieldNames fieldNames;
+            Table::values fieldValues;
+
+            std::unordered_map<std::string, int> fieldIndexes {};
+
+        public:
+            Record(const Table::fieldNames& _fieldNames, const Table::values& _fieldValues);
+            ~Record() = default;
+
+            // Data Retrieval
+            [[nodiscard]] std::string Get(const std::string& _field) const;
+            [[nodiscard]] std::string Get(int _index) const { return fieldValues[_index]; }
+            [[nodiscard]] Table::fieldNames GetFields() const { return fieldNames; }
+            [[nodiscard]] Table::values GetValues() const { return fieldValues; }
+            [[nodiscard]] int NumFields() const { return fieldNames.size(); }
+    };
+
+
+
+
+    /*
+     * Interface to simplify the usage of sqlite's functions/api.
+     * Will automatically close the database connection once this class goes out of scope
+     */
+
+    class Connection {
+        private:
+            sqlite3* db {nullptr};
+            int flags = SQLITE_OPEN_READONLY;
+
+            std::string errMsg {"no error"};
+            int sqlResult {SQLITE_OK};
+
+            // Operation Results
+            Records queryResults {};
+
+            int Update(int _numCols, char** _colData, char** _colNames);
+            static int FetchResults(void* _instance, int _numCols, char** _colData, char** _colNames);
+
+        public:
+            Connection();
+            ~Connection();
+
+            // Connect to Database
+            Connection(const std::string& _file, int _flags);
+            int OpenDatabase(const std::string& _file, int _flags);
+            int AttachDatabase(const std::string& _file, const std::string& _databaseName);
+
+            // SQL Execution
+            int ExecuteUnchecked(const std::string& _function);
+            int Execute(const std::string& _function, const std::vector<Types>& _argTypes,
+                        const std::vector<std::string>& _argStrings);
+
+            void OutputResults() const;
+            [[nodiscard]] std::pair<int, std::string> GetLatestError();
+
+            [[nodiscard]] Records GetRecords() const {return queryResults; };
+            [[nodiscard]] std::vector<std::vector<std::string>> GetRecordValuesFor(const std::vector<std::string>& _columns) const;
+    };
+
+
+
+
+}
 
 #endif //TIMETABLINGAPP_SQLITEINTERFACE_H
