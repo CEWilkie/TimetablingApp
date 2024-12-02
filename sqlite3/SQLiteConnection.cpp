@@ -45,6 +45,9 @@ int Connection::OpenDatabase(const std::string &_file, const int _flags) {
         db = nullptr;
     }
 
+    // Enable Foreign Keys for cascading deletes
+    sqlite3_exec(db, "PRAGMA foreign_keys = ON", nullptr, nullptr, nullptr);
+
     return sqlResult;
 }
 
