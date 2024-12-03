@@ -50,11 +50,11 @@ namespace SQLiteInterface {
 
             // Functions for sqlite db interactions
             void JoinTable(const Table& _table, bool _join);
-            bool Create(const fieldNames &_recordFields, const values &_recordValues);
-            bool Delete(int _recordID);
-            bool Update(int _recordID, const fieldNames& _updateFields, const values& _newValues);
+            bool Create(const fieldNames &_recordFields, const values &_recordValues) const;
+            bool Delete(int _recordID) const;
+            bool Update(int _recordID, const fieldNames& _updateFields, const values& _newValues) const;
             Records Fetch(const fieldNames &_retrieveFields, const fields &_searchFields,
-                          const values &_searchValues);
+                          const values &_searchValues) const;
 
             // Data Retrieval
             [[nodiscard]] int GetIndexOfField(const fieldName& _field) const;
@@ -86,7 +86,7 @@ namespace SQLiteInterface {
 
 
 
-    /*
+    /**
      *
      */
 
@@ -97,19 +97,45 @@ namespace SQLiteInterface {
 
             std::unordered_map<std::string, int> fieldIndexes {};
 
+            int GetIndex(const Table::fieldName& _fieldName) const;
+
         public:
             Record(const Table::fieldNames& _fieldNames, const Table::values& _fieldValues);
             ~Record() = default;
 
+            // Specific Data Retrieval
+            Table::value operator[] (const Table::fieldName& _fieldName) const;
+            Table::value operator[] (int _index) const;
+
             // Data Retrieval
-            [[nodiscard]] std::string Get(const std::string& _field) const;
-            [[nodiscard]] std::string Get(int _index) const { return fieldValues[_index]; }
             [[nodiscard]] Table::fieldNames GetFields() const { return fieldNames; }
             [[nodiscard]] Table::values GetValues() const { return fieldValues; }
-            [[nodiscard]] int NumFields() const { return fieldNames.size(); }
+            [[nodiscard]] unsigned Size() const { return fieldNames.size(); }
     };
 
 
+    /**
+     *
+     */
+
+    class ModifiableRecord : public Record {
+        protected:
+            bool oldData = false;
+            const Table* table;
+
+        public:
+            explicit ModifiableRecord(const Table& _table, const Record& _record) : Record(_record) {
+                // takes in record data
+                table = &_table;
+            }
+
+            // Data update functions
+            Table::value operator() (const Table::fieldName& _fieldName, const Table::value& _value);
+            Table::value operator() (int _index, const Table::value& _value);
+
+            bool PushUpdate();
+
+    };
 
 
     /*

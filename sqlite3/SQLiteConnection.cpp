@@ -221,7 +221,7 @@ void Connection::OutputResults() const {
     printf("\n");
 
     for (const auto &record: queryResults) {
-        for (int i = 0; i < record.NumFields(); i++) {
+        for (int i = 0; i < record.Size(); i++) {
             printf("| %s |", record.GetValues()[i].c_str());
         }
         printf("\n");

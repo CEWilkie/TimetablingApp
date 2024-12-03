@@ -19,8 +19,8 @@ Table::Table(const std::string& _dbPath, const std::string& _tableName) {
     int index = 0;
     for (const auto& record : db.GetRecords()) {
         field field;
-        field.first = record.Get("name");
-        std::string type = record.Get("type");
+        field.first = record["name"];
+        std::string type = record["type"];
 
         if (type == "INTEGER" || type == "INT")
             field.second = Types::numeric;
@@ -65,7 +65,7 @@ void Table::JoinTable(const SQLiteInterface::Table &_table, bool _joinTable) {
 
 
 
-bool Table::Create(const fieldNames& _recordFields, const values& _recordValues) {
+bool Table::Create(const fieldNames& _recordFields, const values& _recordValues) const {
 
     // Open Connection
     Connection db = Connection(dbPath, SQLITE_OPEN_READWRITE);
@@ -101,7 +101,7 @@ bool Table::Create(const fieldNames& _recordFields, const values& _recordValues)
     return true;
 }
 
-bool Table::Delete(int _recordID) {
+bool Table::Delete(int _recordID) const {
 
     // Open Connection
     Connection db = Connection(dbPath, SQLITE_OPEN_READWRITE);
@@ -121,7 +121,7 @@ bool Table::Delete(int _recordID) {
 
 }
 
-bool Table::Update(int _recordID, const fieldNames& _updateFields, const values& _newValues) {
+bool Table::Update(int _recordID, const fieldNames& _updateFields, const values& _newValues) const {
 
     // Open Connection
     Connection db = Connection(dbPath, SQLITE_OPEN_READWRITE);
@@ -151,7 +151,7 @@ bool Table::Update(int _recordID, const fieldNames& _updateFields, const values&
 }
 
 
-Records Table::Fetch(const fieldNames& _retrieveFields, const fields& _searchFields, const values& _searchValues) {
+Records Table::Fetch(const fieldNames& _retrieveFields, const fields& _searchFields, const values& _searchValues) const {
 
     // Open Connection
     Connection db = Connection(dbPath, SQLITE_OPEN_READONLY);

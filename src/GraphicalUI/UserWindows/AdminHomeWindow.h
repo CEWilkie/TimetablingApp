@@ -173,7 +173,7 @@ class AdminHomeWindow : public BasicWindow {
         StatusList<Group> PopulateStudentGroups();
         StatusList<Module> FetchGroupModules();
         void AddGroupModule();
-        void RemoveGroupModule();
+        void RemoveGroupModule(void* _module);
         void CreateGroup();
         void EditGroup();
         void ClearGroupSelection();
