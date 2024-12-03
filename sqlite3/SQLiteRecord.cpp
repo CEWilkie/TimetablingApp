@@ -25,27 +25,33 @@ int Record::GetIndex(const Table::fieldName &_fieldName) const {
 
 
 
-Table::value Record::operator[](const Table::fieldName &_fieldName) const {
-    int index = GetIndex(_fieldName);
-    return operator[](index);
+bool Record::operator==(const SQLiteInterface::Record &_record) const {
+    return fieldValues.data() == _record.fieldValues.data();
 }
 
 
 
-Table::value Record::operator[](int _index) const {
+const char* Record::operator[](const Table::fieldName &_fieldName) const {
+    int index = GetIndex(_fieldName);
+    return (*this)[index];
+}
+
+
+
+const char* Record::operator[](int _index) const {
     // bad index input, no field
     if (_index < 0 || _index >= fieldValues.size()) return "";
 
     // fetch value from index and return. This field may be empty ("")
     // whenever data in table is null
-    return fieldValues[_index];
+    return fieldValues[_index].c_str();
 }
 
 
 
 Table::value ModifiableRecord::operator()(const Table::fieldName &_fieldName, const Table::value &_value) {
     int index = GetIndex(_fieldName);
-    return operator()(index, _value);
+    return (*this)(index, _value);
 }
 
 
@@ -54,10 +60,10 @@ Table::value ModifiableRecord::operator()(int _index, const Table::value &_value
     if (_index < 0 || _index >= fieldValues.size()) return "";
 
     // Fetch current field value
-    Table::value old = operator[](_index);
+    Table::value old = (*this)[_index];
 
     // prevent editing of id field
-    if (old == operator[]("id")) return old;
+    if (old == (*this)["id"]) return old;
 
     // update field
     fieldValues[_index] = _value;
@@ -77,5 +83,10 @@ bool ModifiableRecord::PushUpdate() {
     // if there are no updates to be made, early return
     if (!oldData) return true;
 
-    return table->Update(std::stoi(operator[]("id")), fieldNames, fieldValues);
+    // Is the data to be deleted?
+    if (deleteRecord) {
+        return table->Delete(std::stoi((*this)["id"]));
+    }
+
+    return table->Update(std::stoi((*this)["id"]), fieldNames, fieldValues);
 }

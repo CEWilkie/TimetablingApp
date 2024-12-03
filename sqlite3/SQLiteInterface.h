@@ -25,9 +25,10 @@ namespace SQLiteInterface {
         exact = 0x0100, like, listed, in,
     };
 
-
     class Record;
+    class ModifiableRecord;
     typedef std::vector<Record> Records;
+    typedef std::vector<ModifiableRecord> ModifiableRecords;
 
     /**
      *
@@ -49,12 +50,15 @@ namespace SQLiteInterface {
             ~Table() = default;
 
             // Functions for sqlite db interactions
+            void SetMaxReturn(int _maxReturn = 100);
             void JoinTable(const Table& _table, bool _join);
             bool Create(const fieldNames &_recordFields, const values &_recordValues) const;
             bool Delete(int _recordID) const;
             bool Update(int _recordID, const fieldNames& _updateFields, const values& _newValues) const;
             Records Fetch(const fieldNames &_retrieveFields, const fields &_searchFields,
                           const values &_searchValues) const;
+            ModifiableRecords FetchModifiable(const fieldNames &_retrieveFields, const fields &_searchFields,
+                                              const values &_searchValues) const;
 
             // Data Retrieval
             [[nodiscard]] int GetIndexOfField(const fieldName& _field) const;
@@ -66,6 +70,7 @@ namespace SQLiteInterface {
             fields dataFields;
             fieldNames dataFieldNames;
             std::unordered_map<std::string, int> fieldIndexes;
+            int maxReturn = 100;
 
             std::vector<std::string> joinedTables {};
     };
@@ -100,12 +105,16 @@ namespace SQLiteInterface {
             int GetIndex(const Table::fieldName& _fieldName) const;
 
         public:
+            Record() = default;
             Record(const Table::fieldNames& _fieldNames, const Table::values& _fieldValues);
             ~Record() = default;
 
+            // Comparison
+            bool operator==(const Record& _record) const;
+
             // Specific Data Retrieval
-            Table::value operator[] (const Table::fieldName& _fieldName) const;
-            Table::value operator[] (int _index) const;
+            const char* operator[] (const Table::fieldName& _fieldName) const;
+            const char* operator[] (int _index) const;
 
             // Data Retrieval
             [[nodiscard]] Table::fieldNames GetFields() const { return fieldNames; }
@@ -120,19 +129,23 @@ namespace SQLiteInterface {
 
     class ModifiableRecord : public Record {
         protected:
+            bool deleteRecord = false;
             bool oldData = false;
-            const Table* table;
+            const Table* table {};
 
         public:
+            ModifiableRecord() : Record() {}
             explicit ModifiableRecord(const Table& _table, const Record& _record) : Record(_record) {
-                // takes in record data
+                // takes in record data and what table the record is from
                 table = &_table;
             }
 
             // Data update functions
             Table::value operator() (const Table::fieldName& _fieldName, const Table::value& _value);
             Table::value operator() (int _index, const Table::value& _value);
+            void MarkToDelete() { deleteRecord = true; oldData = true; };
 
+            // Update Record in Table
             bool PushUpdate();
 
     };

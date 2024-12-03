@@ -42,6 +42,16 @@ int Table::GetIndexOfField(const fieldName& _field) const {
 }
 
 
+
+void Table::SetMaxReturn(int _maxReturn) {
+    maxReturn = _maxReturn;
+    maxReturn = std::max(maxReturn, 1);
+
+    if (maxReturn > 100)
+        printf("WARNING: MAXRETURN IS LARGE: %d\nCONSIDER REDUCING IF FETCH TIMES ARE SLOW", maxReturn);
+}
+
+
 void Table::JoinTable(const SQLiteInterface::Table &_table, bool _joinTable) {
     if (_table.tableName == tableName) return;
 
@@ -195,6 +205,8 @@ Records Table::Fetch(const fieldNames& _retrieveFields, const fields& _searchFie
             sql += " and ";
     }
 
+    sql += " limit " + std::to_string(maxReturn);
+
     // Execute Query
     // TODO: ExecuteUnchecked is unsafe!
     if (db.ExecuteUnchecked(sql) != SQLITE_OK) {
@@ -204,4 +216,18 @@ Records Table::Fetch(const fieldNames& _retrieveFields, const fields& _searchFie
     }
 
     return db.GetRecords();
+}
+
+ModifiableRecords Table::FetchModifiable(const fieldNames& _retrieveFields, const fields& _searchFields, const values& _searchValues) const {
+
+    // Retrieve standard records using parameters
+    Records nonMod = Fetch(_retrieveFields, _searchFields, _searchValues);
+
+    // Create Modifyable Records from the recieved records
+    ModifiableRecords records {};
+    for (const auto& record : nonMod) {
+        records.emplace_back(*this, record);
+    }
+
+    return records;
 }
