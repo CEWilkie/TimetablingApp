@@ -9,6 +9,8 @@
 #include <utility>
 
 #include "BaseContainerWidget.h"
+#include <QPushButton>
+
 
 template<class S>
 class Status {

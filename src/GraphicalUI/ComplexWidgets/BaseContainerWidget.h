@@ -5,9 +5,11 @@
 #ifndef TIMETABLINGAPP_BASECONTAINERWIDGET_H
 #define TIMETABLINGAPP_BASECONTAINERWIDGET_H
 
-#include "../QInclude.h"
 #include "Style.h"
 
+#include <QWidget>
+#include <QLabel>
+#include <QGridLayout>
 
 class BaseWidget {
     private:

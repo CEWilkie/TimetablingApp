@@ -60,8 +60,4 @@ class ComboBoxObjects : public QComboBox {
 
 };
 
-template<class Obj>
-using PromptedObjectMenu = PromptedInput<ComboBoxObjects<Obj>>;
-
-
 #endif //TIMETABLINGAPP_COMBOBOXCOMPLEX_H
