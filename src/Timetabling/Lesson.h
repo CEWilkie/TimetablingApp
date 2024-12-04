@@ -12,6 +12,7 @@ namespace SQLiteInterface {
         public:
             typedef std::array<int, 2> duration;
 
+            Lesson() : ModifiableRecord() {};
             explicit Lesson(const Record& _record) : ModifiableRecord(LESSONS, _record) {
                 // Fetch moduleID, groupID from moduleGroup
                 Table::fieldNames fields {"moduleID", "groupID"};

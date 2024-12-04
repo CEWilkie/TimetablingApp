@@ -5,30 +5,25 @@
 #ifndef TIMETABLINGAPP_ADMINHOMEWINDOW_H
 #define TIMETABLINGAPP_ADMINHOMEWINDOW_H
 
-#include "BasicWindow.h"
-
-#include "../ComplexWidgets/StatusTable.h"
-#include "../ComplexWidgets/PromptedInput.h"
-#include "../ComplexWidgets/ComboBoxComplex.h"
-#include "../ComplexWidgets/Timetable.h"
-#include "../ComplexWidgets/PopupWindow.h"
-
 #include <functional>
 
 #include <QMessageBox>
 #include <QCalendarWidget>
 #include <QTimeEdit>
 
-/*
- * Add, edit, and delete modules.
-2. Add, edit, and delete student groups.
-3. Define and manage types of sessions (e.g., lectures, labs).
-4. Register students and assign them to groups.
-5. Register lecturers and assign them to modules and sessions.
-6. Add, edit, and delete rooms (lecture halls, labs, etc.).
-7. Create and update timetables by week number for each academic year (Week 1 to Week 53).
-8. Search for timetable conflicts (Advanced Feature
- */
+#include "../BasicWindow.h"
+
+#include "../../ComplexWidgets/StatusTable.h"
+#include "../../ComplexWidgets/PromptedInput.h"
+#include "../../ComplexWidgets/ComboBoxComplex.h"
+#include "../../ComplexWidgets/Timetable.h"
+#include "../../ComplexWidgets/PopupWindow.h"
+
+// TODO: Define and manage types of sessions (e.g., lectures, labs).
+// TODO: Register lecturers and assign them to modules and sessions.
+// TODO: Add, edit, and delete rooms (lecture halls, labs, etc.).
+// TODO: Seperate Year Timetables
+// TODO: Search for timetable conflicts (Advanced Feature
 
 /**
  * @brief
@@ -158,8 +153,10 @@ class AdminHomeWindow : public BasicWindow {
         // Student Functions
         StatusList<SQLiteInterface::ModifiableRecord> PopulateStudentGroups();
         StatusList<SQLiteInterface::Record> FetchGroupModules();
+
         void AddGroupModule();
         void RemoveGroupModule(void* _module);
+
         void CreateGroup();
         void EditGroup();
         void ClearGroupSelection();
@@ -218,27 +215,43 @@ class AdminHomeWindow : public BasicWindow {
         PromptedSelect ttpSearchModule = PromptedSelect("Search By Module:");
         PromptedInput<QLineEdit> ttpSearchStudent = PromptedInput<QLineEdit>("Search By StudentID:");
         PromptedInput<QLineEdit> ttpSearchStaff = PromptedInput<QLineEdit>("Search By Staff:");
+        PromptedInput<QLineEdit> ttpSearchRoom = PromptedInput<QLineEdit>("Search By Room:");
+        PromptedInput<QComboBox> ttpSearchType = PromptedInput<QComboBox>("Search By Type:", {"Lab", "Seminar", "Lecture", "Meeting"});
 
         // Create Lesson
         PromptedSelect ttpCreateGroup = PromptedSelect("For Group:");
         PromptedSelect ttpCreateModule = PromptedSelect("For Module:");
         PromptedInput<QLineEdit> ttpCreateRoom = PromptedInput<QLineEdit>("Lesson Room:");
-        PromptedInput<QLineEdit> ttpCreateType = PromptedInput<QLineEdit>("Lesson Type:");
+        PromptedInput<QComboBox> ttpCreateType = PromptedInput<QComboBox>("Lesson Type:", {"Lab", "Seminar", "Lecture", "Meeting"});
         PromptedInput<QCalendarWidget> ttpCreateDay = PromptedInput<QCalendarWidget>("Select Day:");
         PromptedInput<QTimeEdit> ttpCreateStartTime = PromptedInput<QTimeEdit>("Start Time:");
         PromptedInput<QTimeEdit> ttpCreateDuration = PromptedInput<QTimeEdit>("Duration:");
         QPushButton* ttpCreateLesson = new QPushButton("Create Lesson", ttpCreateLessonBase->get());
-        // Edit Lesson
 
+        // Edit Lesson
+        QPushButton* ttpClearChanges = new QPushButton("Clear Changes", ttpEditLessonBase->get());
+        QPushButton* ttpCommitChanges = new QPushButton("Push Changes", mpEditModuleBase->get());
+        PromptedInput<QLineEdit> ttpEditRoom = PromptedInput<QLineEdit>("Lesson Room:");
+        PromptedInput<QCalendarWidget> ttpEditDay = PromptedInput<QCalendarWidget>("Select Day:");
+        PromptedInput<QTimeEdit> ttpEditStartTime = PromptedInput<QTimeEdit>("Start Time:");
+        PromptedInput<QTimeEdit> ttpEditDuration = PromptedInput<QTimeEdit>("Duration:");
+        SQLiteInterface::Lesson* editingLesson {};
+        SQLiteInterface::Lesson editingLessonOriginal = SQLiteInterface::Lesson();
 
         // Functions
+        void SetupTimetablePage();
+        void UpdateDropdowns();
+
         void UpdateTimetable();
         void CreateLesson();
-        void UpdateDropdowns();
+        void EditLesson();
+        void UpdateLesson();
+        void DeleteLesson();
 
     /*
      * INTERNAL PRIVATE FUNCTIONS
      */
+
         StatusList<int> PopulateWarningsTable();
 
 

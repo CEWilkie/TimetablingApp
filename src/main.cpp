@@ -1,7 +1,7 @@
 #include "GraphicalUI/QInclude.h"
 #include "GraphicalUI/UserWindows/StudentHomeWindow.h"
 #include "GraphicalUI/UserWindows/LoginWindow.h"
-#include "GraphicalUI/UserWindows/AdminHomeWindow.h"
+#include "GraphicalUI/UserWindows/AdminHome/AdminHomeWindow.h"
 #include "GraphicalUI/UserWindows/WindowStack.h"
 
 class Application : public QApplication {
