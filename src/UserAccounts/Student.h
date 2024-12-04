@@ -7,9 +7,9 @@
 
 #include <string>
 #include <vector>
+#include <memory>
 
 #include "UserAccount.h"
-#include "../Timetabling/Group.h"
 #include "Encryption.h"
 
 /*
@@ -22,7 +22,7 @@
 class Student : public UserAccount {
     private:
         char studentType {'n'};
-        std::shared_ptr<Group> group {};
+        int groupID {-1};
         double attendance {100.0}; // lim to 0->100
 
     public:
@@ -30,11 +30,10 @@ class Student : public UserAccount {
         ~Student() = default;
 
         // Student Group
-        void SetGroup(Group& _studentGroup) { group = std::make_shared<Group>(_studentGroup); };
 
         // Retrieve Student Info
         [[nodiscard]] char GetType() const { return studentType; }
-        [[nodiscard]] Group* GetGroup() const { return group.get(); }
+
 
         // Student Account Management
         typedef std::vector<Student> list;

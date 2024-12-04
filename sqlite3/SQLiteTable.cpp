@@ -90,13 +90,16 @@ bool Table::Create(const fieldNames& _recordFields, const values& _recordValues)
 
     sql += " ) values ( ";
 
+    int fieldIndex = 0;
     for (const value& value : _recordValues) {
-        if (value == _recordValues.back()) {
+        if (fieldIndex == _recordFields.size() - 1) {
             sql += ("'" + value + "' )");
         }
         else {
             sql += ("'" + value + "', ");
         }
+
+        fieldIndex++;
     }
 
     // Execute Query

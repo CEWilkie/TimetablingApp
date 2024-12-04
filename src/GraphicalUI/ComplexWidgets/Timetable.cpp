@@ -8,8 +8,10 @@
 #include <iostream>
 #include <sstream>
 
-TimetableSlot::TimetableSlot(const Lesson& _lesson) {
-    lesson = std::make_unique<Lesson>(_lesson);
+using namespace SQLiteInterface;
+
+TimetableSlot::TimetableSlot(const Lesson& _lessonRecord) {
+    lesson = std::make_unique<Lesson>(_lessonRecord);
 
     // Add UI Elements into Layout
     base->get()->setObjectName("ttSlotBase");
@@ -21,11 +23,11 @@ TimetableSlot::TimetableSlot(const Lesson& _lesson) {
     moduleLabel->setAlignment(Qt::AlignTop);
     moduleLabel->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     moduleLabel->setObjectName("ttSlotInfo");
-    moduleLabel->setText(lesson->GetModule()->GetName().c_str());
+    moduleLabel->setText(lesson->GetModule()["name"]);
 
     roomLabel->setWordWrap(true);
     roomLabel->setObjectName("ttSlotInfo");
-    roomLabel->setText((QString)lesson->GetRoom().c_str());
+    roomLabel->setText((*lesson)["room"]);
 }
 
 TimetableSlot::~TimetableSlot() = default;
@@ -33,7 +35,7 @@ TimetableSlot::~TimetableSlot() = default;
 void TimetableSlot::AddToTimetableDisplay(Timetable *_timetable) {
     if (_timetable == nullptr) return;
 
-    tm startTime = lesson->GetTimeslot().first;
+    tm startTime = lesson->GetStartTime();
 
     // ensure lesson is scheduled for the current displayed week
     time_t weekStart = mktime(&_timetable->weekStart);
@@ -47,8 +49,8 @@ void TimetableSlot::AddToTimetableDisplay(Timetable *_timetable) {
 
     // Place timeslot into timetable
     _timetable->timetableCanvas->setCellWidget(row, column, base->get());
-    if (lesson->GetTimeslot().second[0] > 1)
-        _timetable->timetableCanvas->setSpan(row, column, lesson->GetTimeslot().second[0], 1);
+    if (lesson->GetDuration()[0] > 1)
+        _timetable->timetableCanvas->setSpan(row, column, lesson->GetDuration()[0], 1);
 }
 
 
@@ -57,7 +59,7 @@ void TimetableSlot::AddToTimetableDisplay(Timetable *_timetable) {
 void TimetableSlot::RemoveFromTimetableDisplay(Timetable *_timetable) {
     if (_timetable == nullptr) return;
 
-    tm startTime = lesson->GetTimeslot().first;
+    tm startTime = lesson->GetStartTime();
 
     // determine row, column from starting hour of timeslot day
     int row, column;
@@ -137,7 +139,7 @@ void Timetable::ResetScroll() {
 }
 
 
-void Timetable::SetLessons(const Lesson::list &_lessons) {
+void Timetable::SetLessons(const std::vector<Lesson>& _lessons) {
     weekLessons.clear();
 
     // Add in new lessons
@@ -150,11 +152,11 @@ void Timetable::CreateTimeslots() {
     weekTimetabledLessons.clear();
 
     for (auto& lesson : weekLessons) {
-        tm startTime = lesson->GetTimeslot().first;
+        tm startTime = lesson->GetStartTime();
+        time_t lessonStart = mktime(&startTime);
 
         // ensure lesson is scheduled for the current displayed week
         time_t weekStart_t = mktime(&weekStart);
-        time_t lessonStart = mktime(&startTime);
         if (lessonStart < weekStart_t || lessonStart > weekStart_t + time_t(7 * 60 * 60 * 24))
             continue;
 

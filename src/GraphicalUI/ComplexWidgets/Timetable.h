@@ -15,7 +15,7 @@ class Timetable;
 
 class TimetableSlot {
     private:
-        std::unique_ptr<Lesson> lesson  {};
+        std::unique_ptr<SQLiteInterface::Lesson> lesson  {};
 
         // ui members
         BaseWidget* base = new BaseWidget();
@@ -23,7 +23,7 @@ class TimetableSlot {
         QLabel* roomLabel = new QLabel("LOCATION_UNSET", base->get());
 
     public:
-        explicit TimetableSlot(const Lesson& _lesson);
+        explicit TimetableSlot(const SQLiteInterface::Lesson& _lessonRecord);
         ~TimetableSlot();
 
         void AddToTimetableDisplay(Timetable* _timetable);
@@ -35,7 +35,7 @@ class TimetableSlot {
 class Timetable {
     private:
         // Lessons
-        std::vector<std::unique_ptr<Lesson>> weekLessons {};
+        std::vector<std::unique_ptr<SQLiteInterface::Lesson>> weekLessons {};
         std::vector<std::unique_ptr<TimetableSlot>> weekTimetabledLessons {};
 
         // Timetable Display Week
@@ -64,7 +64,7 @@ class Timetable {
         void DisplayLessons();
         void ResetScroll();
 
-        void SetLessons(const Lesson::list& _lessons);
+        void SetLessons(const std::vector<SQLiteInterface::Lesson>& _lessons);
         void CreateTimeslots();
 
         [[nodiscard]] QWidget* GetBaseWidget() const { return timetableBase.get(); };

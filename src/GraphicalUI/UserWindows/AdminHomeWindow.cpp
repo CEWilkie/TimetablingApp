@@ -4,6 +4,10 @@
 
 #include "AdminHomeWindow.h"
 
+#include "../../UserAccounts/Encryption.h"
+#include "../../UserAccounts/Student.h"
+#include "../../UserAccounts/Staff.h"
+
 using namespace SQLiteInterface;
 
 AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
@@ -320,7 +324,7 @@ StatusList<ModifiableRecord> AdminHomeWindow::PopulateStudentList() {
     // Create Statuses from Students
     StatusList<ModifiableRecord> recordList {};
     for (const auto& record : records) {
-        std::string label = std::string(record["type"]) + record["id"] + " | " + record["name"];
+        std::string label = record.Get("type") + record["id"] + " | " + record["name"];
         recordList.push_back(std::make_unique<Status<ModifiableRecord>>(record, label));
     }
 
@@ -437,7 +441,7 @@ void AdminHomeWindow::DeleteStudentAccount(void* _studentAccount) {
     else if (editingStudent == ModifiableRecord())
         return;
 
-    std::string warning = "Are you sure you want to delete user account <" + std::string(editingStudent["name"]) + ">?";
+    std::string warning = "Are you sure you want to delete user account <" + editingStudent.Get("name") + ">?";
 
     // popup confirmation
     QMessageBox::StandardButton response;
@@ -481,7 +485,7 @@ StatusList<Record> AdminHomeWindow::FetchGroupModules() {
     // Query Modules Table for records
     Table::fieldNames fetch {"id", "name", "moduleLeaderID"};
     Table::fields search {{"id", Types::in}};
-    Table::values use {"(select moduleID from ModuleGroups where groupID = " + std::string(editingGroup["id"]) + ")"};
+    Table::values use {"(select moduleID from ModuleGroups where groupID = " + editingGroup.Get("id") + ")"};
 
     Records records = MODULES.Fetch(fetch, search, use);
 
@@ -500,8 +504,8 @@ void AdminHomeWindow::AddGroupModule() {
 
     // Create ModuleGroup for Group + Module if doesnt already exist
     Table::fieldNames fields {"name", "groupID", "moduleID"};
-    Table::values values {std::string((*module)["name"]) + "_" + std::string(editingGroup["groupName"]),
-                          std::string(editingGroup["id"]), std::string((*module)["id"])};
+    Table::values values {module->Get("name") + "_" + editingGroup["groupName"],
+                          editingGroup.Get("id"), module->Get("id")};
 
     // TODO: fix: MODULEGROUP creation is immediate
 
@@ -519,7 +523,7 @@ void AdminHomeWindow::RemoveGroupModule(void* _module) {
     // Fetch ModuleGroupID to remove
     Table::fieldNames fields {"id"};
     Table::fields search {{"moduleID", Types::exact}, {"groupID", Types::exact}};
-    Table::values use {std::string((*moduleRecord)["id"]), std::string(editingGroup["id"])};
+    Table::values use {moduleRecord->Get("id"), editingGroup.Get("id")};
 
     ModifiableRecords moduleGroupRecords = MODULEGROUPS.FetchModifiable(fields, search, use);
 
@@ -619,7 +623,7 @@ void AdminHomeWindow::DeleteGroup(void* _group) {
     else if (editingGroup == ModifiableRecord())
         return;
 
-    std::string warning = "Are you sure you want to delete Group <" + std::string(editingGroup["groupName"]) + ">?";
+    std::string warning = "Are you sure you want to delete Group <" + editingGroup.Get("groupName") + ">?";
 
     // popup confirmation
     QMessageBox::StandardButton response;
@@ -736,7 +740,7 @@ void AdminHomeWindow::DeleteModule(void* _module) {
     else if (editingModule == ModifiableRecord())
         return;
 
-    std::string warning = "Are you sure you want to delete module <" + std::string(editingModule["name"]) + ">?";
+    std::string warning = "Are you sure you want to delete module <" + editingModule.Get("name") + ">?";
 
     // popup confirmation
     QMessageBox::StandardButton response;
@@ -796,37 +800,9 @@ void AdminHomeWindow::UpdateTimetable() {
 
     Records lessonRecords = LESSONS.Fetch(fetch, {}, {});
 
-    Lesson::list lessons;
+    std::vector<Lesson> lessons;
     for (const Record& lesson : lessonRecords) {
-        // Retrieve Module from moduleGroup
-        fetch = {"id", "name", "moduleLeaderID"};
-        search = {{"id", Types::in}};
-        use = {"(select moduleID from ModuleGroups where id = " + std::string(lesson["moduleGroupID"]) + ")"};
-
-        Records moduleRecords = MODULES.Fetch(fetch, search, use);
-        if (moduleRecords.empty()) continue;
-        Module m(std::stoi(moduleRecords[0]["id"]), moduleRecords[0]["name"], nullptr);
-
-        // Retrieve Group from moduleGroup
-        fetch = {"id", "groupName"};
-        search = {{"id", Types::in}};
-        use = {"(select groupID from ModuleGroups where id = " + std::string(lesson["moduleGroupID"]) + ")"};
-
-        Records groupRecords = GROUPS.Fetch(fetch, search, use);
-        if (groupRecords.empty()) continue;
-        Group g(std::stoi(groupRecords[0]["id"]), groupRecords[0]["groupName"]);
-
-        // parse time, duration from start and duration strings
-        tm startTime {}, endTime {};
-        std::istringstream dateTimeStream(lesson["startTime"]);
-        dateTimeStream >> std::get_time(&startTime, "%d-%m-%Y %H:%M");
-
-        dateTimeStream = std::istringstream(lesson["duration"]);
-        dateTimeStream >> std::get_time(&endTime, "%H:%M");
-        Lesson::duration d = {int(endTime.tm_hour), int(endTime.tm_min)};
-
-        lessons.emplace_back(m, g, lesson["room"], lesson["Type"],
-                             lesson["startTime"], d);
+        lessons.emplace_back(lesson);
     }
 
     ttpTimetable.SetLessons(lessons);
@@ -858,7 +834,7 @@ void AdminHomeWindow::CreateLesson() {
     // Fetch modulegroup
     Table::fieldNames fetch {"id"};
     Table::fields search {{"moduleID", Types::exact}, {"groupID", Types::exact}};
-    Table::values use {std::string((*module)["id"]), std::string((*group)["id"])};
+    Table::values use {module->Get("id"), group->Get("id")};
 
     Records moduleRecords = MODULEGROUPS.Fetch(fetch, search, use);
 

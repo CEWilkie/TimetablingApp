@@ -1,49 +1,63 @@
 //
-// Created by cew05 on 21/11/2024.
+// Created by cew05 on 04/12/2024.
 //
 
 #ifndef TIMETABLINGAPP_LESSON_H
 #define TIMETABLINGAPP_LESSON_H
 
-#include <array>
+#include "../../sqlite3/SQLiteInterface.h"
 
-#include "Module.h"
-#include "Group.h"
-#include "../UserAccounts/Student.h"
+namespace SQLiteInterface {
+    class Lesson : public ModifiableRecord {
+        public:
+            typedef std::array<int, 2> duration;
 
-class Lesson {
-    public:
-        typedef std::array<int, 2> duration; // hour mins
-        typedef std::vector<Lesson> list;
-        typedef std::pair<tm, duration> timeslot;
+            explicit Lesson(const Record& _record) : ModifiableRecord(LESSONS, _record) {
+                // Fetch moduleID, groupID from moduleGroup
+                Table::fieldNames fields {"moduleID", "groupID"};
+                Table::fields search {{"id", Types::exact}};
+                Record moduleGroup = MODULEGROUPS.Fetch(fields, search, {Get("moduleGroupID")})[0];
 
-    private:
-        // lesson info
-        std::shared_ptr<Module> module;
-        std::shared_ptr<Group> group;
-        std::string room {"ISC005"};
-        std::string type {"Laboratory"};
-        tm startTime {};
-        duration length {0,0};
+                // Fetch Module
+                fields = {"id", "name", "moduleLeaderID"};
+                search = {{"id", Types::exact}};
+                module = MODULES.Fetch(fields, search, {moduleGroup.Get("moduleID")})[0];
 
-    public:
-        Lesson(const Module& _module, const Group& _group, const std::string &_room, const std::string &_type,
-                      const std::string &_startDateTime, const duration &_duration);
-        ~Lesson() = default;
+                // Fetch Group
+                fields = {"id", "groupName"};
+                search = {{"id", Types::exact}};
+                group = GROUPS.Fetch(fields, search, {moduleGroup.Get("groupID")})[0];
+            }
 
-        // Retrieve Lesson Info
-        [[nodiscard]] Module*  GetModule() const { return module.get(); }
-        [[nodiscard]] Group* GetGroup() const { return group.get(); }
-        [[nodiscard]] std::string GetRoom() const { return room; }
-        [[nodiscard]] std::string GetType() const { return type; }
-        [[nodiscard]] timeslot GetTimeslot() const { return {startTime, length}; }
+            // Fetch Timeslot info
+            [[nodiscard]] tm GetStartTime() const {
+                tm startTime {};
 
-        // Manage Lessons
-        static bool CreateLesson(const Lesson& _lesson);
-        static bool DeleteLesson(int _id);
-        static bool UpdateLesson(int _id, const std::string& _newName, Staff* _newLeader);
-        static list FetchLessons(Group* _searchGroup, Module* _searchModule, Student* _searchStudent, Staff* _searchStaff, int _maxReturn = 100);
-};
+                // parse time string
+                std::istringstream dateStream(Get("startTime"));
+                dateStream >> std::get_time(&startTime, "%d-%m-%Y %H:%M");
 
+                return startTime;
+            }
+
+            [[nodiscard]] duration GetDuration() const {
+                tm duration {};
+
+                // parse time string
+                std::istringstream dateStream(Get("duration"));
+                dateStream >> std::get_time(&duration, "%H:%M");
+
+                return {duration.tm_hour, duration.tm_min};
+            }
+
+            // Fetch Module Group
+            [[nodiscard]] Record GetModule() const { return module; }
+            [[nodiscard]] Record GetGroup() const { return group; }
+
+        private:
+            Record module = Record();
+            Record group = Record();
+    };
+}
 
 #endif //TIMETABLINGAPP_LESSON_H
