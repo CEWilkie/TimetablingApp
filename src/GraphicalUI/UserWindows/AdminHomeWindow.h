@@ -5,8 +5,6 @@
 #ifndef TIMETABLINGAPP_ADMINHOMEWINDOW_H
 #define TIMETABLINGAPP_ADMINHOMEWINDOW_H
 
-#include <functional>
-
 #include "BasicWindow.h"
 
 #include "../ComplexWidgets/StatusTable.h"
@@ -15,10 +13,7 @@
 #include "../ComplexWidgets/Timetable.h"
 #include "../ComplexWidgets/PopupWindow.h"
 
-#include "../../Timetabling/Module.h"
-#include "../../Timetabling/Group.h"
-#include "../../UserAccounts/Student.h"
-#include "../../UserAccounts/Staff.h"
+#include <functional>
 
 #include <QMessageBox>
 #include <QCalendarWidget>
@@ -33,20 +28,6 @@
 6. Add, edit, and delete rooms (lecture halls, labs, etc.).
 7. Create and update timetables by week number for each academic year (Week 1 to Week 53).
 8. Search for timetable conflicts (Advanced Feature
- */
-
-/*
- * WINDOWS:
- * OVERVIEW
- * page 1 : user accounts
- * page 2 : groups, modules, lessons
- * page 3 : system warnings
- *
- * STUDENT ACCOUNTS
- * STAFF ACCOUNTS
- * STUDENT GROUPS
- * STUDENT MODULES
- * TIMETABLE VIEW
  */
 
 /**
@@ -68,8 +49,13 @@
 
 class AdminHomeWindow : public BasicWindow {
     private:
+        // typedef Widgets
+        typedef StatusTable<SQLiteInterface::Record> StaticRecordTable;
+        typedef StatusTable<SQLiteInterface::ModifiableRecord> RecordTable;
+        typedef PromptedInput<ComboBoxObjects<SQLiteInterface::Record>> PromptedSelect;
+
         // Tables
-        StatusTable<Staff> staffAccountsTable = StatusTable<Staff>("Staff Accounts", [this] { return PopulateStaffList(); });
+        RecordTable staffAccountsTable = RecordTable("Staff Accounts", [this] { return PopulateStaffList(); });
         StatusTable<int> warningsTable = StatusTable<int>("System Warnings", [this] { return PopulateWarningsTable(); });
 
     /*
@@ -101,20 +87,20 @@ class AdminHomeWindow : public BasicWindow {
         BaseWidget* spCreateAccountBase = new BaseWidget(style::BASELABELLED, "Create New Student Account");
 
         // Search
-        StatusTable<Student> studentAccountsTable = StatusTable<Student>("Student Accounts", [this] { return PopulateStudentList(); });
+        RecordTable studentAccountsTable = RecordTable("Student Accounts", [this] { return PopulateStudentList(); });
         PromptedInput<QLineEdit> spSearchID = PromptedInput<QLineEdit>("Search By ID:");
         PromptedInput<QComboBox> spSearchType = PromptedInput<QComboBox>("Search By Type:", {"N", "T"});
-        PromptedObjectMenu<Group> spSearchGroup = PromptedObjectMenu<Group>("Search By Group:");
+        PromptedSelect spSearchGroup = PromptedSelect("Search By Group:");
         QPushButton* spSearchAccounts = new QPushButton("Search");
 
         // Edit Account
         QPushButton* spClearChanges = new QPushButton("Clear Changes", spEditAccountBase->get());
         PromptedInput<QLineEdit> spChangeName = PromptedInput<QLineEdit>("Change Student Name:");
         PromptedInput<QComboBox> spChangeType = PromptedInput<QComboBox>("Change Student Type:", {"N", "T"});
-        PromptedObjectMenu<Group> spChangeGroup = PromptedObjectMenu<Group>("Assigned Group:");
+        PromptedSelect spChangeGroup = PromptedSelect("Assigned Group:");
         QPushButton* spCommitChanges = new QPushButton("Update Account", spEditAccountBase->get());
         QPushButton* spDeleteAccount = new QPushButton("Delete Student Account", spEditAccountBase->get());
-        Student* editingStudent {};
+        SQLiteInterface::ModifiableRecord editingStudent {};
 
         // Create Account
         PromptedInput<QLineEdit> spCreateName = PromptedInput<QLineEdit>("Student Name:");
@@ -123,7 +109,7 @@ class AdminHomeWindow : public BasicWindow {
         QPushButton* spCreateAccount = new QPushButton("Create Account", spCreateAccountBase->get());
 
         // Functions
-        StatusList<Student> PopulateStudentList();
+        StatusList<SQLiteInterface::ModifiableRecord> PopulateStudentList();
         void CreateStudentAccount();
         void EditAccount();
         void ClearSelection();
@@ -138,7 +124,7 @@ class AdminHomeWindow : public BasicWindow {
         BaseWidget* cwStaffPage = new BaseWidget();
 
         // Staff Functions
-        StatusList<Staff> PopulateStaffList();
+        StatusList<SQLiteInterface::ModifiableRecord> PopulateStaffList();
 
     /*
      * STUDENT GROUPS
@@ -150,7 +136,7 @@ class AdminHomeWindow : public BasicWindow {
         BaseWidget* gpCreateGroupBase = new BaseWidget(style::BASELABELLED, "Create New Student Group");
 
         // Search
-        StatusTable<Group> groupsTable = StatusTable<Group>("Student Groups", [this] { return PopulateStudentGroups(); });
+        RecordTable groupsTable = RecordTable("Student Groups", [this] { return PopulateStudentGroups(); });
         PromptedInput<QLineEdit> gpSearchName = PromptedInput<QLineEdit>("Search By Name:");
         PromptedInput<QComboBox> gpSearchModule = PromptedInput<QComboBox>("Search By Module:");
         QPushButton* gpSearchGroup = new QPushButton("Search");
@@ -158,20 +144,20 @@ class AdminHomeWindow : public BasicWindow {
         // Edit
         QPushButton* gpClearChanges = new QPushButton("Clear Changes", gpEditGroupBase->get());
         PromptedInput<QLineEdit> gpChangeName = PromptedInput<QLineEdit>("Change Group Name:");
-        StatusTable<Module> gpModulesList = StatusTable<Module>("Group Modules", [this]{ return FetchGroupModules(); }, style::NONE);
-        PromptedObjectMenu<Module> gpAddModuleSelect = PromptedObjectMenu<Module>("Add Module To Group:");
+        StaticRecordTable gpModulesList = StaticRecordTable("Group Modules", [this]{ return FetchGroupModules(); }, style::NONE);
+        PromptedSelect gpAddModuleSelect = PromptedSelect("Add Module To Group:");
         QPushButton* gpAddModule = new QPushButton("+", gpEditGroupBase->get());
         QPushButton* gpCommitChanges = new QPushButton("Update Group", gpEditGroupBase->get());
         QPushButton* gpDeleteGroup = new QPushButton("Delete Group", gpEditGroupBase->get());
-        Group* editingGroup {};
+        SQLiteInterface::ModifiableRecord editingGroup {};
 
         // Create
         PromptedInput<QLineEdit> gpCreateName = PromptedInput<QLineEdit>("Group Name:");
         QPushButton* gpCreateGroup = new QPushButton("Create Group", gpCreateGroupBase->get());
 
         // Student Functions
-        StatusList<Group> PopulateStudentGroups();
-        StatusList<Module> FetchGroupModules();
+        StatusList<SQLiteInterface::ModifiableRecord> PopulateStudentGroups();
+        StatusList<SQLiteInterface::Record> FetchGroupModules();
         void AddGroupModule();
         void RemoveGroupModule(void* _module);
         void CreateGroup();
@@ -190,7 +176,7 @@ class AdminHomeWindow : public BasicWindow {
         BaseWidget* mpCreateModuleBase = new BaseWidget(style::BASELABELLED, "Create New Student Module");
 
         // Search
-        StatusTable<Module> modulesTable = StatusTable<Module>("Student Modules", [this] { return PopulateStudentModules(); });
+        RecordTable modulesTable = RecordTable("Student Modules", [this] { return PopulateStudentModules(); });
         PromptedInput<QLineEdit> mpSearchName = PromptedInput<QLineEdit>("Search By Name:");
         PromptedInput<QComboBox> mpSearchGroup = PromptedInput<QComboBox>("Search By Group:");
         QPushButton* mpSearchModules = new QPushButton("Search");
@@ -201,7 +187,7 @@ class AdminHomeWindow : public BasicWindow {
         PromptedInput<QLineEdit> mpChangeLeader = PromptedInput<QLineEdit>("Change Module Leader:");
         QPushButton* mpCommitChanges = new QPushButton("Update Module", mpEditModuleBase->get());
         QPushButton* mpDeleteModule = new QPushButton("Delete Module", mpEditModuleBase->get());
-        Module* editingModule {};
+        SQLiteInterface::ModifiableRecord editingModule {};
 
         // Create Module
         PromptedInput<QLineEdit> mpCreateName = PromptedInput<QLineEdit>("Module Name:");
@@ -209,7 +195,7 @@ class AdminHomeWindow : public BasicWindow {
         QPushButton* mpCreateModule = new QPushButton("Create Module", mpCreateModuleBase->get());
 
         // Functions
-        StatusList<Module> PopulateStudentModules();
+        StatusList<SQLiteInterface::ModifiableRecord> PopulateStudentModules();
         void CreateModule();
         void EditModule();
         void ClearModuleSelection();
@@ -228,14 +214,14 @@ class AdminHomeWindow : public BasicWindow {
 
         // Timetable Search
         Timetable ttpTimetable = Timetable(ttpSearchLessonBase->get());
-        PromptedObjectMenu<Group> ttpSearchGroup = PromptedObjectMenu<Group>("Search By Group:");
-        PromptedObjectMenu<Module> ttpSearchModule = PromptedObjectMenu<Module>("Search By Module:");
+        PromptedSelect ttpSearchGroup = PromptedSelect("Search By Group:");
+        PromptedSelect ttpSearchModule = PromptedSelect("Search By Module:");
         PromptedInput<QLineEdit> ttpSearchStudent = PromptedInput<QLineEdit>("Search By StudentID:");
         PromptedInput<QLineEdit> ttpSearchStaff = PromptedInput<QLineEdit>("Search By Staff:");
 
         // Create Lesson
-        PromptedObjectMenu<Group> ttpCreateGroup = PromptedObjectMenu<Group>("For Group:");
-        PromptedObjectMenu<Module> ttpCreateModule = PromptedObjectMenu<Module>("For Module:");
+        PromptedSelect ttpCreateGroup = PromptedSelect("For Group:");
+        PromptedSelect ttpCreateModule = PromptedSelect("For Module:");
         PromptedInput<QLineEdit> ttpCreateRoom = PromptedInput<QLineEdit>("Lesson Room:");
         PromptedInput<QLineEdit> ttpCreateType = PromptedInput<QLineEdit>("Lesson Type:");
         PromptedInput<QCalendarWidget> ttpCreateDay = PromptedInput<QCalendarWidget>("Select Day:");

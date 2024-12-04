@@ -141,8 +141,8 @@ namespace SQLiteInterface {
             }
 
             // Data update functions
-            Table::value operator() (const Table::fieldName& _fieldName, const Table::value& _value);
-            Table::value operator() (int _index, const Table::value& _value);
+            Table::value Set(const Table::fieldName& _fieldName, const Table::value& _value);
+            Table::value Set(int _index, const Table::value& _value);
             void MarkToDelete() { deleteRecord = true; oldData = true; };
 
             // Update Record in Table

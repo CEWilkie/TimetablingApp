@@ -49,13 +49,13 @@ const char* Record::operator[](int _index) const {
 
 
 
-Table::value ModifiableRecord::operator()(const Table::fieldName &_fieldName, const Table::value &_value) {
+Table::value ModifiableRecord::Set(const Table::fieldName &_fieldName, const Table::value &_value) {
     int index = GetIndex(_fieldName);
-    return (*this)(index, _value);
+    return Set(index, _value);
 }
 
 
-Table::value ModifiableRecord::operator()(int _index, const Table::value &_value) {
+Table::value ModifiableRecord::Set(int _index, const Table::value &_value) {
     // bad index input, no field
     if (_index < 0 || _index >= fieldValues.size()) return "";
 

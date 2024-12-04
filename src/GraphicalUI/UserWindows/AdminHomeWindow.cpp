@@ -304,7 +304,7 @@ void AdminHomeWindow::ViewPage(enum AdminHomeWindow::page _page) {
  * STUDENT PAGE FUNCTIONALITY
  */
 
-StatusList<Student> AdminHomeWindow::PopulateStudentList() {
+StatusList<ModifiableRecord> AdminHomeWindow::PopulateStudentList() {
 
     // Retrieve search values
     std::string idSearchString = spSearchID.Text();
@@ -315,29 +315,15 @@ StatusList<Student> AdminHomeWindow::PopulateStudentList() {
     Table::fields search {{"id", Types::like}, {"type", Types::exact}};
     Table::values use {idSearchString, studentType};
 
-    Records studentRecords = STUDENT.Fetch(fetch, search, use);
-    StatusList<Student> sl;
+    ModifiableRecords records = STUDENT.FetchModifiable(fetch, search, use);
 
     // Create Statuses from Students
-    for (const auto& student : studentRecords) {
-        Student s(student.GetValues()[0][0], std::stoi(student.GetValues()[1]),
-                  student.GetValues()[2]);
-
-        // Retrieve group
-        fetch = {"id", "groupName"};
-        search = {{"id", Types::exact}};
-        use = {student["groupID"]};
-        Records groupRecords = GROUPS.Fetch(fetch, search, use);
-
-        if (!groupRecords.empty()) {
-            Group g(std::stoi(groupRecords[0]["id"]), groupRecords[0]["groupName"]);
-            s.SetGroup(g);
-        }
-
-        sl.push_back(std::make_unique<Status<Student>>(s, s.GetAccountName()));
+    StatusList<ModifiableRecord> recordList {};
+    for (const auto& record : records) {
+        recordList.push_back(std::make_unique<Status<ModifiableRecord>>(record, record["name"]));
     }
 
-    return sl;
+    return recordList;
 }
 
 void AdminHomeWindow::CreateStudentAccount() {
@@ -367,29 +353,34 @@ void AdminHomeWindow::CreateStudentAccount() {
 
 
 void AdminHomeWindow::EditAccount() {
-    editingStudent = studentAccountsTable.GetSelectedStatus()->GetObject();
+    editingStudent = *studentAccountsTable.GetSelectedStatus()->GetObject();
 
     // Populate Edit Widgets with data from Student
-    spChangeName.GetInputWidget()->setText(editingStudent->GetUserFullName().c_str());
-    spChangeType.GetInputWidget()->setCurrentText({editingStudent->GetType()});
+    spChangeName.GetInputWidget()->setText(editingStudent["name"]);
+    spChangeType.GetInputWidget()->setCurrentText(editingStudent["type"]);
 
     // Retrieve all groups
     Table::fieldNames fetch {"id", "groupName"};
     Records groupRecords = GROUPS.Fetch(fetch, {}, {});
+    Record studentGroup;
 
     std::vector<std::string> groupNames {};
-    Group::list groups {};
     for (const auto& group : groupRecords) {
-        groupNames.push_back(group["groupName"]);
-        groups.emplace_back(std::stoi(group["id"]), group["groupName"]);
+        groupNames.emplace_back(group["groupName"]);
+
+        // store copy if the user belongs to this group
+        if (editingStudent["groupID"] == group["id"])
+            studentGroup = group;
     }
 
+    // add groups into student group selection list
     spChangeGroup.GetInputWidget()->clear();
-    spChangeGroup.GetInputWidget()->addItems(groups, groupNames);
-    if (editingStudent->GetGroup() != nullptr)
-        spChangeGroup.GetInputWidget()->setCurrentObject(*editingStudent->GetGroup());
-    else
+    spChangeGroup.GetInputWidget()->addItems(groupRecords, groupNames);
+
+    if (studentGroup.GetValues().empty())
         spChangeGroup.GetInputWidget()->setCurrentIndex(-1);
+    else
+        spChangeGroup.GetInputWidget()->setCurrentObject(studentGroup);
 
     spCommitChanges->show();
     spDeleteAccount->show();
@@ -397,7 +388,7 @@ void AdminHomeWindow::EditAccount() {
 
 
 void AdminHomeWindow::ClearSelection() {
-    editingStudent = nullptr;
+    editingStudent = ModifiableRecord();
 
     spChangeName.GetInputWidget()->setText("");
     spChangeGroup.GetInputWidget()->setCurrentIndex(-1);
@@ -409,12 +400,12 @@ void AdminHomeWindow::ClearSelection() {
 
 
 void AdminHomeWindow::UpdateStudentAccount() {
-    if (editingStudent == nullptr) return;
+    if (editingStudent == ModifiableRecord()) return;
 
     // Retrieve inputs for new data
     std::string nameInput = spChangeName.Text();
     std::string userTypeInput = spChangeType.GetInputWidget()->currentText().toStdString();
-    Group* group = spChangeGroup.GetInputWidget()->getCurrentObject();
+    Record* group = spChangeGroup.GetInputWidget()->getCurrentObject();
 
     // Input Validation
     if (nameInput.empty()) {
@@ -426,9 +417,10 @@ void AdminHomeWindow::UpdateStudentAccount() {
     Table::fieldNames fields {"type", "name", "groupID"};
     Table::values values {userTypeInput, nameInput};
 
-    values.push_back((group != nullptr) ? std::to_string(group->GetID()) : "-1");
+    std::string newGroupID = (group != nullptr) ? (*group)["id"] : "-1";
 
-    STUDENT.Update(editingStudent->GetId(), fields, values);
+    editingStudent.Set("groupID", newGroupID);
+    editingStudent.PushUpdate();
 
     ClearSelection();
     studentAccountsTable.PopulateTable();
@@ -437,13 +429,13 @@ void AdminHomeWindow::UpdateStudentAccount() {
 void AdminHomeWindow::DeleteStudentAccount(void* _studentAccount) {
     if (_studentAccount != nullptr) {
         // priority goes to caller, not current selection
-        editingStudent = (Student *) _studentAccount;
+        editingStudent = *(ModifiableRecord*)_studentAccount;
         EditAccount();
     }
-    else if (editingStudent == nullptr)
+    else if (editingStudent == ModifiableRecord())
         return;
 
-    std::string warning = "Are you sure you want to delete user account <" + editingStudent->GetAccountName() + ">?";
+    std::string warning = "Are you sure you want to delete user account <" + std::string(editingStudent["name"]) + ">?";
 
     // popup confirmation
     QMessageBox::StandardButton response;
@@ -453,8 +445,10 @@ void AdminHomeWindow::DeleteStudentAccount(void* _studentAccount) {
     if (response != QMessageBox::Yes) return;
 
     // confirmation recieved, delete student account
-    if (STUDENT.Delete(editingStudent->GetId())) {
+    editingStudent.MarkToDelete();
+    if (editingStudent.PushUpdate()) {
         studentAccountsTable.PopulateTable();
+        editingStudent = ModifiableRecord();
     }
 
     ClearSelection();
@@ -464,54 +458,50 @@ void AdminHomeWindow::DeleteStudentAccount(void* _studentAccount) {
  * GROUP PAGE FUNCTIONALITY
  */
 
-StatusList<Group> AdminHomeWindow::PopulateStudentGroups() {
-    StatusList<Group> sl {};
-
+StatusList<ModifiableRecord> AdminHomeWindow::PopulateStudentGroups() {
     std::string searchName = gpSearchName.Text();
 
     // Query Groups Table for records
     Table::fieldNames fetch {"id", "groupName"};
-    Records groupRecords = GROUPS.Fetch(fetch, {}, {});
+    ModifiableRecords records = GROUPS.FetchModifiable(fetch, {}, {});
 
-    for (const auto& group : groupRecords) {
-        Group g(std::stoi(group["id"]), group["groupName"]);
-        sl.push_back(std::make_unique<Status<Group>>(g, g.GetName()));
+    StatusList<ModifiableRecord> slGroups {};
+    for (const auto& record : records) {
+        slGroups.push_back(std::make_unique<Status<ModifiableRecord>>(record, record["groupName"]));
     }
 
-    return sl;
+    return slGroups;
 }
 
-StatusList<Module> AdminHomeWindow::FetchGroupModules() {
-    if (editingGroup == nullptr) return {};
-
-    StatusList<Module> sl {};
+StatusList<Record> AdminHomeWindow::FetchGroupModules() {
+    if (editingGroup == ModifiableRecord()) return {};
 
     // Query Modules Table for records
     Table::fieldNames fetch {"id", "name", "moduleLeaderID"};
     Table::fields search {{"id", Types::in}};
-    Table::values use {"(select moduleID from ModuleGroups where groupID = " + std::to_string(editingGroup->GetID()) + ")"};
+    Table::values use {"(select moduleID from ModuleGroups where groupID = " + std::string(editingGroup["id"]) + ")"};
 
-    Records moduleRecords = MODULES.Fetch(fetch, search, use);
+    Records records = MODULES.Fetch(fetch, search, use);
 
-    for (const Record& module : moduleRecords) {
-        Module m(std::stoi(module["id"]), module["name"], nullptr);
-        sl.push_back(std::make_unique<Status<Module>>(m, m.GetName()));
+    StatusList<Record> slRecords {};
+    for (const Record& record : records) {
+        slRecords.push_back(std::make_unique<Status<Record>>(record, record["name"]));
     }
 
-    return sl;
+    return slRecords;
 }
 
 void AdminHomeWindow::AddGroupModule() {
-    if (editingGroup == nullptr) return;
+    if (editingGroup == ModifiableRecord()) return;
 
-    Module* module = gpAddModuleSelect.GetInputWidget()->getCurrentObject();
+    Record* module = gpAddModuleSelect.GetInputWidget()->getCurrentObject();
 
     // Create ModuleGroup for Group + Module if doesnt already exist
     Table::fieldNames fields {"name", "groupID", "moduleID"};
-    Table::values values {module->GetName() + "_" + editingGroup->GetName(),
-                          std::to_string(editingGroup->GetID()), std::to_string(module->GetID())};
+    Table::values values {std::string((*module)["name"]) + "_" + std::string(editingGroup["groupName"]),
+                          std::string(editingGroup["id"]), std::string((*module)["id"])};
 
-
+    // TODO: fix: MODULEGROUP creation is immediate
 
     if (MODULEGROUPS.Create(fields, values)) {
         gpModulesList.PopulateTable();
@@ -519,22 +509,25 @@ void AdminHomeWindow::AddGroupModule() {
 }
 
 void AdminHomeWindow::RemoveGroupModule(void* _module) {
-    if (editingGroup == nullptr) return;
+    if (editingGroup == ModifiableRecord()) return;
 
     if (_module == nullptr) return;
-    auto* m = (Module*)_module;
+    auto* moduleRecord = (ModifiableRecord*)_module;
 
     // Fetch ModuleGroupID to remove
     Table::fieldNames fields {"id"};
     Table::fields search {{"moduleID", Types::exact}, {"groupID", Types::exact}};
-    Table::values use {std::to_string(m->GetID()), std::to_string(editingGroup->GetID())};
+    Table::values use {std::string((*moduleRecord)["id"]), std::string(editingGroup["id"])};
 
-    Records moduleGroupRecords = MODULEGROUPS.Fetch(fields, search, use);
+    ModifiableRecords moduleGroupRecords = MODULEGROUPS.FetchModifiable(fields, search, use);
 
     if (moduleGroupRecords.empty()) return;
 
+    // TODO: fix: MODULEGROUP deletion is immediate
+
     // Remove Modulegroup
-    if (MODULEGROUPS.Delete(std::stoi(moduleGroupRecords[0]["id"]))) {
+    moduleGroupRecords[0].MarkToDelete();
+    if (moduleGroupRecords[0].PushUpdate()) {
         gpModulesList.PopulateTable();
     }
 }
@@ -560,32 +553,29 @@ void AdminHomeWindow::CreateGroup() {
 }
 
 void AdminHomeWindow::EditGroup() {
-    editingGroup = groupsTable.GetSelectedStatus()->GetObject();
+    editingGroup = *groupsTable.GetSelectedStatus()->GetObject();
 
-    gpChangeName.GetInputWidget()->setText(editingGroup->GetName().c_str());
+    gpChangeName.GetInputWidget()->setText(editingGroup["groupName"]);
     gpModulesList.PopulateTable();
 
     // Query Groups Table for records
     Table::fieldNames fetch {"id", "name", "moduleLeaderID"};
     Records moduleRecords = MODULES.Fetch(fetch, {}, {});
 
-
-    Module::list modules;
     std::vector<std::string> moduleNames {};
     for (const Record& module : moduleRecords) {
-        modules.emplace_back(std::stoi(module["id"]), module["name"], nullptr);
-        moduleNames.push_back(modules.back().GetName());
+        moduleNames.emplace_back(module["name"]);
     }
 
     gpAddModuleSelect.GetInputWidget()->clear();
-    gpAddModuleSelect.GetInputWidget()->addItems(modules, moduleNames);
+    gpAddModuleSelect.GetInputWidget()->addItems(moduleRecords, moduleNames);
 
     gpCommitChanges->show();
     gpDeleteGroup->show();
 }
 
 void AdminHomeWindow::ClearGroupSelection() {
-    editingGroup = nullptr;
+    editingGroup = ModifiableRecord();
 
     gpChangeName.GetInputWidget()->setText("");
     gpModulesList.ClearTable();
@@ -598,7 +588,7 @@ void AdminHomeWindow::ClearGroupSelection() {
 }
 
 void AdminHomeWindow::UpdateGroup() {
-    if (editingGroup == nullptr) return;
+    if (editingGroup == ModifiableRecord()) return;
 
     // Retrieve inputs
     std::string newName = gpChangeName.Text();
@@ -609,10 +599,11 @@ void AdminHomeWindow::UpdateGroup() {
         return;
     }
 
-    Table::fieldNames fields {"groupName"};
-    Table::values values {newName};
-    if (GROUPS.Update(editingGroup->GetID(), fields, values)) {
+    editingGroup.Set("groupName", newName);
+    editingGroup.PushUpdate();
+    if (editingGroup.PushUpdate()) {
         groupsTable.PopulateTable();
+        editingGroup = ModifiableRecord();
     }
 
     ClearSelection();
@@ -621,13 +612,13 @@ void AdminHomeWindow::UpdateGroup() {
 void AdminHomeWindow::DeleteGroup(void* _group) {
     if (_group != nullptr) {
         // Caller takes priority
-        editingGroup = (Group *)_group;
+        editingGroup = *(ModifiableRecord*)_group;
         EditGroup();
     }
-    else if (editingGroup == nullptr)
+    else if (editingGroup == ModifiableRecord())
         return;
 
-    std::string warning = "Are you sure you want to delete Group <" + editingGroup->GetName() + ">?";
+    std::string warning = "Are you sure you want to delete Group <" + std::string(editingGroup["groupName"]) + ">?";
 
     // popup confirmation
     QMessageBox::StandardButton response;
@@ -636,8 +627,10 @@ void AdminHomeWindow::DeleteGroup(void* _group) {
 
     if (response != QMessageBox::Yes) return;
 
-    if (GROUPS.Delete(editingGroup->GetID())) {
+    editingGroup.MarkToDelete();
+    if (editingGroup.PushUpdate()) {
         groupsTable.PopulateTable();
+        editingGroup = ModifiableRecord();
     }
 
     ClearSelection();
@@ -647,9 +640,7 @@ void AdminHomeWindow::DeleteGroup(void* _group) {
  * MODULE PAGE FUNCTIONALITY
  */
 
-StatusList<Module> AdminHomeWindow::PopulateStudentModules() {
-    StatusList<Module> sl {};
-
+StatusList<ModifiableRecord> AdminHomeWindow::PopulateStudentModules() {
     // Retrieve inputs
     std::string searchName = mpSearchName.Text();
 
@@ -658,14 +649,14 @@ StatusList<Module> AdminHomeWindow::PopulateStudentModules() {
 
     // Query Student Table for records
     Table::fieldNames fetch {"id", "name", "moduleLeaderID"};
-    Records moduleRecords = MODULES.Fetch(fetch, {}, {});
+    ModifiableRecords records = MODULES.FetchModifiable(fetch, {}, {});
 
-    for (const Record& module : moduleRecords) {
-        Module m(std::stoi(module["id"]), module["name"], nullptr);
-        sl.push_back(std::make_unique<Status<Module>>(m, m.GetName()));
+    StatusList<ModifiableRecord> slRecords {};
+    for (const ModifiableRecord& record : records) {
+        slRecords.push_back(std::make_unique<Status<ModifiableRecord>>(record, record["name"]));
     }
 
-    return sl;
+    return slRecords;
 }
 
 
@@ -691,15 +682,15 @@ void AdminHomeWindow::CreateModule() {
 }
 
 void AdminHomeWindow::EditModule() {
-    editingModule = modulesTable.GetSelectedStatus()->GetObject();
+    editingModule = *modulesTable.GetSelectedStatus()->GetObject();
 
-    mpChangeName.GetInputWidget()->setText(editingModule->GetName().c_str());
+    mpChangeName.GetInputWidget()->setText(editingModule["name"]);
     mpCommitChanges->show();
     mpDeleteModule->show();
 }
 
 void AdminHomeWindow::ClearModuleSelection() {
-    editingModule = nullptr;
+    editingModule = ModifiableRecord();
 
     mpChangeName.GetInputWidget()->setText("");
     mpChangeLeader.GetInputWidget()->setText("");
@@ -709,7 +700,7 @@ void AdminHomeWindow::ClearModuleSelection() {
 }
 
 void AdminHomeWindow::UpdateModule() {
-    if (editingModule == nullptr) return;
+    if (editingModule == ModifiableRecord()) return;
 
     // retrieve inputs
     std::string newName = mpChangeName.Text();
@@ -727,8 +718,10 @@ void AdminHomeWindow::UpdateModule() {
     Table::fieldNames fields {"name"};
     Table::values values {newName};
 
-    if (MODULES.Update(editingModule->GetID(), fields, values)) {
+    editingModule.Set("name", newName);
+    if (editingModule.PushUpdate()) {
         modulesTable.PopulateTable();
+        editingModule = ModifiableRecord();
     }
 
     ClearModuleSelection();
@@ -737,13 +730,13 @@ void AdminHomeWindow::UpdateModule() {
 void AdminHomeWindow::DeleteModule(void* _module) {
     if (_module != nullptr) {
         // Caller takes priority
-        editingModule = (Module*)_module;
+        editingModule = *(ModifiableRecord*)_module;
         EditModule();
     }
-    else if (editingModule == nullptr)
+    else if (editingModule == ModifiableRecord())
         return;
 
-    std::string warning = "Are you sure you want to delete module <" + editingModule->GetName() + ">?";
+    std::string warning = "Are you sure you want to delete module <" + std::string(editingModule["name"]) + ">?";
 
     // popup confirmation
     QMessageBox::StandardButton response;
@@ -752,8 +745,10 @@ void AdminHomeWindow::DeleteModule(void* _module) {
 
     if (response != QMessageBox::Yes) return;
 
-    if (MODULES.Delete(editingModule->GetID())) {
+    editingModule.MarkToDelete();
+    if (editingModule.PushUpdate()) {
         modulesTable.PopulateTable();
+        editingModule = ModifiableRecord();
     }
 
     ClearSelection();
@@ -769,8 +764,8 @@ void AdminHomeWindow::DeleteModule(void* _module) {
 
 
 
-StatusList<Staff> AdminHomeWindow::PopulateStaffList() {
-    StatusList<Staff> staffList;
+StatusList<ModifiableRecord> AdminHomeWindow::PopulateStaffList() {
+    StatusList<ModifiableRecord> staffList;
 
     return staffList;
 }
@@ -786,8 +781,8 @@ StatusList<int> AdminHomeWindow::PopulateWarningsTable() {
 void AdminHomeWindow::UpdateTimetable() {
 
     // Retrieve Inputs
-    Group* group = ttpSearchGroup.GetInputWidget()->getCurrentObject();
-    Module* module = ttpSearchModule.GetInputWidget()->getCurrentObject();
+    Record* group = ttpSearchGroup.GetInputWidget()->getCurrentObject();
+    Record* module = ttpSearchModule.GetInputWidget()->getCurrentObject();
     Student* student {};
     Staff* staff {};
 
@@ -806,7 +801,7 @@ void AdminHomeWindow::UpdateTimetable() {
         // Retrieve Module from moduleGroup
         fetch = {"id", "name", "moduleLeaderID"};
         search = {{"id", Types::in}};
-        use = {"(select moduleID from ModuleGroups where id = " + lesson["moduleGroupID"] + ")"};
+        use = {"(select moduleID from ModuleGroups where id = " + std::string(lesson["moduleGroupID"]) + ")"};
 
         Records moduleRecords = MODULES.Fetch(fetch, search, use);
         if (moduleRecords.empty()) continue;
@@ -815,7 +810,7 @@ void AdminHomeWindow::UpdateTimetable() {
         // Retrieve Group from moduleGroup
         fetch = {"id", "groupName"};
         search = {{"id", Types::in}};
-        use = {"(select groupID from ModuleGroups where id = " + lesson["moduleGroupID"] + ")"};
+        use = {"(select groupID from ModuleGroups where id = " + std::string(lesson["moduleGroupID"]) + ")"};
 
         Records groupRecords = GROUPS.Fetch(fetch, search, use);
         if (groupRecords.empty()) continue;
@@ -842,8 +837,8 @@ void AdminHomeWindow::UpdateTimetable() {
 void AdminHomeWindow::CreateLesson() {
 
     // Retrieve inputs
-    Group* group = ttpCreateGroup.GetInputWidget()->getCurrentObject();
-    Module* module = ttpCreateModule.GetInputWidget()->getCurrentObject();
+    Record* group = ttpCreateGroup.GetInputWidget()->getCurrentObject();
+    Record* module = ttpCreateModule.GetInputWidget()->getCurrentObject();
     std::string room = ttpCreateRoom.Text();
     std::string type = ttpCreateType.Text();
     QDate date = ttpCreateDay.GetInputWidget()->selectedDate();
@@ -863,7 +858,7 @@ void AdminHomeWindow::CreateLesson() {
     // Fetch modulegroup
     Table::fieldNames fetch {"id"};
     Table::fields search {{"moduleID", Types::exact}, {"groupID", Types::exact}};
-    Table::values use {std::to_string(module->GetID()), std::to_string(group->GetID())};
+    Table::values use {std::string((*module)["id"]), std::string((*group)["id"])};
 
     Records moduleRecords = MODULEGROUPS.Fetch(fetch, search, use);
 
@@ -890,29 +885,23 @@ void AdminHomeWindow::CreateLesson() {
 
 void AdminHomeWindow::UpdateDropdowns() {
 
-    // Query Student Table for records
+    // Query Groups Table for records
     Table::fieldNames fetch {"id", "groupName"};
-
     Records groupRecords = GROUPS.Fetch(fetch, {}, {});
 
-    Group::list groups {};
     std::vector<std::string> groupNames {};
     for (const Record& group : groupRecords) {
-        groups.emplace_back(std::stoi(group["id"]), group["groupName"]);
-        groupNames.push_back(groups.back().GetName());
+        groupNames.emplace_back(group["groupName"]);
     }
-    ttpCreateGroup.GetInputWidget()->addItems(groups, groupNames);
+    ttpCreateGroup.GetInputWidget()->addItems(groupRecords, groupNames);
 
-
+    // Query Modules table for records
     fetch = {"id", "name", "moduleLeaderID"};
-
     Records moduleRecords = MODULES.Fetch(fetch, {}, {});
 
-    Module::list modules {};
     std::vector<std::string> moduleNames {};
     for (const Record& module : moduleRecords) {
-        modules.emplace_back(std::stoi(module["id"]), module["name"], nullptr);
-        moduleNames.push_back(modules.back().GetName());
+        moduleNames.emplace_back(module["name"]);
     }
-    ttpCreateModule.GetInputWidget()->addItems(modules, moduleNames);
+    ttpCreateModule.GetInputWidget()->addItems(moduleRecords, moduleNames);
 }
