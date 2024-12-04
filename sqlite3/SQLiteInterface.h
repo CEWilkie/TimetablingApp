@@ -115,6 +115,8 @@ namespace SQLiteInterface {
             // Specific Data Retrieval
             const char* operator[] (const Table::fieldName& _fieldName) const;
             const char* operator[] (int _index) const;
+            Table::value Get(const Table::fieldName& _fieldName) const;
+            Table::value Get(int _index) const;
 
             // Data Retrieval
             [[nodiscard]] Table::fieldNames GetFields() const { return fieldNames; }

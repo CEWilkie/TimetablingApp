@@ -2,6 +2,7 @@
 // Created by cew05 on 01/12/2024.
 //
 
+#include <algorithm>
 #include "SQLiteInterface.h"
 
 using namespace SQLiteInterface;
@@ -26,7 +27,11 @@ int Record::GetIndex(const Table::fieldName &_fieldName) const {
 
 
 bool Record::operator==(const SQLiteInterface::Record &_record) const {
-    return fieldValues.data() == _record.fieldValues.data();
+    if (_record.fieldValues.size() != fieldValues.size()) return false;
+
+    return std::all_of(fieldNames.begin(), fieldNames.end(), [&](const Table::fieldName& field){
+        return Get(field) == _record.Get(field);
+    });
 }
 
 
@@ -36,8 +41,6 @@ const char* Record::operator[](const Table::fieldName &_fieldName) const {
     return (*this)[index];
 }
 
-
-
 const char* Record::operator[](int _index) const {
     // bad index input, no field
     if (_index < 0 || _index >= fieldValues.size()) return "";
@@ -45,6 +48,21 @@ const char* Record::operator[](int _index) const {
     // fetch value from index and return. This field may be empty ("")
     // whenever data in table is null
     return fieldValues[_index].c_str();
+}
+
+Table::value Record::Get(const Table::fieldName &_fieldName) const {
+    int index = GetIndex(_fieldName);
+    return Get(index);
+}
+
+
+Table::value Record::Get(int _index) const {
+    // bad index input, no field
+    if (_index < 0 || _index >= fieldValues.size()) return "";
+
+    // fetch value from index and return. This field may be empty ("")
+    // whenever data in table is null
+    return fieldValues[_index];
 }
 
 

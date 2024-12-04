@@ -30,9 +30,12 @@ class ComboBoxObjects : public QComboBox {
         }
 
         void setCurrentObject(Obj _object) {
+            QComboBox::setCurrentIndex(-1);
+
             for (int i = 0; i < objects.size(); i++) {
-                if (_object == *objects[i]) {
+                if (_object == *(objects[i])) {
                     QComboBox::setCurrentIndex(i);
+                    break;
                 }
             }
         }

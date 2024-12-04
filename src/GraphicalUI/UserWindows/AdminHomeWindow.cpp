@@ -320,7 +320,8 @@ StatusList<ModifiableRecord> AdminHomeWindow::PopulateStudentList() {
     // Create Statuses from Students
     StatusList<ModifiableRecord> recordList {};
     for (const auto& record : records) {
-        recordList.push_back(std::make_unique<Status<ModifiableRecord>>(record, record["name"]));
+        std::string label = std::string(record["type"]) + record["id"] + " | " + record["name"];
+        recordList.push_back(std::make_unique<Status<ModifiableRecord>>(record, label));
     }
 
     return recordList;
@@ -369,7 +370,7 @@ void AdminHomeWindow::EditAccount() {
         groupNames.emplace_back(group["groupName"]);
 
         // store copy if the user belongs to this group
-        if (editingStudent["groupID"] == group["id"])
+        if (editingStudent.Get("groupID") == group.Get("id"))
             studentGroup = group;
     }
 
@@ -413,24 +414,25 @@ void AdminHomeWindow::UpdateStudentAccount() {
         return;
     }
 
-    // Checks passed, update account in db
-    Table::fieldNames fields {"type", "name", "groupID"};
-    Table::values values {userTypeInput, nameInput};
-
     std::string newGroupID = (group != nullptr) ? (*group)["id"] : "-1";
 
+    // Update Student with new data
+    editingStudent.Set("type", userTypeInput);
+    editingStudent.Set("name", nameInput);
     editingStudent.Set("groupID", newGroupID);
-    editingStudent.PushUpdate();
+
+    if (editingStudent.PushUpdate()) {
+        studentAccountsTable.PopulateTable();
+        editingStudent = ModifiableRecord();
+    }
 
     ClearSelection();
-    studentAccountsTable.PopulateTable();
 }
 
 void AdminHomeWindow::DeleteStudentAccount(void* _studentAccount) {
     if (_studentAccount != nullptr) {
         // priority goes to caller, not current selection
         editingStudent = *(ModifiableRecord*)_studentAccount;
-        EditAccount();
     }
     else if (editingStudent == ModifiableRecord())
         return;
@@ -613,7 +615,6 @@ void AdminHomeWindow::DeleteGroup(void* _group) {
     if (_group != nullptr) {
         // Caller takes priority
         editingGroup = *(ModifiableRecord*)_group;
-        EditGroup();
     }
     else if (editingGroup == ModifiableRecord())
         return;
@@ -731,7 +732,6 @@ void AdminHomeWindow::DeleteModule(void* _module) {
     if (_module != nullptr) {
         // Caller takes priority
         editingModule = *(ModifiableRecord*)_module;
-        EditModule();
     }
     else if (editingModule == ModifiableRecord())
         return;
