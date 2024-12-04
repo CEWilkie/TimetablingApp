@@ -43,15 +43,14 @@ class Timetable {
         tm weekStart {0,0,0,1,8,124};
 
         // Timetable UI
-        std::unique_ptr<QWidget> timetableBase = std::make_unique<QWidget>();
-        QGridLayout* timetableLayout = new QGridLayout(timetableBase.get());
-        QTableWidget* timetableCanvas = new QTableWidget(24, 7, timetableBase.get());
-        QLabel* timetableWeek = new QLabel("Academic Week <WEEK>", timetableBase.get());
-        QLabel* timetableWeekDate = new QLabel("Week beginning: <DAY> of <MONTH>", timetableBase.get());
-        QPushButton* prevWeek = new QPushButton("<", timetableBase.get());
-        QPushButton* nextWeek = new QPushButton(">", timetableBase.get());
-        QPushButton* resetWeek = new QPushButton("Return to this week", timetableBase.get());
-        QPushButton* exportTimetable = new QPushButton("Download Timetable", timetableBase.get());
+        std::unique_ptr<BaseWidget> base = std::make_unique<BaseWidget>();
+        QTableWidget* timetableCanvas = new QTableWidget(24, 7);
+        QLabel* timetableWeek = new QLabel("Academic Week <WEEK>");
+        QLabel* timetableWeekDate = new QLabel("Week beginning: <DAY> of <MONTH>");
+        QPushButton* prevWeek = new QPushButton("<");
+        QPushButton* nextWeek = new QPushButton(">");
+        QPushButton* resetWeek = new QPushButton("Return to this week");
+        QPushButton* exportTimetable = new QPushButton("Download Timetable");
 
         // Table Functionality
         void UpdateWeekLabels();
@@ -67,7 +66,7 @@ class Timetable {
         void SetLessons(const std::vector<SQLiteInterface::Lesson>& _lessons);
         void CreateTimeslots();
 
-        [[nodiscard]] QWidget* GetBaseWidget() const { return timetableBase.get(); };
+        [[nodiscard]] BaseWidget* GetBaseWidget() const { return base.get(); };
         [[nodiscard]] QTableWidget* GetTimetable() const { return timetableCanvas; };
 
         friend class TimetableSlot;

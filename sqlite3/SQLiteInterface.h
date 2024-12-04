@@ -111,6 +111,7 @@ namespace SQLiteInterface {
 
             // Comparison
             bool operator==(const Record& _record) const;
+            bool operator!=(const Record& _record) const;
 
             // Specific Data Retrieval
             const char* operator[] (const Table::fieldName& _fieldName) const;

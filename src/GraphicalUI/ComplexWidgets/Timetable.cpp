@@ -72,14 +72,14 @@ void TimetableSlot::RemoveFromTimetableDisplay(Timetable *_timetable) {
 
 Timetable::Timetable(QWidget *_parentWidget) {
     // Setup timetable ui widgets
-    timetableBase->setParent(_parentWidget);
-    timetableLayout->addWidget(prevWeek, 0, 0, 2, 1, Qt::AlignRight);
-    timetableLayout->addWidget(nextWeek, 0, 2, 2, 1, Qt::AlignLeft);
-    timetableLayout->addWidget(timetableWeek, 0, 1, 1, 1, Qt::AlignJustify);
-    timetableLayout->addWidget(timetableWeekDate, 1, 1, 1, 1, Qt::AlignJustify);
-    timetableLayout->addWidget(resetWeek, 2, 1, 1, 1, Qt::AlignJustify);
-    timetableLayout->addWidget(timetableCanvas, 3, 0, 1, 3);
-    timetableLayout->addWidget(exportTimetable, 4, 2, 1, 1, Qt::AlignRight);
+    base->get()->setParent(_parentWidget);
+    base->addWidget(prevWeek, 0, 0, 2, 1, Qt::AlignRight);
+    base->addWidget(nextWeek, 0, 2, 2, 1, Qt::AlignLeft);
+    base->addWidget(timetableWeek, 0, 1, 1, 1, Qt::AlignJustify);
+    base->addWidget(timetableWeekDate, 1, 1, 1, 1, Qt::AlignJustify);
+    base->addWidget(resetWeek, 2, 1, 1, 1, Qt::AlignJustify);
+    base->addWidget(timetableCanvas, 3, 0, 1, 3);
+    base->addWidget(exportTimetable, 4, 2, 1, 1, Qt::AlignRight);
 
     // prevent user interaction / editing of the table cells
     timetableCanvas->setEditTriggers(QAbstractItemView::NoEditTriggers);

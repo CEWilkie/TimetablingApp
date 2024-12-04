@@ -217,6 +217,7 @@ class AdminHomeWindow : public BasicWindow {
         PromptedInput<QLineEdit> ttpSearchStaff = PromptedInput<QLineEdit>("Search By Staff:");
         PromptedInput<QLineEdit> ttpSearchRoom = PromptedInput<QLineEdit>("Search By Room:");
         PromptedInput<QComboBox> ttpSearchType = PromptedInput<QComboBox>("Search By Type:", {"Lab", "Seminar", "Lecture", "Meeting"});
+        QPushButton* ttpSearch = new QPushButton("Search Timetable");
 
         // Create Lesson
         PromptedSelect ttpCreateGroup = PromptedSelect("For Group:");

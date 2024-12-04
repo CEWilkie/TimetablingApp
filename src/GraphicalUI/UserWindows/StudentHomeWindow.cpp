@@ -8,7 +8,7 @@ StudentHomeWindow::StudentHomeWindow() : BasicWindow() {
     window->menuBar()->addAction(viewTimetable);
 
     // Update the windows
-    centralWidget->addWidget(timetable->GetBaseWidget());
+    centralWidget->addWidget(timetable->GetBaseWidget()->get());
 
     // Homepage layout
     homepageLayout->addWidget(welcomeLabel, 0, 0);
@@ -55,7 +55,7 @@ void StudentHomeWindow::CleanupWindow() {
  */
 
 void StudentHomeWindow::ViewTimetable() {
-    centralWidget->setCurrentWidget(timetable->GetBaseWidget());
+    centralWidget->setCurrentWidget(timetable->GetBaseWidget()->get());
 
     timetable->ResetScroll();
 }

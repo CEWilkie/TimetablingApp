@@ -196,13 +196,14 @@ AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
     ttpCreateLessonBase->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
 
     // Search
-    ttpSearchLessonBase->addWidget(ttpTimetable.GetBaseWidget(), 1, 0, 1, 4);
+    ttpSearchLessonBase->addWidget(ttpTimetable.GetBaseWidget()->get(), 1, 0, 1, 4);
     ttpSearchLessonBase->addWidgets(ttpSearchGroup.GetWidgets(), 2, 0);
     ttpSearchLessonBase->addWidgets(ttpSearchModule.GetWidgets(), 2, 2);
     ttpSearchLessonBase->addWidgets(ttpSearchStudent.GetWidgets(), 3, 0);
     ttpSearchLessonBase->addWidgets(ttpSearchStaff.GetWidgets(), 3, 2);
     ttpSearchLessonBase->addWidgets(ttpSearchRoom.GetWidgets(), 4, 0);
     ttpSearchLessonBase->addWidgets(ttpSearchType.GetWidgets(), 4, 2);
+    ttpTimetable.GetBaseWidget()->addWidget(ttpSearch, 4, 0, 1, 1, Qt::AlignLeft);
     UpdateTimetable();
 
     // Create Lesson
@@ -222,7 +223,7 @@ AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
     UpdateDropdowns();
 
     // Connect Functionality
-    QObject::connect(ttpSearchGroup.GetInputWidget(), &QComboBox::currentTextChanged, [this]{UpdateTimetable();});
+    QObject::connect(ttpSearch, &QPushButton::clicked, [this]{UpdateTimetable();});
     QObject::connect(ttpCreateLesson, &QPushButton::clicked, [this]{CreateLesson();});
 }
 
@@ -294,6 +295,7 @@ void AdminHomeWindow::ViewPage(enum AdminHomeWindow::page _page) {
 
         case page::timetable:
             centralWidget->setCurrentWidget(cwTimetablePage->get());
+            SetupTimetablePage();
             break;
 
         case page::warnings:

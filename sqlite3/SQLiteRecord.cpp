@@ -34,7 +34,9 @@ bool Record::operator==(const SQLiteInterface::Record &_record) const {
     });
 }
 
-
+bool Record::operator!=(const SQLiteInterface::Record &_record) const {
+    return !(*this == _record);
+}
 
 const char* Record::operator[](const Table::fieldName &_fieldName) const {
     int index = GetIndex(_fieldName);
