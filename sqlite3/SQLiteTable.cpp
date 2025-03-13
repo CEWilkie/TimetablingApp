@@ -210,8 +210,6 @@ Records Table::Fetch(const fieldNames& _retrieveFields, const fields& _searchFie
 
     sql += " limit " + std::to_string(maxReturn);
 
-    if (tableName == "Lessons" || tableName == "ModuleGroups") printf("%s\n", sql.c_str());
-
     // Execute Query
     // TODO: ExecuteUnchecked is unsafe!
     if (db.ExecuteUnchecked(sql) != SQLITE_OK) {

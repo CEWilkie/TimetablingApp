@@ -68,22 +68,22 @@ int Connection::AttachDatabase(const std::string &_file, const std::string &_dat
 * returns errors from unsuitable functions.
 */
 
-int Connection::Execute(const std::string &_function, const std::vector<Types> &_argTypes,
-                        const std::vector<std::string> &_argStrings) {
+int Connection::Execute(const std::string &_function, const std::vector<Types> &_retrieveTypes,
+                        const std::vector<Types> &_argTypes, const std::vector<std::string> &_argStrings) {
     queryResults.clear();
 
-    sqlite3_stmt *stmt;
-    sqlResult = sqlite3_prepare_v2(db, _function.c_str(), _function.length(), &stmt, nullptr);
+    sqlite3_stmt* stmt = nullptr;
+    sqlResult = sqlite3_prepare_v2(db, _function.c_str(), (int)_function.length(), &stmt, nullptr);
     if (sqlResult != SQLITE_OK) {
         errMsg = sqlite3_errmsg(db);
-        printf("statement preparation error: %s\n", errMsg.c_str());
+        printf("statement initialisation error: %s\n", errMsg.c_str());
         return sqlResult;
     }
 
     for (int a = 0; a < _argStrings.size(); a++) {
         // retrieve argument and type
         Types type = _argTypes[a];
-        const std::string &arg = _argStrings[a];
+        const std::string& arg = _argStrings[a];
 
         switch (type) {
             case Types::integer:
@@ -94,7 +94,7 @@ int Connection::Execute(const std::string &_function, const std::vector<Types> &
                 sqlResult = sqlite3_bind_double(stmt, a + 1, std::stod(arg));
                 break;
 
-            default: //RDT::TEXT
+            default: //Types::text
                 sqlResult = sqlite3_bind_text(stmt, a + 1, arg.c_str(), -1, SQLITE_STATIC);
         }
 
@@ -107,90 +107,47 @@ int Connection::Execute(const std::string &_function, const std::vector<Types> &
         a++;
     }
 
-    // step as necessary
-    while ((sqlResult = sqlite3_step(stmt)) != SQLITE_DONE) {
+    if (stmt == nullptr)
+    {
+        errMsg = sqlite3_errmsg(db);
+        printf("statement preparation error: %s\n", errMsg.c_str());
+        return sqlResult;
+    }
+
+    // retrieve results using requested column types
+    while ((sqlResult = sqlite3_step(stmt)) == SQLITE_ROW) {
         printf("row retrieved");
-        if (sqlResult == SQLITE_FAIL) {
-            printf("search failed");
-            errMsg = sqlite3_errmsg(db);
-            return sqlResult;
-        }
 
-        // Retrieve data returned, create new record to store
-        if (sqlResult == SQLITE_ROW) {
-            printf("record found");
+        Table::fieldNames columnNames;
+        Table::values columnData;
 
-            Table::fieldNames columnNames;
-            Table::values columnData;
+        int colIndex = 0;
+        for (const Types& colType : _retrieveTypes)
+        {
+            switch (colType) {
+                case Types::integer:
+                    columnData.push_back(std::to_string(sqlite3_column_int(stmt,colIndex)));
+                    columnNames.emplace_back(sqlite3_column_name(stmt, colIndex));
+                    break;
 
+                case Types::real:
+                    columnData.push_back(std::to_string(sqlite3_column_double(stmt, colIndex)));
+                    columnNames.emplace_back(sqlite3_column_name(stmt, colIndex));
+                    break;
 
-            for (int a = 0; a < _argStrings.size(); a++) {
-                std::string colName = sqlite3_column_name(stmt, a);
-                columnNames.push_back(colName);
-                printf("%s", columnNames.back().c_str());
-
-                Types type = _argTypes[a];
-                std::string colData;
-                switch (type) {
-                    case Types::integer:
-                        colData = std::to_string(sqlite3_column_int(stmt, a + 1));
-                        break;
-
-                    case Types::real:
-                        colData = std::to_string(sqlite3_column_double(stmt, a + 1));
-                        break;
-
-                    default: //RDT::TEXT
-                        colData = std::string((const char *) sqlite3_column_text(stmt, a + 1));
-                }
-                columnData.push_back(colData);
+                default: //Types::text
+                    columnData.emplace_back((const char*)sqlite3_column_text(stmt, colIndex));
+                    columnNames.emplace_back(sqlite3_column_name(stmt, colIndex));
             }
 
-            queryResults.emplace_back(columnNames, columnData);
+            colIndex++;
         }
 
+        queryResults.emplace_back(columnNames, columnData);
     }
 
-    printf("record found");
-
-    Table::fieldNames columnNames;
-    Table::values columnValues;
-
-    for (int a = 0; a < _argStrings.size(); a++) {
-        std::string colName = sqlite3_column_name(stmt, a);
-        columnNames.push_back(colName);
-        printf("%s", columnNames.back().c_str());
-
-        Types type = _argTypes[a];
-        std::string colData;
-        switch (type) {
-            case Types::integer:
-                colData = std::to_string(sqlite3_column_int(stmt, a + 1));
-                break;
-
-            case Types::real:
-                colData = std::to_string(sqlite3_column_double(stmt, a + 1));
-                break;
-
-            default: //RDT::TEXT
-                try {
-                    colData = std::string((const char *) sqlite3_column_text(stmt, a + 1));
-                } catch (std::exception &e) {
-
-                }
-        }
-        columnValues.push_back(colData);
-    }
-
-    queryResults.emplace_back(columnNames, columnValues);
-
-
-    sqlResult = sqlite3_finalize(stmt);
-
-//    char* charErrMsg {};
-//    sqlResult = sqlite3_exec(db, _function.c_str(), SQLite::FetchResults, this, &charErrMsg);
-//    errMsg = (charErrMsg ? charErrMsg : "no error");
-    return sqlResult;
+    printf("SQL Prep done");
+    return sqlite3_finalize(stmt);
 }
 
 

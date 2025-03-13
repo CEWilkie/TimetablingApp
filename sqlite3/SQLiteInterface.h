@@ -184,8 +184,8 @@ namespace SQLiteInterface {
 
             // SQL Execution
             int ExecuteUnchecked(const std::string& _function);
-            int Execute(const std::string& _function, const std::vector<Types>& _argTypes,
-                        const std::vector<std::string>& _argStrings);
+            int Execute(const std::string& _function, const std::vector<Types> &_retrieveTypes,
+                        const std::vector<Types>& _argTypes, const std::vector<std::string>& _argStrings);
 
             void OutputResults() const;
             [[nodiscard]] std::pair<int, std::string> GetLatestError();
