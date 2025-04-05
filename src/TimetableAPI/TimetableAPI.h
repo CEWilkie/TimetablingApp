@@ -33,6 +33,70 @@ namespace Timetabling
         bool testDateFunctions();
         std::string getTimeString(const tm&);
     }
+
+    namespace Modules {
+        // Module Retrieval / Creation
+        RecordPtr createModule(const std::string&);
+        RecordPtr removeModule(int);
+        ModifiableRecordPtr getModule(int);
+        Records getModules();
+
+        Records getStudentModules(int);
+        Records getGroupModules(int);
+
+        bool addModuleToGroup(int);
+        bool removeModuleFromGroup(int);
+    }
+
+    namespace Groups {
+        // Group Retrieval / Creation
+        RecordPtr createGroup(const std::string&);
+        RecordPtr removeGroup(int);
+        ModifiableRecordPtr getGroup(int);
+        Records getGroups();
+
+        Records getGroupStudents(int);
+        bool addStudentsToGroup(int, std::vector<int>);
+        bool removeStudentsFromGroup(int, std::vector<int>);
+    }
+
+
+    namespace Account {
+        std::string encryptStr(const std::string&);
+
+        enum class UserType {
+            unset, staff, admin, student,
+        };
+
+
+        class User : ModifiableRecord {
+            protected:
+                UserType accountType {UserType::unset};
+
+            public:
+                User();
+                ~User();
+
+                // Retrieve Account Info
+                [[nodiscard]] UserType type() const { return accountType; }
+                [[nodiscard]] int id() const { return std::stoi((*this)["id"]); }
+                [[nodiscard]] std::string owner() const { return (*this)["accountOwner"]; }
+        };
+
+        class Student : public User {
+            public:
+                Student();
+                ~Student();
+
+                static std::unique_ptr<Student> attemptLogin(std::string&, std::string&);
+        };
+
+        class Staff : public User {
+            public:
+                Staff();
+                ~Staff();
+        };
+    }
 }
 
 #endif //TIMETABLINGAPP_TIMETABLEAPI_H

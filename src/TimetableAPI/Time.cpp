@@ -51,7 +51,7 @@ tm Time::normaliseDate(const tm* _someDate) {
 tm Time::makeSafeDate(const tm* _someDate) {
     if (_someDate == nullptr)
     {
-        time_t now = time(nullptr);
+        time_t now = std::time(nullptr);
         return *localtime(&now);
     }
 
@@ -59,7 +59,7 @@ tm Time::makeSafeDate(const tm* _someDate) {
 }
 
 tm Time::getAcademicStart(const tm* _someDate) {
-    tm date = normaliseDate(&date);
+    tm date = normaliseDate(_someDate);
 
     // Assume first of august of given date's year
     tm academicStart = date;
@@ -99,8 +99,7 @@ tm Time::getWeekStart(const tm* _someDate) {
     }
 
     // Remove time
-    normaliseDate(&weekStart);
-    return weekStart;
+    return normaliseDate(&weekStart);
 }
 
 tm Time::getWeekStart(const int _academicYearStart, const int _academicWeek) {
