@@ -6,6 +6,7 @@
 #define TIMETABLINGAPP_TIMETABLEAPI_H
 
 #include "SQLiteInterface.h"
+#include "TtblAccountsAPI.h"
 
 #include <format>
 
@@ -72,52 +73,6 @@ namespace Timetabling
         Records getGroupStudents(int _groupID);
         bool addStudentsToGroup(std::vector<int> &_studentIDs, int _groupID);
         bool removeStudentsFromGroup(std::vector<int> &_studentIDs, int _groupID);
-    }
-
-
-    namespace Account {
-        std::string encryptStr(const std::string& _someStr);
-
-        ModifiableRecord getStudent(int _id);
-        ModifiableRecord getStaff(int _id);
-
-        ModifiableRecord studentAttemptLogin(int _id, const std::string& _rawPass);
-        ModifiableRecord staffAttemptLogin(const std::string& _user, const std::string& _rawPass);
-
-        Record registerStudent();
-
-        enum class UserType {
-            unset, staff, admin, student,
-        };
-
-
-        class User : ModifiableRecord {
-            protected:
-                UserType accountType {UserType::unset};
-
-            public:
-                User();
-                ~User();
-
-                // Retrieve Account Info
-                [[nodiscard]] UserType type() const { return accountType; }
-                [[nodiscard]] int id() const { return std::stoi((*this)["id"]); }
-                [[nodiscard]] std::string owner() const { return (*this)["accountOwner"]; }
-        };
-
-        class Student : public User {
-            public:
-                Student();
-                ~Student();
-
-                static std::unique_ptr<Student> attemptLogin(std::string&, std::string&);
-        };
-
-        class Staff : public User {
-            public:
-                Staff();
-                ~Staff();
-        };
     }
 }
 
