@@ -47,15 +47,14 @@ RecordPtr Modules::removeModule(int _id)
     return module;
 }
 
-ModifiableRecordPtr Modules::getModule(int _id)
+RecordPtr Modules::getModule(int _id)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
 
     int res = c.executeChecked(formatStr("select * from {} where id = {}", tblModule, _id));
     if (res != SQLITE_OK || c.getRecords().empty()) return nullptr;
 
-    ModifiableRecord record = ModifiableRecord(tblModule, dataBase, c.getRecords()[0]);
-    return std::make_unique<ModifiableRecord>(record);
+    return std::make_unique<Record>(c.getRecords()[0]);
 }
 
 Records Modules::getModules() {

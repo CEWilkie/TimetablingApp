@@ -147,6 +147,7 @@ namespace SQLiteInterface {
                 table = &_table;
             }
             ModifiableRecord(const std::string& _tableName, const std::string& _databaseName, const Record& _record);
+            static ModifiableRecordPtr makeUnique(const std::string& _tableName, const std::string& _databaseName, const Record& _record);
 
             // Data update functions
             Table::value Set(const Table::fieldName& _fieldName, const Table::value& _value);

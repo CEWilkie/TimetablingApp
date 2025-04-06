@@ -25,8 +25,7 @@ ModifiableRecordPtr Groups::createGroup(const std::string &_groupName)
     res = c.executeChecked(formatStr("select * from {} where name = ?", tblGroup), {_groupName});
     if (res == SQLITE_OK && !c.getRecords().empty())
     {
-        ModifiableRecord record = ModifiableRecord(tblGroup, dataBase, c.getRecords()[0]);
-        return std::make_unique<ModifiableRecord>(record);
+        return ModifiableRecord::makeUnique(tblGroup, dataBase, c.getRecords()[0]);
     }
 
     return nullptr;
@@ -34,12 +33,11 @@ ModifiableRecordPtr Groups::createGroup(const std::string &_groupName)
 
 RecordPtr Groups::removeGroup(int _id)
 {
-    Connection c = Connection(dataBase, SQLITE_OPEN_READWRITE);
-
     // Fetch group to ensure exists
-    int res = c.executeChecked(formatStr("select * from {} where id = {}", tblGroup, _id));
-    if (res != SQLITE_OK || c.getRecords().empty()) return nullptr;
-    Record group = c.getRecords()[0];
+    RecordPtr record = getGroup(_id);
+    if (record == nullptr) return nullptr;
+
+    Connection c = Connection(dataBase, SQLITE_OPEN_READWRITE);
 
     // Remove group
     res = c.executeChecked(formatStr("delete from {} where id = {}", tblGroup, _id));
@@ -48,15 +46,14 @@ RecordPtr Groups::removeGroup(int _id)
     return std::make_unique<Record>(group);
 }
 
-ModifiableRecordPtr Groups::getGroup(int _id)
+RecordPtr Groups::getGroup(int _id)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
 
     int res = c.executeChecked(formatStr("select * from {} where id = {}", tblGroup, _id));
     if (res != SQLITE_OK || c.getRecords().empty()) return nullptr;
 
-    ModifiableRecord record = ModifiableRecord(tblGroup, dataBase, c.getRecords()[0]);
-    return std::make_unique<ModifiableRecord>(record);
+    return std::make_unique<Record>(c.getRecords()[0]);
 }
 
 Records Groups::getGroups()

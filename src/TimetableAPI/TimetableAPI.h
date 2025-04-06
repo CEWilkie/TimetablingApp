@@ -53,7 +53,7 @@ namespace Timetabling
         // Module Retrieval / Creation
         ModifiableRecordPtr createModule(const std::string& _moduleName);
         RecordPtr removeModule(int _id);
-        ModifiableRecordPtr getModule(int _id);
+        RecordPtr getModule(int _id);
         Records getModules();
 
         Records getStudentModules(int _studentID);
@@ -67,7 +67,7 @@ namespace Timetabling
         // Group Retrieval / Creation
         ModifiableRecordPtr createGroup(const std::string& _groupName);
         RecordPtr removeGroup(int _id);
-        ModifiableRecordPtr getGroup(int _id);
+        RecordPtr getGroup(int _id);
         Records getGroups();
 
         Records getGroupStudents(int _groupID);
