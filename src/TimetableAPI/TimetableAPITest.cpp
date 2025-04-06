@@ -59,4 +59,7 @@ bool Timetabling::Test::testModuleFunctions()
 bool Timetabling::Test::testGroupsFunctions()
 {
 
+
+
+    return true;
 }

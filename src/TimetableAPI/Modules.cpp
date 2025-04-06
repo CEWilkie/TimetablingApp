@@ -4,7 +4,6 @@
 
 #include "TimetableAPI.h"
 
-using namespace SQLiteInterface;
 using namespace Timetabling;
 
 RecordPtr Modules::createModule(const std::string& _moduleName)
@@ -17,7 +16,7 @@ RecordPtr Modules::createModule(const std::string& _moduleName)
 
     // Success, return record of new module
     res = c.executeChecked("select * from Modules where name = ?", {_moduleName});
-    if (res == SQLITE_OK)
+    if (res == SQLITE_OK && !c.getRecords().empty())
     {
         Record moduleRecord = c.getRecords()[0];
         return std::make_unique<Record>(moduleRecord);

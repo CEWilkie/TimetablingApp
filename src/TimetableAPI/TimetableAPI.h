@@ -18,6 +18,8 @@ namespace Timetabling
         return std::vformat(fmt, std::make_format_args(args...));
     }
 
+    inline std::string dataBase = timetable;
+
     namespace Test {
         bool testDateFunctions();
         bool testModuleFunctions();
@@ -47,10 +49,8 @@ namespace Timetabling
     }
 
     namespace Modules {
-        inline std::string dataBase = timetable;
-
         // Module Retrieval / Creation
-        RecordPtr createModule(const std::string&);
+        RecordPtr createModule(const std::string& _moduleName);
         RecordPtr removeModule(int _id);
         ModifiableRecordPtr getModule(int _id);
         Records getModules();
@@ -64,19 +64,27 @@ namespace Timetabling
 
     namespace Groups {
         // Group Retrieval / Creation
-        RecordPtr createGroup(const std::string&);
-        RecordPtr removeGroup(int);
-        ModifiableRecordPtr getGroup(int);
+        RecordPtr createGroup(const std::string& _groupName);
+        RecordPtr removeGroup(int _id);
+        ModifiableRecordPtr getGroup(int _id);
         Records getGroups();
 
-        Records getGroupStudents(int);
-        bool addStudentsToGroup(int, std::vector<int>);
-        bool removeStudentsFromGroup(int, std::vector<int>);
+        Records getGroupStudents(int _groupID);
+        bool addStudentsToGroup(std::vector<int> &_studentIDs, int _groupID);
+        bool removeStudentsFromGroup(std::vector<int> &_studentIDs, int _groupID);
     }
 
 
     namespace Account {
-        std::string encryptStr(const std::string&);
+        std::string encryptStr(const std::string& _someStr);
+
+        ModifiableRecord getStudent(int _id);
+        ModifiableRecord getStaff(int _id);
+
+        ModifiableRecord studentAttemptLogin(int _id, const std::string& _rawPass);
+        ModifiableRecord staffAttemptLogin(const std::string& _user, const std::string& _rawPass);
+
+        Record registerStudent();
 
         enum class UserType {
             unset, staff, admin, student,
