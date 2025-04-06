@@ -13,7 +13,7 @@ const std::string tblGroup = "StudentGroup";
 const std::string tblStudent = "Student";
 const std::string StudentToGroup = "StudentGroupPair";
 
-RecordPtr Groups::createGroup(const std::string &_groupName)
+ModifiableRecordPtr Groups::createGroup(const std::string &_groupName)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READWRITE);
 
@@ -21,12 +21,12 @@ RecordPtr Groups::createGroup(const std::string &_groupName)
     int res = c.executeChecked(formatStr("insert into {} (name) values (?)", tblGroup), {_groupName});
     if (res != SQLITE_OK) return nullptr;
 
-    // Success return new group
+    // Success return new Modifiable Record of group
     res = c.executeChecked(formatStr("select * from {} where name = ?", tblGroup), {_groupName});
     if (res == SQLITE_OK && !c.getRecords().empty())
     {
-        Record group = c.getRecords()[0];
-        return std::make_unique<Record>(group);
+        ModifiableRecord record = ModifiableRecord(tblGroup, dataBase, c.getRecords()[0]);
+        return std::make_unique<ModifiableRecord>(record);
     }
 
     return nullptr;

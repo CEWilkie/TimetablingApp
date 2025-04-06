@@ -51,7 +51,7 @@ namespace Timetabling
 
     namespace Modules {
         // Module Retrieval / Creation
-        RecordPtr createModule(const std::string& _moduleName);
+        ModifiableRecordPtr createModule(const std::string& _moduleName);
         RecordPtr removeModule(int _id);
         ModifiableRecordPtr getModule(int _id);
         Records getModules();
@@ -65,7 +65,7 @@ namespace Timetabling
 
     namespace Groups {
         // Group Retrieval / Creation
-        RecordPtr createGroup(const std::string& _groupName);
+        ModifiableRecordPtr createGroup(const std::string& _groupName);
         RecordPtr removeGroup(int _id);
         ModifiableRecordPtr getGroup(int _id);
         Records getGroups();

@@ -13,7 +13,7 @@ const std::string tblModule = "Module";
 const std::string StudentToGroup = "StudentGroupPair";
 const std::string ModuleToGroup = "ModuleGroupPair";
 
-RecordPtr Modules::createModule(const std::string& _moduleName)
+ModifiableRecordPtr Modules::createModule(const std::string& _moduleName)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READWRITE);
 
@@ -21,12 +21,12 @@ RecordPtr Modules::createModule(const std::string& _moduleName)
     int res = c.executeChecked(formatStr("insert into {} (name) values (?)", tblModule), {_moduleName});
     if (res != SQLITE_OK) return nullptr;
 
-    // Success, return record of new module
+    // Success, return Modifiable Record of new module
     res = c.executeChecked(formatStr("select * from {} where name = ?", tblModule), {_moduleName});
     if (res == SQLITE_OK && !c.getRecords().empty())
     {
-        Record moduleRecord = c.getRecords()[0];
-        return std::make_unique<Record>(moduleRecord);
+        ModifiableRecord record = ModifiableRecord(tblModule, dataBase, c.getRecords()[0]);
+        return std::make_unique<ModifiableRecord>(record);
     }
 
     return nullptr;
