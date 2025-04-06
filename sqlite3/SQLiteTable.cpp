@@ -14,10 +14,10 @@ Table::Table(const std::string& _dbPath, const std::string& _tableName) {
 
     // Retrieve table fields from db
     Connection db(dbPath, SQLITE_OPEN_READONLY);
-    db.ExecuteUnchecked("pragma table_info('" + _tableName + "')");
+    db.executeUnchecked("pragma table_info('" + _tableName + "')");
 
     int index = 0;
-    Records tableCols = db.GetRecords();
+    Records tableCols = db.getRecords();
     for (const auto& record : tableCols) {
         std::string name = record["name"];
         std::string typeStr = record["type"];
@@ -91,7 +91,7 @@ bool Table::Create(values& _recordValues) const {
 
     // Open Connection
     Connection db = Connection(dbPath, SQLITE_OPEN_READWRITE);
-    int res = db.ExecuteChecked(sql, _recordValues);
+    int res = db.executeChecked(sql, _recordValues);
 
     return res == SQLITE_OK;
 }
@@ -104,8 +104,8 @@ bool Table::Delete(int _recordID) const {
     std::string sql = "delete from " + tableName + " where id = " + std::to_string(_recordID);
 
     // Execute Query
-    if (db.ExecuteUnchecked(sql) != SQLITE_OK) {
-        printf("ERROR DELETING %s RECORDS: %s\n", tableName.c_str(), db.GetLatestError().second.c_str());
+    if (db.executeUnchecked(sql) != SQLITE_OK) {
+        printf("ERROR DELETING %s RECORDS: %s\n", tableName.c_str(), db.lastError().second.c_str());
         printf("SQL: %s\n", sql.c_str());
         return false;
     }
@@ -134,8 +134,8 @@ bool Table::Update(int _recordID, const fieldNames& _updateFields, const values&
 
     // Execute Query
     // TODO: ExecuteUnchecked is unsafe!
-    if (db.ExecuteUnchecked(sql) != SQLITE_OK) {
-        printf("ERROR UPDATING %s RECORDS: %s\n", tableName.c_str(), db.GetLatestError().second.c_str());
+    if (db.executeUnchecked(sql) != SQLITE_OK) {
+        printf("ERROR UPDATING %s RECORDS: %s\n", tableName.c_str(), db.lastError().second.c_str());
         printf("SQL: %s\n", sql.c_str());
         return false;
     }
@@ -193,13 +193,13 @@ Records Table::Fetch(const fieldNames& _retrieveFields, const fields& _searchFie
 
     // Execute Query
     // TODO: ExecuteUnchecked is unsafe!
-    if (db.ExecuteUnchecked(sql) != SQLITE_OK) {
-        printf("ERROR FETCHING %s RECORDS: %s\n", tableName.c_str(), db.GetLatestError().second.c_str());
+    if (db.executeUnchecked(sql) != SQLITE_OK) {
+        printf("ERROR FETCHING %s RECORDS: %s\n", tableName.c_str(), db.lastError().second.c_str());
         printf("SQL: %s\n", sql.c_str());
         return {};
     }
 
-    return db.GetRecords();
+    return db.getRecords();
 }
 
 ModifiableRecords Table::FetchModifiable(const fieldNames& _retrieveFields, const fields& _searchFields, const values& _searchValues) const {

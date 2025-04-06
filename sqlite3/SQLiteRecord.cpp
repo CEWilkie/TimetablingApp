@@ -79,6 +79,9 @@ ModifiableRecord::ModifiableRecord(const std::string &_tableName, const std::str
 {
     tablename = _tableName;
     database = _databaseName;
+
+    for (const auto& field : fieldNames)
+        if (field != "id") modifiableFields.push_back(field);
 }
 
 
@@ -112,23 +115,33 @@ bool ModifiableRecord::updateDelete()
     std::string sql = "delete from " + tablename + " where id = " + Get("id");
 
     Connection c = Connection(database, SQLITE_OPEN_READWRITE);
-    c.ExecuteChecked(sql, {});
+    int res = c.executeChecked(sql, {});
+    if (res != SQLITE_OK)
+        printf("Failed to push deletion. Cause: %s\n", c.lastError().second.c_str());
+
+    return (res == SQLITE_OK);
 }
 
 bool ModifiableRecord::updateValues()
 {
     std::string sql = "update " + tablename + " set ";
 
-    for (const auto& field : fieldNames) {
+    Table::values modifiedValues {};
+    for (const auto& field : modifiableFields) {
         sql += (field + " = ?");
         if (field != fieldNames.back()) sql += ", ";
+
+        modifiedValues.push_back(Get(field));
     }
 
-    sql += "where id = " + Get("id");
+    sql += " where id = " + Get("id");
 
     Connection c = Connection(database, SQLITE_OPEN_READWRITE);
-    int res = c.ExecuteChecked(sql, fieldValues);
-    return (res != SQLITE_OK);
+    int res = c.executeChecked(sql, modifiedValues);
+    if (res != SQLITE_OK)
+        printf("Failed to push update. Cause: %s\n", c.lastError().second.c_str());
+
+    return (res == SQLITE_OK);
 }
 
 
@@ -144,6 +157,9 @@ bool ModifiableRecord::PushUpdate() {
     // Either update or delete the record
     bool res = (deleteRecord ? updateDelete() : updateValues());
     return res;
+}
 
-    return table->Update(std::stoi((*this)["id"]), fieldNames, fieldValues);
+Table::fieldNames ModifiableRecord::GetModifiableFields() const
+{
+    return modifiableFields;
 }

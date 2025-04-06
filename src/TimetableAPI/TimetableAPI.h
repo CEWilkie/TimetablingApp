@@ -7,45 +7,59 @@
 
 #include "SQLiteInterface.h"
 
+#include <format>
+
 namespace Timetabling
 {
     using namespace SQLiteInterface;
+
+    template<typename ...Args>
+    inline std::string formatStr(const std::string& fmt, Args... args) {
+        return std::vformat(fmt, std::make_format_args(args...));
+    }
+
+    namespace Test {
+        bool testDateFunctions();
+        bool testModuleFunctions();
+        bool testGroupsFunctions();
+    }
 
     namespace Time {
         // defs
         static const time_t DAY_SECONDS = (60*60*24);
 
         // Time Comparisons
-        double timeDifference(tm*, tm*);
-        int daysDifference(tm*, tm*);
-        bool withinDates(tm*, tm*, tm*);
+        double timeDifference(tm* _start, tm* _end);
+        int daysDifference(tm* _start, tm* _end);
+        bool withinDates(tm* _start, tm* _end, tm* _someDate);
 
         // Date normalisation and standardisation
-        tm normaliseDate(const tm*);
-        tm makeSafeDate(const tm*);
+        tm normaliseDate(const tm* _someDate);
+        tm makeSafeDate(const tm* _someDate);
 
         // Academic Date Info
-        tm getAcademicStart(const tm *_someDate);
-        int getAcademicWeek(const tm*);
-        tm getWeekStart(const tm*);
-        tm getWeekStart(int, int);
+        tm getAcademicStart(const tm* _someDate);
+        int getAcademicWeek(const tm* _someDate);
+        tm getWeekStart(const tm* _someDate);
+        tm getWeekStart(int _academicYearStart, int _academicWeek);
 
-        bool testDateFunctions();
-        std::string getTimeString(const tm&);
+        std::string getTimeString(const tm& _someDate);
     }
 
     namespace Modules {
+        inline std::string dataBase = timetable;
+
         // Module Retrieval / Creation
         RecordPtr createModule(const std::string&);
-        RecordPtr removeModule(int);
-        ModifiableRecordPtr getModule(int);
+        RecordPtr removeModule(int _id);
+        ModifiableRecordPtr getModule(int _id);
         Records getModules();
 
-        Records getStudentModules(int);
-        Records getGroupModules(int);
+        Records getStudentModules(int _studentID);
+        Records getGroupModules(int _groupID);
 
-        bool addModuleToGroup(int);
-        bool removeModuleFromGroup(int);
+        bool addModuleToGroup(const Record &_module, const Record &_group);
+        bool removeModuleFromGroup(int _moduleID, int _groupID);
     }
 
     namespace Groups {

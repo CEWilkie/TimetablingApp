@@ -35,28 +35,20 @@ Connection::~Connection() {
     db = nullptr;
 }
 
-int Connection::AttachDatabase(const std::string &_file, const std::string &_databaseName) {
-    std::string attachFunction = "attach '" + _file + "' as '" + _databaseName + "'";
-    return ExecuteUnchecked(attachFunction);
-}
 
-
-
-int Connection::PrepareStatement(const std::string &_sql) {
+int Connection::prepareStatement(const std::string &_sql) {
     queryResults.clear();
 
     sqlResult = sqlite3_prepare_v2(db, _sql.c_str(), (int)_sql.length(), &currentStatement, nullptr);
     if (sqlResult != SQLITE_OK) {
         errMsg = sqlite3_errmsg(db);
-        printf("statement initialisation error: %s\n", errMsg.c_str());
-        return sqlResult;
+        printf("Failed to prepare statement: %s\n", _sql.c_str());
     }
 
-    bindColumn = 1;
     return sqlResult;
 }
 
-int Connection::ExecuteStatement() {
+int Connection::executeStatement() {
     // retrieve results using requested column types
     while ((sqlResult = sqlite3_step(currentStatement)) == SQLITE_ROW)
     {
@@ -72,7 +64,7 @@ int Connection::ExecuteStatement() {
         queryResults.emplace_back(columnNames, columnData);
     }
 
-    if (sqlResult == SQLITE_DONE)
+    if (sqlResult == SQLITE_DONE || sqlResult == SQLITE_OK)
     {
         return sqlite3_finalize(currentStatement);
     }
@@ -82,26 +74,32 @@ int Connection::ExecuteStatement() {
     return sqlResult;
 }
 
-int Connection::ExecuteChecked(const std::string &_function, const Table::values &_values) {
-    PrepareStatement(_function);
+int Connection::executeChecked(const std::string &_function, const Table::values &_values) {
+    prepareStatement(_function);
+    if (sqlResult != SQLITE_OK) return sqlResult;
 
     for (int c = 1; c < _values.size() + 1; c++)
     {
         sqlResult = sqlite3_bind_text(currentStatement, c, _values[c-1].c_str(), -1, SQLITE_STATIC);
         if (sqlResult != SQLITE_OK) {
+            errMsg = sqlite3_errmsg(db);
+            printf("Failed to bind value. Cause: %s\n", errMsg.c_str());
             return sqlResult;
         }
     }
 
-    sqlResult = ExecuteStatement();
+//    auto sqlStr = sqlite3_expanded_sql(currentStatement);
+//    printf("Final SQL: %s\n", sqlStr);
+
+    sqlResult = executeStatement();
     return sqlResult;
 }
 
-int Connection::ExecuteUnchecked(const std::string &_function) {
+int Connection::executeUnchecked(const std::string &_function) {
     queryResults.clear();
 
     char *charErrMsg {};
-    sqlResult = sqlite3_exec(db, _function.c_str(), Connection::FetchResults, this, &charErrMsg);
+    sqlResult = sqlite3_exec(db, _function.c_str(), Connection::fetchResults, this, &charErrMsg);
     errMsg = (charErrMsg ? charErrMsg : "no error");
 //    delete charErrMsg;
     return sqlResult;
@@ -113,7 +111,7 @@ int Connection::ExecuteUnchecked(const std::string &_function) {
 * console output of all returned data elements from previous executed instruction
 */
 
-void Connection::OutputResults() const {
+void Connection::printRecords() const {
     if (queryResults.empty()) return;
 
     printf("QUERY RESULTS:\n");
@@ -140,14 +138,14 @@ void Connection::OutputResults() const {
 * will clear stored error values upon retrieval
 */
 
-std::pair<int, std::string> Connection::GetLatestError() {
+std::pair<int, std::string> Connection::lastError() {
     std::pair latest{sqlResult, errMsg};
     sqlResult = SQLITE_OK;
     errMsg = "no error";
     return latest;
 }
 
-int Connection::ParseResults(int _numCols, char** _colData, char** _colNames) {
+int Connection::parseResults(int _numCols, char** _colData, char** _colNames) {
     Table::fieldNames columnNames;
     Table::values columnData;
 
@@ -161,12 +159,12 @@ int Connection::ParseResults(int _numCols, char** _colData, char** _colNames) {
     return 0;
 }
 
-int Connection::FetchResults(void* _instance, const int _numCols, char** _colData, char** _colNames) {
+int Connection::fetchResults(void* _instance, const int _numCols, char** _colData, char** _colNames) {
     if (_instance == nullptr) {
         printf("no valid instance provided");
         return -1;
     }
 
-    return ((Connection *) _instance)->ParseResults(_numCols, _colData, _colNames);
+    return ((Connection *) _instance)->parseResults(_numCols, _colData, _colNames);
 }
 

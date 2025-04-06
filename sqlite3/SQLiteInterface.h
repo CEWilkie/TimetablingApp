@@ -135,6 +135,7 @@ namespace SQLiteInterface {
             const Table* table {};
             std::string tablename;
             std::string database;
+            Table::fieldNames modifiableFields {};
 
             bool updateDelete();
             bool updateValues();
@@ -154,6 +155,8 @@ namespace SQLiteInterface {
 
             // Update Record in Table
             bool PushUpdate();
+
+            [[nodiscard]] Table::fieldNames GetModifiableFields() const;
     };
 
 
@@ -163,37 +166,38 @@ namespace SQLiteInterface {
      */
 
     class Connection {
+        public:
+            Connection(const std::string& _file, int _flags);
+            ~Connection();
+
+            // SQL Execution
+            int executeChecked(const std::string& _function, const Table::values& _values);
+            int executeChecked(const std::string& _function) { return executeChecked(_function, {}); }
+            int executeUnchecked(const std::string& _function);
+
+            [[nodiscard]] Records getRecords() const { return queryResults; };
+            [[nodiscard]] std::pair<int, std::string> lastError();
+            void printRecords() const;
+
         private:
+            // Unchecked Execution callback functions for retrieving Records
+            int parseResults(int _numCols, char** _colData, char** _colNames);
+            static int fetchResults(void* _instance, int _numCols, char** _colData, char** _colNames);
+
+            // Checked Execution components for preparing/executing statements
+            int prepareStatement(const std::string& _sql);
+            int executeStatement();
+
             // Database Connection
             int flags = SQLITE_OPEN_READONLY;
             sqlite3* db {nullptr};
             sqlite3_stmt* currentStatement {nullptr};
-            int bindColumn = 1;
 
             // Operation Results
             int sqlResult {SQLITE_OK};
             Records queryResults {};
             std::string errMsg {"no error"};
 
-            int ParseResults(int _numCols, char** _colData, char** _colNames);
-            static int FetchResults(void* _instance, int _numCols, char** _colData, char** _colNames);
-
-            int PrepareStatement(const std::string& _sql);
-            int ExecuteStatement();
-
-        public:
-            Connection(const std::string& _file, int _flags);
-            ~Connection();
-
-            int AttachDatabase(const std::string& _file, const std::string& _databaseName);
-
-            // SQL Execution
-            int ExecuteChecked(const std::string& _function, const Table::values& _values);
-            int ExecuteUnchecked(const std::string& _function);
-
-            [[nodiscard]] Records GetRecords() const { return queryResults; };
-            [[nodiscard]] std::pair<int, std::string> GetLatestError();
-            void OutputResults() const;
     };
 
 
