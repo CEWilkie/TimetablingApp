@@ -69,6 +69,20 @@ Table::value Record::Get(int _index) const {
 
 
 
+
+
+
+
+
+ModifiableRecord::ModifiableRecord(const std::string &_tableName, const std::string &_databaseName,
+                                   const SQLiteInterface::Record &_record) : Record(_record)
+{
+    tablename = _tableName;
+    database = _databaseName;
+}
+
+
+
 Table::value ModifiableRecord::Set(const Table::fieldName &_fieldName, const Table::value &_value) {
     int index = GetIndex(_fieldName);
     return Set(index, _value);
@@ -93,6 +107,30 @@ Table::value ModifiableRecord::Set(int _index, const Table::value &_value) {
     return old;
 }
 
+bool ModifiableRecord::updateDelete()
+{
+    std::string sql = "delete from " + tablename + " where id = " + Get("id");
+
+    Connection c = Connection(database, SQLITE_OPEN_READWRITE);
+    c.ExecuteChecked(sql, {});
+}
+
+bool ModifiableRecord::updateValues()
+{
+    std::string sql = "update " + tablename + " set ";
+
+    for (const auto& field : fieldNames) {
+        sql += (field + " = ?");
+        if (field != fieldNames.back()) sql += ", ";
+    }
+
+    sql += "where id = " + Get("id");
+
+    Connection c = Connection(database, SQLITE_OPEN_READWRITE);
+    int res = c.ExecuteChecked(sql, fieldValues);
+    return (res != SQLITE_OK);
+}
+
 
 bool ModifiableRecord::PushUpdate() {
 
@@ -103,10 +141,9 @@ bool ModifiableRecord::PushUpdate() {
     // if there are no updates to be made, early return
     if (!oldData) return true;
 
-    // Is the data to be deleted?
-    if (deleteRecord) {
-        return table->Delete(std::stoi((*this)["id"]));
-    }
+    // Either update or delete the record
+    bool res = (deleteRecord ? updateDelete() : updateValues());
+    return res;
 
     return table->Update(std::stoi((*this)["id"]), fieldNames, fieldValues);
 }

@@ -10,27 +10,7 @@ using namespace SQLiteInterface;
  * SQLiteInterface::Connection
  */
 
-
-Connection::Connection() = default;
-
 Connection::Connection(const std::string &_file, const int _flags) {
-    OpenDatabase(_file, _flags); // returned sqlresult ignored
-}
-
-Connection::~Connection() {
-    // close database when object goes out of scope
-    sqlite3_close(db);
-    db = nullptr;
-}
-
-
-/*
-* Closes any prior open database
-* Opens the specified database file with the passed flags
-* will ensure database is closed upon error, and returns sqlResult to indicate success of the operation
-*/
-
-int Connection::OpenDatabase(const std::string &_file, const int _flags) {
     // ensure any previously opened database is closed
     sqlite3_close(db);
 
@@ -47,10 +27,13 @@ int Connection::OpenDatabase(const std::string &_file, const int _flags) {
 
     // Enable Foreign Keys for cascading deletes
     sqlite3_exec(db, "PRAGMA foreign_keys = ON", nullptr, nullptr, nullptr);
-
-    return sqlResult;
 }
 
+Connection::~Connection() {
+    // close database when object goes out of scope
+    sqlite3_close(db);
+    db = nullptr;
+}
 
 int Connection::AttachDatabase(const std::string &_file, const std::string &_databaseName) {
     std::string attachFunction = "attach '" + _file + "' as '" + _databaseName + "'";
@@ -59,97 +42,60 @@ int Connection::AttachDatabase(const std::string &_file, const std::string &_dat
 
 
 
-
-/**
- * @brief
-* executes upon the database
-* clears the last query's record results
-* if a database is not opened prior to Execute being called, it will return an error.
-* returns errors from unsuitable functions.
-*/
-
-int Connection::Execute(const std::string &_function, const std::vector<Types> &_retrieveTypes,
-                        const std::vector<Types> &_argTypes, const std::vector<std::string> &_argStrings) {
+int Connection::PrepareStatement(const std::string &_sql) {
     queryResults.clear();
 
-    sqlite3_stmt* stmt = nullptr;
-    sqlResult = sqlite3_prepare_v2(db, _function.c_str(), (int)_function.length(), &stmt, nullptr);
+    sqlResult = sqlite3_prepare_v2(db, _sql.c_str(), (int)_sql.length(), &currentStatement, nullptr);
     if (sqlResult != SQLITE_OK) {
         errMsg = sqlite3_errmsg(db);
         printf("statement initialisation error: %s\n", errMsg.c_str());
         return sqlResult;
     }
 
-    for (int a = 0; a < _argStrings.size(); a++) {
-        // retrieve argument and type
-        Types type = _argTypes[a];
-        const std::string& arg = _argStrings[a];
+    bindColumn = 1;
+    return sqlResult;
+}
 
-        switch (type) {
-            case Types::integer:
-                sqlResult = sqlite3_bind_int(stmt, a + 1, std::stoi(arg));
-                break;
-
-            case Types::real:
-                sqlResult = sqlite3_bind_double(stmt, a + 1, std::stod(arg));
-                break;
-
-            default: //Types::text
-                sqlResult = sqlite3_bind_text(stmt, a + 1, arg.c_str(), -1, SQLITE_STATIC);
-        }
-
-        if (sqlResult != SQLITE_OK) {
-            errMsg = sqlite3_errmsg(db);
-            printf("argument binding error on column %d: %s\n", a, errMsg.c_str());
-            return sqlResult;
-        }
-
-        a++;
-    }
-
-    if (stmt == nullptr)
-    {
-        errMsg = sqlite3_errmsg(db);
-        printf("statement preparation error: %s\n", errMsg.c_str());
-        return sqlResult;
-    }
-
+int Connection::ExecuteStatement() {
     // retrieve results using requested column types
-    while ((sqlResult = sqlite3_step(stmt)) == SQLITE_ROW) {
-        printf("row retrieved");
-
+    while ((sqlResult = sqlite3_step(currentStatement)) == SQLITE_ROW)
+    {
         Table::fieldNames columnNames;
         Table::values columnData;
 
-        int colIndex = 0;
-        for (const Types& colType : _retrieveTypes)
-        {
-            switch (colType) {
-                case Types::integer:
-                    columnData.push_back(std::to_string(sqlite3_column_int(stmt,colIndex)));
-                    columnNames.emplace_back(sqlite3_column_name(stmt, colIndex));
-                    break;
-
-                case Types::real:
-                    columnData.push_back(std::to_string(sqlite3_column_double(stmt, colIndex)));
-                    columnNames.emplace_back(sqlite3_column_name(stmt, colIndex));
-                    break;
-
-                default: //Types::text
-                    columnData.emplace_back((const char*)sqlite3_column_text(stmt, colIndex));
-                    columnNames.emplace_back(sqlite3_column_name(stmt, colIndex));
-            }
-
-            colIndex++;
+        const int colCount = sqlite3_column_count(currentStatement);
+        for (int c = 0; c < colCount; c++) {
+            columnData.emplace_back((const char*)sqlite3_column_text(currentStatement, c));
+            columnNames.emplace_back(sqlite3_column_name(currentStatement, c));
         }
 
         queryResults.emplace_back(columnNames, columnData);
     }
 
-    printf("SQL Prep done");
-    return sqlite3_finalize(stmt);
+    if (sqlResult == SQLITE_DONE)
+    {
+        return sqlite3_finalize(currentStatement);
+    }
+
+    errMsg = sqlite3_errmsg(db);
+    printf("Failed to execute statement. Cause: %s\n", errMsg.c_str());
+    return sqlResult;
 }
 
+int Connection::ExecuteChecked(const std::string &_function, const Table::values &_values) {
+    PrepareStatement(_function);
+
+    for (int c = 1; c < _values.size() + 1; c++)
+    {
+        sqlResult = sqlite3_bind_text(currentStatement, c, _values[c-1].c_str(), -1, SQLITE_STATIC);
+        if (sqlResult != SQLITE_OK) {
+            return sqlResult;
+        }
+    }
+
+    sqlResult = ExecuteStatement();
+    return sqlResult;
+}
 
 int Connection::ExecuteUnchecked(const std::string &_function) {
     queryResults.clear();
@@ -160,6 +106,7 @@ int Connection::ExecuteUnchecked(const std::string &_function) {
 //    delete charErrMsg;
     return sqlResult;
 }
+
 
 
 /*
@@ -200,7 +147,7 @@ std::pair<int, std::string> Connection::GetLatestError() {
     return latest;
 }
 
-int Connection::Update(int _numCols, char** _colData, char** _colNames) {
+int Connection::ParseResults(int _numCols, char** _colData, char** _colNames) {
     Table::fieldNames columnNames;
     Table::values columnData;
 
@@ -220,6 +167,6 @@ int Connection::FetchResults(void* _instance, const int _numCols, char** _colDat
         return -1;
     }
 
-    return ((Connection*)_instance)->Update(_numCols, _colData, _colNames);
+    return ((Connection *) _instance)->ParseResults(_numCols, _colData, _colNames);
 }
 

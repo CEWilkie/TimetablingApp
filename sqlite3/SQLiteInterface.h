@@ -8,27 +8,32 @@
 #include <vector>
 #include <unordered_map>
 #include <string>
+#include <memory>
 
 #include "vendor/sqlite3.h"
 
 namespace SQLiteInterface {
 
     // Database Paths
-    typedef std::string dbPath;
     static const std::string users = "../databases/users.db";
     static const std::string timetable = "../databases/Timetabling.db";
+    static const std::string timetableTest = "../databases/Timetabling-Test.db";
 
     // Used for input fields and searching
     enum class Types {
-        numeric = 0x0001, integer, real, text, list,
+        numeric = 0x0001, integer, real, text, list, time,
 
         exact = 0x0100, like, listed, in,
     };
+    using enum Types;
 
+    // Typedef return types
     class Record;
     class ModifiableRecord;
     typedef std::vector<Record> Records;
     typedef std::vector<ModifiableRecord> ModifiableRecords;
+    typedef std::unique_ptr<Record> RecordPtr;
+    typedef std::unique_ptr<ModifiableRecord> ModifiableRecordPtr;
 
     /**
      *
@@ -46,13 +51,13 @@ namespace SQLiteInterface {
             typedef std::vector<value> values;
 
             // Constructors
-            Table(const dbPath& _dbPath, const std::string& _tableName);
+            Table(const std::string& _dbPath, const std::string& _tableName);
             ~Table() = default;
 
             // Functions for sqlite db interactions
             void SetMaxReturn(int _maxReturn = 100);
             void JoinTable(const Table& _table, bool _join);
-            bool Create(const fieldNames &_recordFields, const values &_recordValues) const;
+            bool Create(values &_recordValues) const;
             bool Delete(int _recordID) const;
             bool Update(int _recordID, const fieldNames& _updateFields, const values& _newValues) const;
             Records Fetch(const fieldNames &_retrieveFields, const fields &_searchFields,
@@ -67,15 +72,14 @@ namespace SQLiteInterface {
             std::string dbPath;
             std::string tableName;
 
-            fields dataFields;
             fieldNames dataFieldNames;
+            fieldTypes dataFieldTypes;
             std::unordered_map<std::string, int> fieldIndexes;
             int maxReturn = 100;
 
             std::vector<std::string> joinedTables {};
     };
 
-    // Users Tables
     static Table STUDENT = Table(users, "Student");
     static Table STAFF = Table(users, "Staff");
 
@@ -84,12 +88,6 @@ namespace SQLiteInterface {
     static Table GROUPS = Table(timetable, "Groups");
     static Table MODULEGROUPS = Table(timetable, "ModuleGroups");
     static Table LESSONS = Table(timetable, "Lessons");
-
-
-
-
-
-
 
     /**
      *
@@ -135,6 +133,11 @@ namespace SQLiteInterface {
             bool deleteRecord = false;
             bool oldData = false;
             const Table* table {};
+            std::string tablename;
+            std::string database;
+
+            bool updateDelete();
+            bool updateValues();
 
         public:
             ModifiableRecord() : Record() {}
@@ -142,6 +145,7 @@ namespace SQLiteInterface {
                 // takes in record data and what table the record is from
                 table = &_table;
             }
+            ModifiableRecord(const std::string& _tableName, const std::string& _databaseName, const Record& _record);
 
             // Data update functions
             Table::value Set(const Table::fieldName& _fieldName, const Table::value& _value);
@@ -150,7 +154,6 @@ namespace SQLiteInterface {
 
             // Update Record in Table
             bool PushUpdate();
-
     };
 
 
@@ -161,40 +164,37 @@ namespace SQLiteInterface {
 
     class Connection {
         private:
-            sqlite3* db {nullptr};
+            // Database Connection
             int flags = SQLITE_OPEN_READONLY;
-
-            std::string errMsg {"no error"};
-            int sqlResult {SQLITE_OK};
+            sqlite3* db {nullptr};
+            sqlite3_stmt* currentStatement {nullptr};
+            int bindColumn = 1;
 
             // Operation Results
+            int sqlResult {SQLITE_OK};
             Records queryResults {};
+            std::string errMsg {"no error"};
 
-            int Update(int _numCols, char** _colData, char** _colNames);
+            int ParseResults(int _numCols, char** _colData, char** _colNames);
             static int FetchResults(void* _instance, int _numCols, char** _colData, char** _colNames);
 
+            int PrepareStatement(const std::string& _sql);
+            int ExecuteStatement();
+
         public:
-            Connection();
+            Connection(const std::string& _file, int _flags);
             ~Connection();
 
-            // Connect to Database
-            Connection(const std::string& _file, int _flags);
-            int OpenDatabase(const std::string& _file, int _flags);
             int AttachDatabase(const std::string& _file, const std::string& _databaseName);
 
             // SQL Execution
+            int ExecuteChecked(const std::string& _function, const Table::values& _values);
             int ExecuteUnchecked(const std::string& _function);
-            int Execute(const std::string& _function, const std::vector<Types> &_retrieveTypes,
-                        const std::vector<Types>& _argTypes, const std::vector<std::string>& _argStrings);
 
-            void OutputResults() const;
+            [[nodiscard]] Records GetRecords() const { return queryResults; };
             [[nodiscard]] std::pair<int, std::string> GetLatestError();
-
-            [[nodiscard]] Records GetRecords() const {return queryResults; };
-            [[nodiscard]] std::vector<std::vector<std::string>> GetRecordValuesFor(const std::vector<std::string>& _columns) const;
+            void OutputResults() const;
     };
-
-
 
 
 }

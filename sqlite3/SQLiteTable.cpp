@@ -17,21 +17,22 @@ Table::Table(const std::string& _dbPath, const std::string& _tableName) {
     db.ExecuteUnchecked("pragma table_info('" + _tableName + "')");
 
     int index = 0;
-    for (const auto& record : db.GetRecords()) {
-        field field;
-        field.first = record["name"];
-        std::string type = record["type"];
+    Records tableCols = db.GetRecords();
+    for (const auto& record : tableCols) {
+        std::string name = record["name"];
+        std::string typeStr = record["type"];
+        Types type;
 
-        if (type == "INTEGER" || type == "INT")
-            field.second = Types::numeric;
-        else if (type == "TEXT" && field.first.back() == 's')
-            field.second = Types::list;
-        else
-            field.second = Types::text;
+        if (typeStr == "INTEGER" || typeStr == "INT")
+            type = Types::numeric;
+        else if (typeStr == "TEXT")
+            type = Types::text;
+        else if (typeStr == "TIME")
+            type = Types::time;
 
-        dataFields.push_back(field);
-        dataFieldNames.push_back(field.first);
-        fieldIndexes[field.first] = index;
+        dataFieldNames.push_back(name);
+        dataFieldTypes.push_back(type);
+        fieldIndexes[name] = index;
         index++;
     }
 }
@@ -75,43 +76,24 @@ void Table::JoinTable(const SQLiteInterface::Table &_table, bool _joinTable) {
 
 
 
-bool Table::Create(const fieldNames& _recordFields, const values& _recordValues) const {
+bool Table::Create(values& _recordValues) const {
+    // If values len < n columns, pad with empty strings
+    while (_recordValues.size() < dataFieldNames.size()) {
+        _recordValues.emplace_back("");
+    }
+
+    // Write sql statement
+    std::string sql = "insert into " + tableName + "values (";
+    for (int v = 0; v < dataFieldNames.size() - 1; v++) {
+        sql += "?,";
+    }
+    sql += "?)";
 
     // Open Connection
     Connection db = Connection(dbPath, SQLITE_OPEN_READWRITE);
+    int res = db.ExecuteChecked(sql, _recordValues);
 
-    std::string sql = "insert into " + tableName + " ( ";
-    for (const fieldName& field : _recordFields) {
-        if (field == _recordFields.back())
-            sql += (field);
-        else
-            sql += (field + ", ");
-    }
-
-    sql += " ) values ( ";
-
-    int fieldIndex = 0;
-    for (const value& value : _recordValues) {
-        if (fieldIndex == _recordFields.size() - 1) {
-            sql += ("'" + value + "' )");
-        }
-        else {
-            sql += ("'" + value + "', ");
-        }
-
-        fieldIndex++;
-    }
-
-    // Execute Query
-    // TODO: ExecuteUnchecked is unsafe!
-    if (db.ExecuteUnchecked(sql) != SQLITE_OK) {
-        printf("ERROR CREATING NEW %s: %s\n", tableName.c_str(), db.GetLatestError().second.c_str());
-        printf("SQL: %s\n", sql.c_str());
-        return false;
-    }
-
-    // Success, connection closes
-    return true;
+    return res == SQLITE_OK;
 }
 
 bool Table::Delete(int _recordID) const {
@@ -122,7 +104,6 @@ bool Table::Delete(int _recordID) const {
     std::string sql = "delete from " + tableName + " where id = " + std::to_string(_recordID);
 
     // Execute Query
-    // TODO: ExecuteUnchecked is unsafe!
     if (db.ExecuteUnchecked(sql) != SQLITE_OK) {
         printf("ERROR DELETING %s RECORDS: %s\n", tableName.c_str(), db.GetLatestError().second.c_str());
         printf("SQL: %s\n", sql.c_str());
