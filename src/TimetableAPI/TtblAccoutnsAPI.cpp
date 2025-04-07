@@ -11,7 +11,8 @@ const std::string tblStaff = "Staff";
 
 std::string Accounts::encryptStr(const std::string& _someStr)
 {
-    std::string key = "beansborisseventeensixtythree";
+    std::string toEncrypt = "encryptPrefix" + _someStr;
+    std::string key = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
     std::string res;
 
     for (int c = 0; c < _someStr.length(); c++) {
@@ -32,45 +33,104 @@ ModifiableRecordPtr Accounts::getStudent(int _id)
     int res = c.executeChecked(formatStr("select * from {} where id = {}", tblStudent, _id));
     if (res != SQLITE_OK || c.getRecords().empty()) return nullptr;
 
-    // Create modifiable record
-    ModifiableRecord record = ModifiableRecord("Student", dataBase, c.getRecords()[0]);
-
+    return ModifiableRecord::makeUnique(tblStudent, dataBase, c.getRecords()[0]);
 }
 
 ModifiableRecordPtr Accounts::getStaff(int _id)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
 
+    // Ensure staff exists
+    int res = c.executeChecked(formatStr("select * from {} where id = {}", tblStaff, _id));
+    if (res != SQLITE_OK || c.getRecords().empty()) return nullptr;
+
+    return ModifiableRecord::makeUnique(tblStaff, dataBase, c.getRecords()[0]);
 }
 
 ModifiableRecordPtr Accounts::studentAttemptLogin(int _id, const std::string& _rawPass)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
 
+    // Fetch record of Student where successful
+    std::string sql = "select id from {} where id = {} and (encPassword = {} or encPassword is null)";
+    int res = c.executeChecked(formatStr(sql, tblStudent, _id, encryptStr(_rawPass)));
+    if (res != SQLITE_OK || c.getRecords().empty()) return nullptr;
+
+    // return student account using id
+    return getStudent(std::stoi(c.getRecords()[0]["id"]));
 }
 
 ModifiableRecordPtr Accounts::staffAttemptLogin(const std::string& _user, const std::string& _rawPass)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
 
+    // Fetch record of Staff where successful
+    std::string sql = "select id from Staff where username = {} and (encPassword = {} or encPassword is null)";
+    int res = c.executeChecked(formatStr(sql, tblStaff, _user, encryptStr(_rawPass)));
+    if (res != SQLITE_OK || c.getRecords().empty()) return nullptr;
+
+    // Create modifiable Record
+    return getStaff(std::stoi(c.getRecords()[0]["id"]))
 }
 
-RecordPtr Accounts::createStudent(int _id, const std::string& _accountOwner)
+ModifiableRecordPtr Accounts::createStudent(char _type, const std::string& _accountOwner)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READWRITE);
+
+    // Create Student Account
+    std::string sql = "insert into {} (type, accountOwner) values ({}, ?)";
+    int res = c.executeChecked(formatStr(sql, tblStudent, _type), {_accountOwner});
+    if (res != SQLITE_OK) return nullptr;
+
+    // Retrieve id using autoincrement sequence value
+    res = c.executeChecked(formatStr("select seq from sqlite_sequence where name = {}", tblStudent));
+    if (res != SQLITE_OK || c.getRecords().empty()) return nullptr;
+
+    // Return student account using id
+    return getStudent(std::stoi(c.getRecords()[0]["seq"]));
 }
 
-RecordPtr Accounts::createStaff(const std::string &_user, const std::string &_accountOwner)
+ModifiableRecordPtr Accounts::createStaff(const std::string &_user, const std::string &_accountOwner)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READWRITE);
+
+    // Create staff account
+    std::string sql = "insert into {} (username, accountOwner) values (?, ?)";
+    int res = c.executeChecked(formatStr(sql, tblStaff), {_user, _accountOwner});
+    if (res != SQLITE_OK) return nullptr;
+
+    // Retrieve id using autoincrement sequence value
+    res = c.executeChecked(formatStr("select seq from sqlite_sequence where name = {}", tblStaff));
+    if (res != SQLITE_OK || c.getRecords().empty()) return nullptr;
+
+    // Return staff account using id
+    return getStaff(std::stoi(c.getRecords()[0]["seq"]));
 }
 
 RecordPtr Accounts::removeStudent(int _id)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READWRITE);
+
+    // Get record of Student from Modifiable Record
+    Record record = (*getStudent(_id));
+
+    // Remove student
+    int res = c.executeChecked(formatStr("delete from {} where id = {}", tblStudent, _id));
+    if (res != SQLITE_OK) return nullptr;
+
+    return std::make_unique<Record>(record);
 }
 
 RecordPtr Accounts::removeStaff(int _id)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READWRITE);
+
+    // Get record of Staff from Modifiable Record
+    Record record = (*getStaff(_id));
+
+    // Remove staff
+    int res = c.executeChecked(formatStr("delete from {} where id = {}", tblStaff, _id));
+    if (res != SQLITE_OK) return nullptr;
+
+    return std::make_unique<Record>(record);
 }

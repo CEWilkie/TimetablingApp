@@ -16,8 +16,8 @@ namespace Timetabling::Accounts {
     ModifiableRecordPtr studentAttemptLogin(int _id, const std::string& _rawPass);
     ModifiableRecordPtr staffAttemptLogin(const std::string& _user, const std::string& _rawPass);
 
-    RecordPtr createStudent(int _id, const std::string& _accountOwner);
-    RecordPtr createStaff(const std::string& _user, const std::string& _accountOwner);
+    ModifiableRecordPtr createStudent(char _type, const std::string& _accountOwner);
+    ModifiableRecordPtr createStaff(const std::string& _user, const std::string& _accountOwner);
     RecordPtr removeStudent(int _id);
     RecordPtr removeStaff(int _id);
 }
