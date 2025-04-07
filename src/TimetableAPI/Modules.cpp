@@ -37,14 +37,12 @@ RecordPtr Modules::removeModule(int _id)
     Connection c = Connection(dataBase, SQLITE_OPEN_READWRITE);
 
     // Fetch module to ensure exists
-    int res = c.executeChecked(formatStr("select * from {} where id = {}", tblModule, _id));
-    if (res != SQLITE_OK || c.getRecords().empty()) return nullptr;
+    RecordPtr record = getModule(_id);
+    if (record == nullptr) return nullptr;
 
-    RecordPtr module = std::make_unique<Record>(c.getRecords()[0]);
-
-    res = c.executeChecked(formatStr("delete from {} where id = {}", tblModule, _id));
+    int res = c.executeChecked(formatStr("delete from {} where id = {}", tblModule, _id));
     if (res != SQLITE_OK) return nullptr;
-    return module;
+    return record;
 }
 
 RecordPtr Modules::getModule(int _id)
@@ -64,6 +62,11 @@ Records Modules::getModules() {
     if (res != SQLITE_OK) return {};
 
     return c.getRecords();
+}
+
+ModifiableRecordPtr Modules::getModifiable(const SQLiteInterface::RecordPtr& _record)
+{
+    return ModifiableRecord::makeUnique(tblModule, dataBase, *_record);
 }
 
 Records Modules::getStudentModules(int _studentID)

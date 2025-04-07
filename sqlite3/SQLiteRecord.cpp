@@ -85,6 +85,13 @@ ModifiableRecord::ModifiableRecord(const std::string &_tableName, const std::str
 }
 
 
+ModifiableRecordPtr ModifiableRecord::makeUnique(const std::string &_tableName, const std::string &_databaseName,
+                                                 const SQLiteInterface::Record &_record)
+{
+    ModifiableRecord record = ModifiableRecord(_tableName, _databaseName, _record);
+    return std::make_unique<ModifiableRecord>(record);
+}
+
 
 Table::value ModifiableRecord::Set(const Table::fieldName &_fieldName, const Table::value &_value) {
     int index = GetIndex(_fieldName);

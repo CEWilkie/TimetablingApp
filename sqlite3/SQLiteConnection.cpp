@@ -10,31 +10,35 @@ using namespace SQLiteInterface;
  * SQLiteInterface::Connection
  */
 
-Connection::Connection(const std::string &_file, const int _flags) {
-    // ensure any previously opened database is closed
-    sqlite3_close(db);
-
-    // set flags
+Connection::Connection(const std::string& _file, const int _flags) {
+    dbPath = _file;
     flags = _flags;
-
-    // Attempt to open provided file with flags
-    sqlResult = sqlite3_open_v2(_file.c_str(), &db, flags, nullptr);
-    if (sqlResult != SQLITE_OK) {
-        errMsg = sqlite3_errmsg(db);
-        sqlite3_close(db);
-        db = nullptr;
-    }
-
-    // Enable Foreign Keys for cascading deletes
-    sqlite3_exec(db, "PRAGMA foreign_keys = ON", nullptr, nullptr, nullptr);
 }
 
 Connection::~Connection() {
-    // close database when object goes out of scope
+    closeConnection();
+}
+
+int Connection::openConnection()
+{
+    // Attempt to open provided file with flags
+    sqlResult = sqlite3_open_v2(dbPath.c_str(), &db, flags, nullptr);
+    if (sqlResult != SQLITE_OK) {
+        errMsg = sqlite3_errmsg(db);
+        closeConnection();
+        return sqlResult;
+    }
+
+    // Enable Foreign Keys for cascading deletes
+    sqlResult = sqlite3_exec(db, "PRAGMA foreign_keys = ON", nullptr, nullptr, nullptr);
+    return sqlResult;
+}
+
+void Connection::closeConnection()
+{
     sqlite3_close(db);
     db = nullptr;
 }
-
 
 int Connection::prepareStatement(const std::string &_sql) {
     queryResults.clear();
@@ -75,6 +79,9 @@ int Connection::executeStatement() {
 }
 
 int Connection::executeChecked(const std::string &_function, const Table::values &_values) {
+    openConnection();
+    if (sqlResult != SQLITE_OK) return sqlResult;
+
     prepareStatement(_function);
     if (sqlResult != SQLITE_OK) return sqlResult;
 
@@ -92,16 +99,24 @@ int Connection::executeChecked(const std::string &_function, const Table::values
 //    printf("Final SQL: %s\n", sqlStr);
 
     sqlResult = executeStatement();
+
+    closeConnection();
     return sqlResult;
 }
 
 int Connection::executeUnchecked(const std::string &_function) {
     queryResults.clear();
 
+    openConnection();
+    if (sqlResult != SQLITE_OK) return sqlResult;
+
     char *charErrMsg {};
     sqlResult = sqlite3_exec(db, _function.c_str(), Connection::fetchResults, this, &charErrMsg);
     errMsg = (charErrMsg ? charErrMsg : "no error");
 //    delete charErrMsg;
+
+    closeConnection();
+
     return sqlResult;
 }
 

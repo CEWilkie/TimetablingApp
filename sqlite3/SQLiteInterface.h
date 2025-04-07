@@ -158,6 +158,8 @@ namespace SQLiteInterface {
             bool PushUpdate();
 
             [[nodiscard]] Table::fieldNames GetModifiableFields() const;
+            [[nodiscard]] std::string sourceTable() const { return tablename; }
+            [[nodiscard]] std::string sourceDatabase() const { return database; }
     };
 
 
@@ -191,7 +193,12 @@ namespace SQLiteInterface {
 
             // Database Connection
             int flags = SQLITE_OPEN_READONLY;
+            std::string dbPath;
             sqlite3* db {nullptr};
+
+            int openConnection();
+            void closeConnection();
+
             sqlite3_stmt* currentStatement {nullptr};
 
             // Operation Results

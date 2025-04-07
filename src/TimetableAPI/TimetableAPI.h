@@ -6,7 +6,7 @@
 #define TIMETABLINGAPP_TIMETABLEAPI_H
 
 #include "SQLiteInterface.h"
-#include "TtblAccountsAPI.h"
+#include "Accounts/TtblAccountsAPI.h"
 
 #include <format>
 
@@ -55,6 +55,7 @@ namespace Timetabling
         RecordPtr removeModule(int _id);
         RecordPtr getModule(int _id);
         Records getModules();
+        ModifiableRecordPtr getModifiable(const RecordPtr& _record);
 
         Records getStudentModules(int _studentID);
         Records getGroupModules(int _groupID);
@@ -69,6 +70,7 @@ namespace Timetabling
         RecordPtr removeGroup(int _id);
         RecordPtr getGroup(int _id);
         Records getGroups();
+        ModifiableRecordPtr getModifiable(const RecordPtr& _record);
 
         Records getGroupStudents(int _groupID);
         bool addStudentsToGroup(std::vector<int> &_studentIDs, int _groupID);

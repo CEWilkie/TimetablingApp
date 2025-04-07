@@ -40,10 +40,10 @@ RecordPtr Groups::removeGroup(int _id)
     Connection c = Connection(dataBase, SQLITE_OPEN_READWRITE);
 
     // Remove group
-    res = c.executeChecked(formatStr("delete from {} where id = {}", tblGroup, _id));
+    int res = c.executeChecked(formatStr("delete from {} where id = {}", tblGroup, _id));
     if (res != SQLITE_OK) return nullptr;
 
-    return std::make_unique<Record>(group);
+    return record;
 }
 
 RecordPtr Groups::getGroup(int _id)
@@ -64,6 +64,11 @@ Records Groups::getGroups()
     if (res != SQLITE_OK) return {};
 
     return c.getRecords();
+}
+
+ModifiableRecordPtr Groups::getModifiable(const SQLiteInterface::RecordPtr& _record)
+{
+    return ModifiableRecord::makeUnique(tblGroup, dataBase, *_record);
 }
 
 Records Groups::getGroupStudents(int _groupID)
