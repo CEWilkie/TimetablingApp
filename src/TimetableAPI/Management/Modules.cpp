@@ -5,7 +5,7 @@
 #include <sstream>
 #include <algorithm>
 #include <iterator>
-#include "TimetableAPI.h"
+#include "../TimetableAPI.h"
 
 using namespace Timetabling;
 

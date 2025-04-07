@@ -45,7 +45,8 @@ bool Timetabling::Test::testModuleFunctions()
         moduleRecord = createModule("MyTestModule");
         printf("%s\n", (moduleRecord == nullptr ? "Failed to create Module" : (*moduleRecord)["name"]));
 
-        modiModuleRecord = getModule(std::stoi((*moduleRecord)["id"]));
+        moduleRecord = getModule(std::stoi((*moduleRecord)["id"]));
+        modiModuleRecord = getModifiable(moduleRecord);
         std::string val = modiModuleRecord->Set("name", "UpdatedModuleName");
         printf("Updated from: %s\n", val.c_str());
         modiModuleRecord->PushUpdate();

@@ -2,8 +2,8 @@
 // Created by cew05 on 06/04/2025.
 //
 
-#ifndef TIMETABLINGAPP_TTBLACCOUNTSAPI_H
-#define TIMETABLINGAPP_TTBLACCOUNTSAPI_H
+#ifndef TIMETABLINGAPP_APIACCOUNTS_H
+#define TIMETABLINGAPP_APIACCOUNTS_H
 
 namespace Timetabling::Accounts {
     using namespace SQLiteInterface;
@@ -70,4 +70,4 @@ namespace Timetabling::Accounts {
 }
 
 
-#endif //TIMETABLINGAPP_TTBLACCOUNTSAPI_H
+#endif //TIMETABLINGAPP_APIACCOUNTS_H

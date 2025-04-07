@@ -2,7 +2,7 @@
 // Created by cew05 on 05/04/2025.
 //
 
-#include "TimetableAPI.h"
+#include "../TimetableAPI.h"
 
 #include <iostream>
 #include <iomanip>
