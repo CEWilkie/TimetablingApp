@@ -4,16 +4,12 @@
 
 #include "../TimetableAPI.h"
 #include "apiSessions.h"
-
+#include "Session.h"
 
 #include <unordered_map>
 #include <QTime>
 
 using namespace Timetabling;
-
-const std::string tblSession = "Session";
-const std::string tblAttendance = "Attendance";
-const std::string linkStudentGroup = "StudentGroupPair";
 
 using enum Sessions::Type;
 std::unordered_map<Sessions::Type, std::string> sessionTypeMap = std::unordered_map<Sessions::Type, std::string>(
@@ -28,9 +24,8 @@ std::string Sessions::getSessionType(Timetabling::Sessions::Type _type)
         return sessionTypeMap.at(_type);
 }
 
-ModifiableRecordPtr
-Sessions::createSession(int _moduleID, int _groupID, int _staffID, Type _type, int _roomID, QDateTime _startTime,
-                        QTime _duration)
+Sessions::SessionPtr Sessions::createSession(int _moduleID, int _groupID, int _staffID, Type _type, int _roomID,
+                                             QDateTime _startTime, QTime _duration)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READWRITE);
 
@@ -53,96 +48,101 @@ Sessions::createSession(int _moduleID, int _groupID, int _staffID, Type _type, i
 
     // Fetch session record using seq as id
     int id = std::stoi(c.getRecords()[0].Get("id"));
-    return getModifiable(getSession(id));
+    return getSession(id);
 }
 
-RecordPtr Sessions::removeSession(int _id)
+Sessions::SessionPtr Sessions::removeSession(int _id)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READWRITE);
 
     // Retrieve Session Record
-    RecordPtr record = getSession(_id);
-    if (record == nullptr) return nullptr;
+    SessionPtr session = getSession(_id);
+    if (session == nullptr) return nullptr;
 
     // Remove the Session
     int res = c.executeChecked(formatStr("delete from {} where id = {}", tblSession, _id));
     if (res != SQLITE_OK) return nullptr;
 
-    return record;
+    return session;
 }
 
-RecordPtr Sessions::getSession(int _id)
+Sessions::SessionPtr Sessions::getSession(int _id)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
 
     int res = c.executeChecked(formatStr("select * from {} where id = {}", tblSession, _id));
     if (res != SQLITE_OK || c.getRecords().empty()) return nullptr;
 
-    return std::make_unique<Record>(c.getRecords()[0]);
+    return std::make_unique<Session>(c.getRecords()[0]);
 }
 
-Records Sessions::getSessions()
+Sessions::Sessions Sessions::getSessions()
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
 
     int res = c.executeChecked(formatStr("select * from {}", tblSession));
     if (res != SQLITE_OK) return {};
 
-    return c.getRecords();
+    // Create Sessions from Records
+    Records records = c.getRecords();
+    return Session::makeSessions(records);
 }
 
-ModifiableRecordPtr Sessions::getModifiable(const RecordPtr &_record)
-{
-    return ModifiableRecord::makeUnique(tblSession, dataBase, *_record);
-}
-
-Records Sessions::getGroupSessions(int _groupID)
+Sessions::Sessions Sessions::getGroupSessions(int _groupID)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
 
     int res = c.executeChecked(formatStr("select * from {} where groupID = {}", tblSession, _groupID));
     if (res != SQLITE_OK) return {};
 
-    return c.getRecords();
+    // Create Sessions from Records
+    Records records = c.getRecords();
+    return Session::makeSessions(records);
 }
 
-Records Sessions::getStudentSessions(int _studentID)
+Sessions::Sessions Sessions::getStudentSessions(int _studentID)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
 
     std::string sql = "select * from {} where groupID in (select groupID from {} where studentID = {})";
-    int res = c.executeChecked(formatStr(sql, tblSession, linkStudentGroup, _studentID));
+    int res = c.executeChecked(formatStr(sql, tblSession, tblStudentLinkGroup, _studentID));
     if (res != SQLITE_OK) return {};
 
-    return c.getRecords();
+    // Create Sessions from Records
+    Records records = c.getRecords();
+    return Session::makeSessions(records);
 }
 
-Records Sessions::getStaffSessions(int _staffID)
+Sessions::Sessions Sessions::getStaffSessions(int _staffID)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
 
     int res = c.executeChecked(formatStr("select * from {} where staffID = {}", tblSession, _staffID));
     if (res != SQLITE_OK) return {};
 
-    return c.getRecords();
+    // Create Sessions from Records
+    Records records = c.getRecords();
+    return Session::makeSessions(records);
 }
 
-Records Sessions::getRoomSessions(int _roomID)
+Sessions::Sessions Sessions::getRoomSessions(int _roomID)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
 
     int res = c.executeChecked(formatStr("select * from {} where roomID = {}", tblSession, _roomID));
     if (res != SQLITE_OK) return {};
 
-    return c.getRecords();
+    // Create Sessions from Records
+    Records records = c.getRecords();
+    return Session::makeSessions(records);
 }
 
 bool Sessions::sessionOccured(int _id)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
 
-    RecordPtr record = getSession(_id);
-    QDateTime QstartTime = Time::getDateTime(record->Get("startTime"));
+    SessionPtr session = getSession(_id);
+    QDateTime QstartTime = session->startTime();
     time_t startTime_t = (time_t)QstartTime.toSecsSinceEpoch();
     tm startTime = *localtime(&startTime_t);
 

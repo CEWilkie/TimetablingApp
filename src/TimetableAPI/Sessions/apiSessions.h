@@ -40,6 +40,10 @@ namespace Timetabling::Time {
 namespace Timetabling::Sessions {
     using namespace SQLiteInterface;
 
+    class Session;
+    typedef std::vector<Session> Sessions;
+    typedef std::unique_ptr<Session> SessionPtr;
+
     enum Type {
         laboratory, seminar, groupMeeting, onlineMeeting, tutorial, lecture
     };
@@ -49,17 +53,16 @@ namespace Timetabling::Sessions {
     };
 
     // Session retrieval / Creation
-    ModifiableRecordPtr createSession(int _moduleID, int _groupID, int _staffID, Type _type, int _roomID,
+    SessionPtr createSession(int _moduleID, int _groupID, int _staffID, Type _type, int _roomID,
                                       QDateTime _startTime, QTime _duration);
-    RecordPtr removeSession(int _id);
-    RecordPtr getSession(int _id);
-    Records getSessions();
-    ModifiableRecordPtr getModifiable(const RecordPtr& _record);
+    SessionPtr removeSession(int _id);
+    SessionPtr getSession(int _id);
+    Sessions getSessions();
 
-    Records getGroupSessions(int _groupID);
-    Records getStudentSessions(int _studentID);
-    Records getStaffSessions(int _staffID);
-    Records getRoomSessions(int _roomID);
+    Sessions getGroupSessions(int _groupID);
+    Sessions getStudentSessions(int _studentID);
+    Sessions getStaffSessions(int _staffID);
+    Sessions getRoomSessions(int _roomID);
 
     bool sessionOccured(int _id);
     void setAttendance(int _studentID, int _sessionID, char _attendance);
