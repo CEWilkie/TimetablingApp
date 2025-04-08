@@ -5,10 +5,8 @@
 #include "../TimetableAPI.h"
 
 using namespace Timetabling;
-using Accounts::StudentPtr, Accounts::StaffPtr, Accounts::Students;
 
-const std::string tblStudent = "Student";
-const std::string tblStaff = "Staff";
+#include "User.h"
 
 std::string Accounts::encryptStr(const std::string& _someStr)
 {
@@ -26,18 +24,18 @@ std::string Accounts::encryptStr(const std::string& _someStr)
     return res;
 }
 
-Students Accounts::getStudents(Records _studentRecords)
+Accounts::Students Accounts::getStudents(Records _studentRecords)
 {
-    std::vector<Accounts::Student> students {};
+    Students students {};
     std::transform(_studentRecords.begin(), _studentRecords.end(), students.begin(), [&](const Record& record){
-        auto student = Accounts::Student(ModifiableRecord(tblStudent, dataBase, record));
+        auto student = Accounts::Student(record);
         return student;
     });
 
     return students;
 }
 
-StudentPtr Accounts::getStudent(int _id)
+Accounts::StudentPtr Accounts::getStudent(int _id)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
 
@@ -45,10 +43,12 @@ StudentPtr Accounts::getStudent(int _id)
     int res = c.executeChecked(formatStr("select * from {} where id = {}", tblStudent, _id));
     if (res != SQLITE_OK || c.getRecords().empty()) return nullptr;
 
-    return Student::makeUnique(c.getRecords()[0]);
+    // Make unique student
+    Student student = Student(c.getRecords()[0]);
+    return std::make_unique<Student>(student);
 }
 
-StaffPtr Accounts::getStaff(int _id)
+Accounts::StaffPtr Accounts::getStaff(int _id)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
 
@@ -56,10 +56,12 @@ StaffPtr Accounts::getStaff(int _id)
     int res = c.executeChecked(formatStr("select * from {} where id = {}", tblStaff, _id));
     if (res != SQLITE_OK || c.getRecords().empty()) return nullptr;
 
-    return Staff::makeUnique(c.getRecords()[0]);
+    // Make unique Staff
+    Staff staff = Staff(c.getRecords()[0]);
+    return std::make_unique<Staff>(staff);
 }
 
-StaffPtr Accounts::getStaff(const std::string &_username)
+Accounts::StaffPtr Accounts::getStaff(const std::string &_username)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
 
@@ -67,10 +69,12 @@ StaffPtr Accounts::getStaff(const std::string &_username)
     int res = c.executeChecked(formatStr("select * from {} where username = ?", tblStaff), {_username});
     if (res != SQLITE_OK || c.getRecords().empty()) return nullptr;
 
-    return Staff::makeUnique(c.getRecords()[0]);
+    // Make unique staff
+    Staff staff = Staff(c.getRecords()[0]);
+    return std::make_unique<Staff>(staff);
 }
 
-StudentPtr Accounts::studentAttemptLogin(int _id, const std::string& _rawPass)
+Accounts::StudentPtr Accounts::studentAttemptLogin(int _id, const std::string& _rawPass)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
 
@@ -83,7 +87,7 @@ StudentPtr Accounts::studentAttemptLogin(int _id, const std::string& _rawPass)
     return getStudent(std::stoi(c.getRecords()[0]["id"]));
 }
 
-StaffPtr Accounts::staffAttemptLogin(const std::string& _user, const std::string& _rawPass)
+Accounts::StaffPtr Accounts::staffAttemptLogin(const std::string& _user, const std::string& _rawPass)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
 
@@ -96,7 +100,7 @@ StaffPtr Accounts::staffAttemptLogin(const std::string& _user, const std::string
     return getStaff(std::stoi(c.getRecords()[0]["id"]));
 }
 
-StudentPtr Accounts::createStudent(char _type, const std::string& _accountOwner)
+Accounts::StudentPtr Accounts::createStudent(char _type, const std::string& _accountOwner)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READWRITE);
 
@@ -113,7 +117,7 @@ StudentPtr Accounts::createStudent(char _type, const std::string& _accountOwner)
     return getStudent(std::stoi(c.getRecords()[0]["seq"]));
 }
 
-StaffPtr Accounts::createStaff(const std::string &_user, const std::string &_accountOwner)
+Accounts::StaffPtr Accounts::createStaff(const std::string &_user, const std::string &_accountOwner)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READWRITE);
 
@@ -130,7 +134,7 @@ StaffPtr Accounts::createStaff(const std::string &_user, const std::string &_acc
     return getStaff(std::stoi(c.getRecords()[0]["seq"]));
 }
 
-StudentPtr Accounts::removeStudent(int _id)
+Accounts::StudentPtr Accounts::removeStudent(int _id)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READWRITE);
 
@@ -145,7 +149,7 @@ StudentPtr Accounts::removeStudent(int _id)
     return student;
 }
 
-StaffPtr Accounts::removeStaff(int _id)
+Accounts::StaffPtr Accounts::removeStaff(int _id)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READWRITE);
 
