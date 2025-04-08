@@ -10,14 +10,6 @@
 
 using namespace Timetabling;
 
-std::string Time::getTimeString(const tm& _someDate) {
-    const size_t buffSize = 100;
-    char buff[buffSize];
-    asctime_s(buff, buffSize, &_someDate);
-
-    return buff;
-}
-
 double Time::timeDifference(tm* _start, tm* _end) {
     time_t start_t = mktime(_start == nullptr ? localtime(nullptr) : _start);
     time_t end_t = mktime(_end == nullptr ? localtime(nullptr) : _end);
@@ -113,4 +105,32 @@ tm Time::getWeekStart(const int _academicYearStart, const int _academicWeek) {
 
     tm weekStart = *localtime(&academicYear_t);
     return getWeekStart(&weekStart);
+}
+
+std::string Time::getTimeString(const tm& _someDate) {
+    const size_t buffSize = 100;
+    char buff[buffSize];
+    asctime_s(buff, buffSize, &_someDate);
+
+    return buff;
+}
+
+std::string Time::getTimeString(const QDateTime &_someDate)
+{
+    return _someDate.toString("dd-MM-yyyy hh:mm").toStdString();
+}
+
+std::string Time::getDurationStr(const QTime &_someTime)
+{
+    return _someTime.toString("hh:mm").toStdString();
+}
+
+QDateTime Time::getDateTime(const std::string &_timeStr)
+{
+    return QDateTime::fromString(QString(_timeStr.c_str()), "dd-MM-yyyy hh:mm");
+}
+
+QTime Time::getDuration(const std::string &_timeStr)
+{
+    return QTime::fromString(QString(_timeStr.c_str()), "hh:mm");
 }

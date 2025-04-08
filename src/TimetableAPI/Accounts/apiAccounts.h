@@ -7,20 +7,27 @@
 
 namespace Timetabling::Accounts {
     using namespace SQLiteInterface;
+    class Student; class Staff; class User;
+
+    typedef std::vector<Accounts::Student> Students;
+    typedef std::unique_ptr<User> UserPtr;
+    typedef std::unique_ptr<Student> StudentPtr;
+    typedef std::unique_ptr<Staff> StaffPtr;
 
     std::string encryptStr(const std::string& _someStr);
 
-    ModifiableRecordPtr getStudent(int _id);
-    ModifiableRecordPtr getStaff(int _id);
-    ModifiableRecordPtr getStaff(const std::string& _username);
+    Students getStudents(Records _studentRecords);
+    StudentPtr getStudent(int _id);
+    StaffPtr getStaff(int _id);
+    StaffPtr getStaff(const std::string& _username);
 
-    ModifiableRecordPtr studentAttemptLogin(int _id, const std::string& _rawPass);
-    ModifiableRecordPtr staffAttemptLogin(const std::string& _user, const std::string& _rawPass);
+    StudentPtr studentAttemptLogin(int _id, const std::string& _rawPass);
+    StaffPtr staffAttemptLogin(const std::string& _user, const std::string& _rawPass);
 
-    ModifiableRecordPtr createStudent(char _type, const std::string& _accountOwner);
-    ModifiableRecordPtr createStaff(const std::string& _user, const std::string& _accountOwner);
-    RecordPtr removeStudent(int _id);
-    RecordPtr removeStaff(int _id);
+    StudentPtr createStudent(char _type, const std::string& _accountOwner);
+    StaffPtr createStaff(const std::string& _user, const std::string& _accountOwner);
+    StudentPtr removeStudent(int _id);
+    StaffPtr removeStaff(int _id);
 
 
     class User {
@@ -37,6 +44,7 @@ namespace Timetabling::Accounts {
 
             std::pair<int, std::string> getError();
             void clearErrors();
+
         protected:
             ModifiableRecord record;
             ModifiableRecord recordOld;
@@ -50,7 +58,8 @@ namespace Timetabling::Accounts {
 
     class Student : public User {
         public:
-            explicit Student(const ModifiableRecord &_record);
+            explicit Student(const ModifiableRecord& _record);
+            static StudentPtr makeUnique(const Record& _record);
 
             bool setType(char _newType);
 
@@ -61,6 +70,7 @@ namespace Timetabling::Accounts {
     class Staff : public User {
         public:
             explicit Staff(const ModifiableRecord &_record);
+            static StaffPtr makeUnique(const Record& _record);
 
             bool setUsername(const std::string& _newUser);
             bool setAdmin(bool _isAdmin);
