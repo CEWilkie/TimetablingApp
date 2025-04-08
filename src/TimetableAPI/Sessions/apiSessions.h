@@ -8,35 +8,6 @@
 #include <QTime>
 #include <QDateTime>
 
-namespace Timetabling::Time {
-    // defs
-    static const time_t DAY_SECONDS = (60*60*24);
-
-    // Time Comparisons
-    double timeDifference(tm* _start, tm* _end);
-    int daysDifference(tm* _start, tm* _end);
-    bool withinDates(tm* _start, tm* _end, tm* _someDate);
-
-    // Date normalisation and standardisation
-    tm normaliseDate(const tm* _someDate);
-    tm makeSafeDate(const tm* _someDate);
-
-    // Academic Date Info
-    tm getAcademicStart(const tm* _someDate);
-    int getAcademicWeek(const tm* _someDate);
-    tm getWeekStart(const tm* _someDate);
-    tm getWeekStart(int _academicYearStart, int _academicWeek);
-
-    // Time to String Conversions
-    std::string getTimeString(const tm& _someDate);
-    std::string getTimeString(const QDateTime& _someDate);
-    std::string getDurationStr(const QTime& _someTime);
-
-    // String to Time conversions
-    QDateTime getDateTime(const std::string& _timeStr);
-    QTime getDuration(const std::string& _timeStr);
-}
-
 namespace Timetabling::Sessions {
     using namespace SQLiteInterface;
 

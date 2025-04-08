@@ -9,6 +9,7 @@
 #include "Accounts/apiAccounts.h"
 #include "Management/apiManagement.h"
 #include "Sessions/apiSessions.h"
+#include "Time/apiTime.h"
 
 #include <format>
 
