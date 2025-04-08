@@ -32,7 +32,7 @@ namespace Timetabling::Groups {
     Records getGroups();
     ModifiableRecordPtr getModifiable(const RecordPtr& _record);
 
-    Records getGroupStudents(int _groupID);
+    std::vector<Accounts::Student> getGroupStudents(int _groupID);
     bool addStudentsToGroup(std::vector<int> &_studentIDs, int _groupID);
     bool removeStudentsFromGroup(std::vector<int> &_studentIDs, int _groupID);
 }

@@ -5,6 +5,7 @@
 #include "../TimetableAPI.h"
 
 using namespace Timetabling;
+using Accounts::StudentPtr, Accounts::StaffPtr, Accounts::Students;
 
 const std::string tblStudent = "Student";
 const std::string tblStaff = "Staff";
@@ -25,7 +26,18 @@ std::string Accounts::encryptStr(const std::string& _someStr)
     return res;
 }
 
-ModifiableRecordPtr Accounts::getStudent(int _id)
+Students Accounts::getStudents(Records _studentRecords)
+{
+    std::vector<Accounts::Student> students {};
+    std::transform(_studentRecords.begin(), _studentRecords.end(), students.begin(), [&](const Record& record){
+        auto student = Accounts::Student(ModifiableRecord(tblStudent, dataBase, record));
+        return student;
+    });
+
+    return students;
+}
+
+StudentPtr Accounts::getStudent(int _id)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
 
@@ -33,10 +45,10 @@ ModifiableRecordPtr Accounts::getStudent(int _id)
     int res = c.executeChecked(formatStr("select * from {} where id = {}", tblStudent, _id));
     if (res != SQLITE_OK || c.getRecords().empty()) return nullptr;
 
-    return ModifiableRecord::makeUnique(tblStudent, dataBase, c.getRecords()[0]);
+    return Student::makeUnique(c.getRecords()[0]);
 }
 
-ModifiableRecordPtr Accounts::getStaff(int _id)
+StaffPtr Accounts::getStaff(int _id)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
 
@@ -44,10 +56,10 @@ ModifiableRecordPtr Accounts::getStaff(int _id)
     int res = c.executeChecked(formatStr("select * from {} where id = {}", tblStaff, _id));
     if (res != SQLITE_OK || c.getRecords().empty()) return nullptr;
 
-    return ModifiableRecord::makeUnique(tblStaff, dataBase, c.getRecords()[0]);
+    return Staff::makeUnique(c.getRecords()[0]);
 }
 
-ModifiableRecordPtr Accounts::getStaff(const std::string &_username)
+StaffPtr Accounts::getStaff(const std::string &_username)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
 
@@ -55,10 +67,10 @@ ModifiableRecordPtr Accounts::getStaff(const std::string &_username)
     int res = c.executeChecked(formatStr("select * from {} where username = ?", tblStaff), {_username});
     if (res != SQLITE_OK || c.getRecords().empty()) return nullptr;
 
-    return ModifiableRecord::makeUnique(tblStaff, dataBase, c.getRecords()[0]);
+    return Staff::makeUnique(c.getRecords()[0]);
 }
 
-ModifiableRecordPtr Accounts::studentAttemptLogin(int _id, const std::string& _rawPass)
+StudentPtr Accounts::studentAttemptLogin(int _id, const std::string& _rawPass)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
 
@@ -71,7 +83,7 @@ ModifiableRecordPtr Accounts::studentAttemptLogin(int _id, const std::string& _r
     return getStudent(std::stoi(c.getRecords()[0]["id"]));
 }
 
-ModifiableRecordPtr Accounts::staffAttemptLogin(const std::string& _user, const std::string& _rawPass)
+StaffPtr Accounts::staffAttemptLogin(const std::string& _user, const std::string& _rawPass)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
 
@@ -84,7 +96,7 @@ ModifiableRecordPtr Accounts::staffAttemptLogin(const std::string& _user, const 
     return getStaff(std::stoi(c.getRecords()[0]["id"]));
 }
 
-ModifiableRecordPtr Accounts::createStudent(char _type, const std::string& _accountOwner)
+StudentPtr Accounts::createStudent(char _type, const std::string& _accountOwner)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READWRITE);
 
@@ -101,7 +113,7 @@ ModifiableRecordPtr Accounts::createStudent(char _type, const std::string& _acco
     return getStudent(std::stoi(c.getRecords()[0]["seq"]));
 }
 
-ModifiableRecordPtr Accounts::createStaff(const std::string &_user, const std::string &_accountOwner)
+StaffPtr Accounts::createStaff(const std::string &_user, const std::string &_accountOwner)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READWRITE);
 
@@ -118,32 +130,32 @@ ModifiableRecordPtr Accounts::createStaff(const std::string &_user, const std::s
     return getStaff(std::stoi(c.getRecords()[0]["seq"]));
 }
 
-RecordPtr Accounts::removeStudent(int _id)
+StudentPtr Accounts::removeStudent(int _id)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READWRITE);
 
     // Get record of Student to make sure it exists
-    RecordPtr record = getStudent(_id);
-    if (record == nullptr) return nullptr;
+    StudentPtr student = getStudent(_id);
+    if (student == nullptr) return nullptr;
 
     // Remove student
     int res = c.executeChecked(formatStr("delete from {} where id = {}", tblStudent, _id));
     if (res != SQLITE_OK) return nullptr;
 
-    return record;
+    return student;
 }
 
-RecordPtr Accounts::removeStaff(int _id)
+StaffPtr Accounts::removeStaff(int _id)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READWRITE);
 
     // Get record of Staff to make sure it exists
-    RecordPtr record = getStaff(_id);
-    if (record == nullptr) return nullptr;
+    StaffPtr staff = getStaff(_id);
+    if (staff == nullptr) return nullptr;
 
     // Remove staff
     int res = c.executeChecked(formatStr("delete from {} where id = {}", tblStaff, _id));
     if (res != SQLITE_OK) return nullptr;
 
-    return record;
+    return staff;
 }
