@@ -9,6 +9,7 @@
 #include <unordered_map>
 #include <string>
 #include <memory>
+#include <algorithm>
 
 #include "vendor/sqlite3.h"
 
@@ -71,6 +72,7 @@ namespace SQLiteInterface {
 
     class ModifiableRecord : public Record {
         public:
+            ModifiableRecord() = default;
             explicit ModifiableRecord(const Record& _record, const std::string& _tableName, const std::string& _databaseName);
             ~ModifiableRecord();
 
@@ -85,6 +87,17 @@ namespace SQLiteInterface {
             [[nodiscard]] Fields GetModifiableFields() const;
             [[nodiscard]] std::string sourceTable() const { return tablename; }
             [[nodiscard]] std::string sourceDatabase() const { return database; }
+
+            template<typename T>
+            static std::vector<T> makeRecords(const std::vector<Record>& _records)
+            {
+                std::vector<T> casted {};
+                std::transform(_records.begin(), _records.end(), casted.begin(), [](const Record& r){
+                    return T(r);
+                });
+
+                return casted;
+            }
 
         protected:
             Fields modifiableFields {};
@@ -151,7 +164,21 @@ namespace SQLiteInterface {
 
     };
 
+    /**
+     * Const strings for Tables In Database
+     */
 
+    const std::string tblStudent = "Student";
+    const std::string tblStaff = "Staff";
+
+    const std::string tblGroup = "StudentGroup";
+    const std::string tblStudentLinkGroup = "StudentGroupPair";
+    const std::string tblModule = "Module";
+    const std::string tblModuleLinkGroup = "ModuleGroupPair";
+
+    const std::string tblSession = "Session";
+    const std::string tblRoom = "Room";
+    const std::string tblAttendance = "Attendance";
 }
 
 #endif //TIMETABLINGAPP_SQLITEINTERFACE_H
