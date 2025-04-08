@@ -3,9 +3,6 @@
 //
 #include "TimetableAPI.h"
 
-#include "Group.h"
-#include "Accounts/User.h"
-
 #include <sstream>
 #include <iterator>
 #include <algorithm>

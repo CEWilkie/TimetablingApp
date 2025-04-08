@@ -4,8 +4,6 @@
 
 #include "Session.h"
 
-#include <algorithm>
-
 using namespace Timetabling::Sessions;
 
 Session::Session(const SQLiteInterface::Record &_record) : ModifiableRecord(

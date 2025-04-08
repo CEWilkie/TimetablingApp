@@ -4,12 +4,6 @@
 
 #include "../TimetableAPI.h"
 
-#include "Module.h"
-
-#include <sstream>
-#include <algorithm>
-#include <iterator>
-
 using namespace Timetabling;
 
 Modules::ModulePtr Modules::createModule(const std::string& _moduleName)

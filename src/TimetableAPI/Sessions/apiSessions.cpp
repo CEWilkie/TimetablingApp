@@ -4,12 +4,6 @@
 
 #include "../TimetableAPI.h"
 
-#include "Session.h"
-#include "Accounts/User.h"
-
-#include <unordered_map>
-#include <memory>
-
 using namespace Timetabling;
 
 using enum Sessions::Type;

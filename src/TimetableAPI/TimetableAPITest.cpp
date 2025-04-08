@@ -2,18 +2,15 @@
 // Created by cew05 on 05/04/2025.
 //
 
-#include <ctime>
 #include "TimetableAPI.h"
-
-
 
 bool Timetabling::Test::testDateFunctions()
 {
     using namespace Time;
 
-    tm academicYear = getAcademicStart(nullptr);
-    printf("Academic Year Start %s", asctime(&academicYear));
-    tm date = tm{0,0,0,15,9,125};
+    QDateTime academicYear = getAcademicStart(nullptr);
+    printf("Academic Year Start %s", academicYear.toString().toStdString().c_str());
+    QDateTime date = QDateTime::fromString("11-09-2025", "dd-MM-yyyy");
     academicYear = getAcademicStart(&date);
     printf("Academic Year is %s", getTimeString(academicYear).c_str());
 
@@ -30,26 +27,24 @@ bool Timetabling::Test::testModuleFunctions()
 
     dataBase = SQLiteInterface::timetableTest;
 
-    RecordPtr moduleRecord;
-    ModifiableRecordPtr modiModuleRecord;
+    ModulePtr module, moduleTwo;
 
     {
-        moduleRecord = createModule("TestModule");
-        printf("%s\n", (moduleRecord == nullptr ? "Failed to create Module" : (*moduleRecord)["name"]));
+        module = createModule("TestModule");
+        printf("%s\n", (module == nullptr ? "Failed to create Module" : module->name().c_str()));
 
-        moduleRecord = removeModule(std::stoi((*moduleRecord)["id"]));
-        printf("%s\n", (moduleRecord == nullptr ? "Failed to remove Module" : (*moduleRecord)["name"]));
+        module = removeModule(module->id());
+        printf("%s\n", (module == nullptr ? "Failed to remove Module" : module->name().c_str()));
     }
 
     {
-        moduleRecord = createModule("MyTestModule");
-        printf("%s\n", (moduleRecord == nullptr ? "Failed to create Module" : (*moduleRecord)["name"]));
+        module = createModule("MyTestModule");
+        printf("%s\n", (module == nullptr ? "Failed to create Module" : module->name().c_str()));
 
-        moduleRecord = getModule(std::stoi((*moduleRecord)["id"]));
-        modiModuleRecord = getModifiable(moduleRecord);
-        std::string val = modiModuleRecord->Set("name", "UpdatedModuleName");
-        printf("Updated from: %s\n", val.c_str());
-        modiModuleRecord->PushUpdate();
+        moduleTwo = getModule(module->id());
+        bool res = moduleTwo->Set("name", "UpdatedModuleName");
+        printf("Updated name %s\n", (res ? "Succeeded" : "Failed"));
+        moduleTwo->PushUpdate();
     }
 
     dataBase = SQLiteInterface::timetable;

@@ -6,9 +6,19 @@
 #define TIMETABLINGAPP_TIMETABLEAPI_H
 
 #include "SQLiteInterface.h"
+
 #include "Accounts/apiAccounts.h"
-#include "Management/apiManagement.h"
+#include "Accounts/User.h"
+
+#include "Modules/apiModules.h"
+#include "Modules/Module.h"
+
+#include "Groups/apiGroups.h"
+#include "Groups/Group.h"
+
 #include "Sessions/apiSessions.h"
+#include "Sessions/Session.h"
+
 #include "Time/apiTime.h"
 
 #include <format>
