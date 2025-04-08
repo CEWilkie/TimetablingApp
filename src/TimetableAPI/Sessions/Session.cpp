@@ -4,6 +4,8 @@
 
 #include "Session.h"
 
+#include <algorithm>
+
 using namespace Timetabling::Sessions;
 
 Session::Session(const SQLiteInterface::Record &_record) : ModifiableRecord(
@@ -14,6 +16,16 @@ Session::Session(const SQLiteInterface::ModifiableRecord &_record) : ModifiableR
 {}
 
 Session::~Session() = default;
+
+Sessions Session::makeSessions(SQLiteInterface::Records& _records)
+{
+    Sessions sessions;
+    std::transform(_records.begin(), _records.end(), sessions.begin(), [](Record& r){
+        return Session(r);
+    });
+
+    return sessions;
+}
 
 bool Session::setStaff(int _id)
 {

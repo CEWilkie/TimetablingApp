@@ -14,6 +14,8 @@ namespace Timetabling::Sessions {
             explicit Session(const ModifiableRecord& _record);
             ~Session();
 
+            static Sessions makeSessions(Records& _records);
+
             // Update values
             bool setStaff(int _id);
             bool setRoom(int _id);
