@@ -8,13 +8,11 @@
 #include "TimetableAPI.h"
 
 namespace Timetabling::Sessions {
-    class Session : ModifiableRecord {
+    class Session : public ModifiableRecord {
         public:
             explicit Session(const Record& _record);
             explicit Session(const ModifiableRecord& _record);
             ~Session();
-
-            static Sessions makeSessions(Records& _records);
 
             // Update values
             bool setStaff(int _id);

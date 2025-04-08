@@ -3,11 +3,12 @@
 //
 
 #include "../TimetableAPI.h"
-#include "apiSessions.h"
+
 #include "Session.h"
+#include "Accounts/User.h"
 
 #include <unordered_map>
-#include <QTime>
+#include <memory>
 
 using namespace Timetabling;
 
@@ -85,7 +86,7 @@ Sessions::Sessions Sessions::getSessions()
 
     // Create Sessions from Records
     Records records = c.getRecords();
-    return Session::makeSessions(records);
+    return Session::makeRecords<Session>(records);
 }
 
 Sessions::Sessions Sessions::getGroupSessions(int _groupID)
@@ -97,7 +98,7 @@ Sessions::Sessions Sessions::getGroupSessions(int _groupID)
 
     // Create Sessions from Records
     Records records = c.getRecords();
-    return Session::makeSessions(records);
+    return Session::makeRecords<Session>(records);
 }
 
 Sessions::Sessions Sessions::getStudentSessions(int _studentID)
@@ -110,7 +111,7 @@ Sessions::Sessions Sessions::getStudentSessions(int _studentID)
 
     // Create Sessions from Records
     Records records = c.getRecords();
-    return Session::makeSessions(records);
+    return Session::makeRecords<Session>(records);
 }
 
 Sessions::Sessions Sessions::getStaffSessions(int _staffID)
@@ -122,7 +123,7 @@ Sessions::Sessions Sessions::getStaffSessions(int _staffID)
 
     // Create Sessions from Records
     Records records = c.getRecords();
-    return Session::makeSessions(records);
+    return Session::makeRecords<Session>(records);
 }
 
 Sessions::Sessions Sessions::getRoomSessions(int _roomID)
@@ -134,22 +135,17 @@ Sessions::Sessions Sessions::getRoomSessions(int _roomID)
 
     // Create Sessions from Records
     Records records = c.getRecords();
-    return Session::makeSessions(records);
+    return Session::makeRecords<Session>(records);
 }
 
 bool Sessions::sessionOccured(int _id)
 {
-    Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
-
     SessionPtr session = getSession(_id);
-    QDateTime QstartTime = session->startTime();
-    time_t startTime_t = (time_t)QstartTime.toSecsSinceEpoch();
-    tm startTime = *localtime(&startTime_t);
 
-    // Check if it is the next day
-    tm sessionStartDay = Time::normaliseDate(&startTime);
-    tm today = Time::normaliseDate(nullptr);
-    return (mktime(&sessionStartDay) < mktime(&today));
+    // Amount of times Midnight hit between Start and End -> Days
+    QDateTime sessionStart = session->startTime();
+    QDateTime now = Time::makeSafeDate(nullptr);
+    return sessionStart.daysTo(now) > 0;
 }
 
 void Sessions::setAttendance(int _studentID, int _sessionID, char _attendance)

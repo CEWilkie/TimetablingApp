@@ -17,16 +17,6 @@ Session::Session(const SQLiteInterface::ModifiableRecord &_record) : ModifiableR
 
 Session::~Session() = default;
 
-Sessions Session::makeSessions(SQLiteInterface::Records& _records)
-{
-    Sessions sessions;
-    std::transform(_records.begin(), _records.end(), sessions.begin(), [](Record& r){
-        return Session(r);
-    });
-
-    return sessions;
-}
-
 bool Session::setStaff(int _id)
 {
     return Set("staffID", std::to_string(_id));
