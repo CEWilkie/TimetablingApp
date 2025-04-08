@@ -27,84 +27,17 @@ namespace SQLiteInterface {
     };
     using enum Types;
 
-    // Typedef return types
-    class Record;
-    class ModifiableRecord;
-    typedef std::vector<Record> Records;
-    typedef std::vector<ModifiableRecord> ModifiableRecords;
-    typedef std::unique_ptr<Record> RecordPtr;
-    typedef std::unique_ptr<ModifiableRecord> ModifiableRecordPtr;
-
-    /**
-     *
-     */
-
-    class Table {
-        public:
-            typedef std::string fieldName;
-            typedef std::pair<fieldName, Types> field;
-            typedef std::vector<field> fields;
-            typedef std::vector<fieldName> fieldNames;
-            typedef std::vector<Types> fieldTypes;
-
-            typedef std::string value;
-            typedef std::vector<value> values;
-
-            // Constructors
-            Table(const std::string& _dbPath, const std::string& _tableName);
-            ~Table() = default;
-
-            // Functions for sqlite db interactions
-            void SetMaxReturn(int _maxReturn = 100);
-            void JoinTable(const Table& _table, bool _join);
-            bool Create(values &_recordValues) const;
-            bool Delete(int _recordID) const;
-            bool Update(int _recordID, const fieldNames& _updateFields, const values& _newValues) const;
-            Records Fetch(const fieldNames &_retrieveFields, const fields &_searchFields,
-                          const values &_searchValues) const;
-            ModifiableRecords FetchModifiable(const fieldNames &_retrieveFields, const fields &_searchFields,
-                                              const values &_searchValues) const;
-
-            // Data Retrieval
-            [[nodiscard]] int GetIndexOfField(const fieldName& _field) const;
-
-        protected:
-            std::string dbPath;
-            std::string tableName;
-
-            fieldNames dataFieldNames;
-            fieldTypes dataFieldTypes;
-            std::unordered_map<std::string, int> fieldIndexes;
-            int maxReturn = 100;
-
-            std::vector<std::string> joinedTables {};
-    };
-
-    static Table STUDENT = Table(users, "Student");
-    static Table STAFF = Table(users, "Staff");
-
-    // Timetabling Tables
-    static Table MODULES = Table(timetable, "Modules");
-    static Table GROUPS = Table(timetable, "Groups");
-    static Table MODULEGROUPS = Table(timetable, "ModuleGroups");
-    static Table LESSONS = Table(timetable, "Lessons");
-
     /**
      *
      */
 
     class Record {
-        protected:
-            Table::fieldNames fieldNames;
-            Table::values fieldValues;
-
-            std::unordered_map<std::string, int> fieldIndexes {};
-
-            int GetIndex(const Table::fieldName& _fieldName) const;
-
         public:
+            typedef std::vector<std::string> Fields;
+            typedef std::vector<std::string> Values;
+
             Record() = default;
-            Record(const Table::fieldNames& _fieldNames, const Table::values& _fieldValues);
+            Record(const Fields& _fieldNames, const Values& _fieldValues);
             ~Record() = default;
 
             // Comparison
@@ -112,15 +45,23 @@ namespace SQLiteInterface {
             bool operator!=(const Record& _record) const;
 
             // Specific Data Retrieval
-            const char* operator[] (const Table::fieldName& _fieldName) const;
+            const char* operator[] (const std::string& _fieldName) const;
             const char* operator[] (int _index) const;
-            Table::value Get(const Table::fieldName& _fieldName) const;
-            Table::value Get(int _index) const;
+            std::string Get(const std::string& _fieldName) const;
+            std::string Get(int _index) const;
 
             // Data Retrieval
-            [[nodiscard]] Table::fieldNames GetFields() const { return fieldNames; }
-            [[nodiscard]] Table::values GetValues() const { return fieldValues; }
+            [[nodiscard]] Fields GetFields() const { return fieldNames; }
+            [[nodiscard]] Values GetValues() const { return fieldValues; }
             [[nodiscard]] unsigned Size() const { return fieldNames.size(); }
+
+        protected:
+            Fields fieldNames;
+            Values fieldValues;
+
+            std::unordered_map<std::string, int> fieldIndexes {};
+
+            int GetIndex(const std::string& _fieldName) const;
     };
 
 
@@ -129,39 +70,41 @@ namespace SQLiteInterface {
      */
 
     class ModifiableRecord : public Record {
+        public:
+            explicit ModifiableRecord(const Record& _record, const std::string& _tableName, const std::string& _databaseName);
+            ~ModifiableRecord();
+
+            // Data update functions
+            bool Set(const std::string& _fieldName, const std::string& _value);
+            bool Set(int _index, const std::string& _value);
+            void MarkToDelete();
+
+            // Immediately Update Record in Table
+            bool PushUpdate();
+
+            [[nodiscard]] Fields GetModifiableFields() const;
+            [[nodiscard]] std::string sourceTable() const { return tablename; }
+            [[nodiscard]] std::string sourceDatabase() const { return database; }
+
         protected:
+            Fields modifiableFields {};
             bool deleteRecord = false;
             bool oldData = false;
-            const Table* table {};
             std::string tablename;
             std::string database;
-            Table::fieldNames modifiableFields {};
+
+            int err { SQLITE_OK };
+            std::string errMsg;
 
             bool updateDelete();
             bool updateValues();
-
-        public:
-            ModifiableRecord() : Record() {}
-            explicit ModifiableRecord(const Table& _table, const Record& _record) : Record(_record) {
-                // takes in record data and what table the record is from
-                table = &_table;
-            }
-            ModifiableRecord(const std::string& _tableName, const std::string& _databaseName, const Record& _record);
-            static ModifiableRecordPtr makeUnique(const std::string& _tableName, const std::string& _databaseName, const Record& _record);
-
-            // Data update functions
-            Table::value Set(const Table::fieldName& _fieldName, const Table::value& _value);
-            Table::value Set(int _index, const Table::value& _value);
-            void MarkToDelete() { deleteRecord = true; oldData = true; };
-
-            // Update Record in Table
-            bool PushUpdate();
-
-            [[nodiscard]] Table::fieldNames GetModifiableFields() const;
-            [[nodiscard]] std::string sourceTable() const { return tablename; }
-            [[nodiscard]] std::string sourceDatabase() const { return database; }
     };
 
+    // Typedef return types
+    typedef std::vector<Record> Records;
+    typedef std::vector<ModifiableRecord> ModifiableRecords;
+    typedef std::unique_ptr<Record> RecordPtr;
+    typedef std::unique_ptr<ModifiableRecord> ModifiableRecordPtr;
 
     /*
      * Interface to simplify the usage of sqlite's functions/api.
@@ -174,7 +117,7 @@ namespace SQLiteInterface {
             ~Connection();
 
             // SQL Execution
-            int executeChecked(const std::string& _function, const Table::values& _values);
+            int executeChecked(const std::string& _function, const Record::Values& _values);
             int executeChecked(const std::string& _function) { return executeChecked(_function, {}); }
             int executeUnchecked(const std::string& _function);
 
