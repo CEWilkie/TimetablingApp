@@ -71,7 +71,7 @@ ModifiableRecordPtr Groups::getModifiable(const SQLiteInterface::RecordPtr& _rec
     return ModifiableRecord::makeUnique(tblGroup, dataBase, *_record);
 }
 
-Records Groups::getGroupStudents(int _groupID)
+std::vector<Accounts::Student> Groups::getGroupStudents(int _groupID)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
 
@@ -81,7 +81,14 @@ Records Groups::getGroupStudents(int _groupID)
     int res = c.executeChecked(formatStr(sql, tblStudent, StudentToGroup, _groupID));
     if (res != SQLITE_OK) return {};
 
-    return c.getRecords();
+    Records records = c.getRecords();
+    std::vector<Accounts::Student> students {};
+    std::transform(records.begin(), records.end(), students.begin(), [&](const Record& record){
+       auto student = Accounts::Student(ModifiableRecord(tblStudent, dataBase, record));
+       return student;
+    });
+
+    return students;
 }
 
 bool Groups::addStudentsToGroup(std::vector<int>& _studentIDs, int _groupID)

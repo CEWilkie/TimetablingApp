@@ -4,6 +4,8 @@
 
 #include <algorithm>
 #include "../TimetableAPI.h"
+#include "apiAccounts.h"
+
 
 using namespace Timetabling::Accounts;
 
@@ -100,13 +102,14 @@ void User::deleteAccount()
 }
 
 
-
-
-
-
-
 Student::Student(const ModifiableRecord& _record) : User(_record)
 {}
+
+StudentPtr Student::makeUnique(const SQLiteInterface::Record &_record)
+{
+    ModifiableRecord record = ModifiableRecord("Student", dataBase, _record);
+    return std::make_unique<Student>(record);
+}
 
 bool Student::setType(char _newType)
 {
@@ -143,6 +146,12 @@ double Student::attendance()
 
 Staff::Staff(const ModifiableRecord &_record) : User(_record)
 {}
+
+StaffPtr Staff::makeUnique(const SQLiteInterface::Record &_record)
+{
+    ModifiableRecord record = ModifiableRecord("Staff", dataBase, _record);
+    return std::make_unique<Staff>(record);
+}
 
 bool Staff::setUsername(const std::string &_newUser)
 {

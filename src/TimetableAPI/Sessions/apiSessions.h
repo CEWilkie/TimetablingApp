@@ -6,6 +6,7 @@
 #define TIMETABLINGAPP_APISESSIONS_H
 
 #include <QTime>
+#include <QDateTime>
 
 namespace Timetabling::Time {
     // defs
@@ -26,7 +27,14 @@ namespace Timetabling::Time {
     tm getWeekStart(const tm* _someDate);
     tm getWeekStart(int _academicYearStart, int _academicWeek);
 
+    // Time to String Conversions
     std::string getTimeString(const tm& _someDate);
+    std::string getTimeString(const QDateTime& _someDate);
+    std::string getDurationStr(const QTime& _someTime);
+
+    // String to Time conversions
+    QDateTime getDateTime(const std::string& _timeStr);
+    QTime getDuration(const std::string& _timeStr);
 }
 
 namespace Timetabling::Sessions {
@@ -36,10 +44,13 @@ namespace Timetabling::Sessions {
         laboratory, seminar, groupMeeting, onlineMeeting, tutorial, lecture
     };
     std::string getSessionType(Type _type);
+    enum Attended {
+        notOccured = 'N', unauthAbsent = 'U', authAbsent = 'A', present = 'P'
+    };
 
     // Session retrieval / Creation
     ModifiableRecordPtr createSession(int _moduleID, int _groupID, int _staffID, Type _type, int _roomID,
-                                      tm *_startTime, QTime _duration);
+                                      QDateTime _startTime, QTime _duration);
     RecordPtr removeSession(int _id);
     RecordPtr getSession(int _id);
     Records getSessions();
@@ -49,6 +60,11 @@ namespace Timetabling::Sessions {
     Records getStudentSessions(int _studentID);
     Records getStaffSessions(int _staffID);
     Records getRoomSessions(int _roomID);
+
+    bool sessionOccured(int _id);
+    void setAttendance(int _studentID, int _sessionID, char _attendance);
+    void markStudentAttendance(const std::vector<int>& _studentIDs, int _sessionID, char _attendance);
+    void setGroupAttendance(int _groupID, int _sessionID, char _attendance);
 }
 
 #endif //TIMETABLINGAPP_APISESSIONS_H
