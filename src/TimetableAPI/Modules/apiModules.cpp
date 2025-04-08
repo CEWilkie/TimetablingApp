@@ -2,18 +2,17 @@
 // Created by cew05 on 05/04/2025.
 //
 
+#include "../TimetableAPI.h"
+
+#include "Module.h"
+
 #include <sstream>
 #include <algorithm>
 #include <iterator>
-#include "../TimetableAPI.h"
 
 using namespace Timetabling;
 
-const std::string tblModule = "Module";
-const std::string StudentToGroup = "StudentGroupPair";
-const std::string ModuleToGroup = "ModuleGroupPair";
-
-ModifiableRecordPtr Modules::createModule(const std::string& _moduleName)
+Modules::ModulePtr Modules::createModule(const std::string& _moduleName)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READWRITE);
 
@@ -23,16 +22,12 @@ ModifiableRecordPtr Modules::createModule(const std::string& _moduleName)
 
     // Success, return Modifiable Record of new module
     res = c.executeChecked(formatStr("select * from {} where name = ?", tblModule), {_moduleName});
-    if (res == SQLITE_OK && !c.getRecords().empty())
-    {
-        ModifiableRecord record = ModifiableRecord(tblModule, dataBase, c.getRecords()[0]);
-        return std::make_unique<ModifiableRecord>(record);
-    }
+    if (res != SQLITE_OK || !c.getRecords().empty()) return nullptr;
 
-    return nullptr;
+    return std::make_unique<Module>(c.getRecords()[0]);
 }
 
-RecordPtr Modules::removeModule(int _id)
+Modules::ModulePtr Modules::removeModule(int _id)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READWRITE);
 
@@ -42,55 +37,61 @@ RecordPtr Modules::removeModule(int _id)
 
     int res = c.executeChecked(formatStr("delete from {} where id = {}", tblModule, _id));
     if (res != SQLITE_OK) return nullptr;
-    return record;
+
+    return std::make_unique<Module>(c.getRecords()[0]);
 }
 
-RecordPtr Modules::getModule(int _id)
+Modules::ModulePtr Modules::getModule(int _id)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
 
     int res = c.executeChecked(formatStr("select * from {} where id = {}", tblModule, _id));
     if (res != SQLITE_OK || c.getRecords().empty()) return nullptr;
 
-    return std::make_unique<Record>(c.getRecords()[0]);
+    return std::make_unique<Module>(c.getRecords()[0]);
 }
 
-Records Modules::getModules() {
+Modules::ModulePtr Modules::getModule(const std::string &_name)
+{
+    Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
+
+    int res = c.executeChecked(formatStr("select * from {} where name = ?", tblModule), {_name});
+    if (res != SQLITE_OK || c.getRecords().empty()) return nullptr;
+
+    return std::make_unique<Module>(c.getRecords()[0]);
+}
+
+Modules::Modules Modules::getModules() {
     Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
 
     int res = c.executeChecked(formatStr("select * from {}", tblModule));
     if (res != SQLITE_OK) return {};
 
-    return c.getRecords();
+    return Module::makeRecords<Module>(c.getRecords());
 }
 
-ModifiableRecordPtr Modules::getModifiable(const SQLiteInterface::RecordPtr& _record)
-{
-    return ModifiableRecord::makeUnique(tblModule, dataBase, *_record);
-}
-
-Records Modules::getStudentModules(int _studentID)
+Modules::Modules Modules::getStudentModules(int _studentID)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
 
     // Build double nested fetch (yikes)
     std::string nested("select moduleID from {} where groupID in (select groupID from {} where studentID = {})");
-    nested = formatStr(nested, ModuleToGroup, StudentToGroup, _studentID);
+    nested = formatStr(nested, tblModuleLinkGroup, tblStudentLinkGroup, _studentID);
     int res = c.executeChecked(formatStr("select * from {} where id in ({})", tblModule, nested));
     if (res != SQLITE_OK) return {};
 
-    return c.getRecords();
+    return Module::makeRecords<Module>(c.getRecords());
 }
 
-Records Modules::getGroupModules(int _groupID)
+Modules::Modules Modules::getGroupModules(int _groupID)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
 
-    std::string nested = formatStr("select moduleID from {} where groupID = {}", ModuleToGroup, _groupID);
+    std::string nested = formatStr("select moduleID from {} where groupID = {}", tblModuleLinkGroup, _groupID);
     int res = c.executeChecked(formatStr("select * from {} where id in ({})", tblModule, nested));
     if (res != SQLITE_OK) return {};
 
-    return c.getRecords();
+    return Module::makeRecords<Module>(c.getRecords());
 }
 
 bool Modules::addModuleToGroup(const Record &_module, const Record &_group)
@@ -101,7 +102,7 @@ bool Modules::addModuleToGroup(const Record &_module, const Record &_group)
     std::string idGr = _group["id"], idMo = _module["id"];
 
     const std::string sql = "insert into {} (name, groupID, moduleID) values (?, {}, {})";
-    int res = c.executeChecked(formatStr(sql, ModuleToGroup, idGr, idMo), {name});
+    int res = c.executeChecked(formatStr(sql, tblModuleLinkGroup, idGr, idMo), {name});
     return res == SQLITE_OK;
 }
 
@@ -110,7 +111,7 @@ bool Modules::removeModuleFromGroup(int _moduleID, int _groupID)
     Connection c = Connection(dataBase, SQLITE_OPEN_READWRITE);
 
     std::string sql = "delete from {} where groupID = {} and moduleID = {}";
-    int res = c.executeChecked(formatStr(sql, ModuleToGroup, _moduleID, _groupID));
+    int res = c.executeChecked(formatStr(sql, tblModuleLinkGroup, _moduleID, _groupID));
 
     return res == SQLITE_OK;
 }
