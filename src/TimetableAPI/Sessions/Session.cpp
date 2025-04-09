@@ -6,6 +6,8 @@
 
 using namespace Timetabling::Sessions;
 
+Session::Session() = default;
+
 Session::Session(const SQLiteInterface::Record &_record) : ModifiableRecord(
         _record, tblSession, dataBase)
 {}
@@ -56,19 +58,19 @@ int Session::id()
     return getIntValue("id");
 }
 
-int Session::groupID()
+Timetabling::Groups::GroupPtr Session::group()
 {
-     return getIntValue("groupID");
+    return Groups::getGroup(getIntValue("groupID"));
 }
 
-int Session::moduleID()
+Timetabling::Modules::ModulePtr Session::module()
 {
-    return getIntValue("moduleID");
+    return Modules::getModule(getIntValue("moduleID"));
 }
 
-int Session::staffID()
+Timetabling::Accounts::StaffPtr Session::staff()
 {
-    return getIntValue("staffID");
+    return Accounts::getStaff(getIntValue("staffID"));
 }
 
 int Session::roomID()

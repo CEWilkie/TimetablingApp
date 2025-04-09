@@ -5,7 +5,6 @@
 #include "Timetable.h"
 
 using namespace Timetabling::Timetable;
-using namespace Timetabling::Sessions;
 
 Timetable::Timetable(int _week, int _year, const Sessions::Sessions &_allSessions)
 {
@@ -39,7 +38,7 @@ void Timetable::loadWeeklySessions()
     }
 }
 
-Sessions Timetable::getWeekSessions()
+Timetabling::Sessions::Sessions Timetable::getWeekSessions()
 {
     return weekSessions;
 }
@@ -49,6 +48,13 @@ void Timetable::setWeek(int _week)
     _week = std::max(_week, 1);
     _week = std::min(_week, 53);
     academicWeek = _week;
+
+    loadWeeklySessions();
+}
+
+void Timetable::incWeek(int _inc)
+{
+    academicWeek += _inc;
 
     loadWeeklySessions();
 }
@@ -66,6 +72,13 @@ QDateTime Timetable::getWeekStart()
 void Timetable::setYear(int _year)
 {
     academicYear = _year;
+
+    loadWeeklySessions();
+}
+
+void Timetable::incYear(int _inc)
+{
+    academicYear += _inc;
 
     loadWeeklySessions();
 }

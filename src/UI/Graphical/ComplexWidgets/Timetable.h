@@ -2,16 +2,16 @@
 // Created by cew05 on 17/10/2024.
 //
 
-#ifndef TIMETABLINGAPP_TIMETABLE_H
+#ifndef TIMETABLINGAPP_TIMETABLEWIDGET_H
 #define TIMETABLINGAPP_TIMETABLE_H
 
 #include <ctime>
 
 #include "BaseContainerWidget.h"
-#include "../QInclude.h"
-#include "../../Timetabling/Lesson.h"
+#include "../../../GraphicalUI/QInclude.h"
+#include "../../../Timetabling/Lesson.h"
 
-class Timetable;
+class TimetableWidget;
 
 class TimetableSlot {
     private:
@@ -22,17 +22,19 @@ class TimetableSlot {
         QLabel* moduleLabel = new QLabel("MODULE_NAME_UNSET", base->get());
         QLabel* roomLabel = new QLabel("LOCATION_UNSET", base->get());
 
+        friend class TimetableWidget;
+
     public:
         explicit TimetableSlot(const SQLiteInterface::Lesson& _lessonRecord);
         ~TimetableSlot();
 
-        void AddToTimetableDisplay(Timetable* _timetable);
-        void RemoveFromTimetableDisplay(Timetable* _timetable);
+        void AddToTimetableDisplay(TimetableWidget* _timetable);
+        void RemoveFromTimetableDisplay(TimetableWidget* _timetable);
 };
 
 
 
-class Timetable {
+class TimetableWidget {
     private:
         // Lessons
         std::vector<std::unique_ptr<SQLiteInterface::Lesson>> weekLessons {};
@@ -57,8 +59,8 @@ class Timetable {
         void SetToCurrentWeek();
 
     public:
-        explicit Timetable(QWidget* _parentWidget);
-        ~Timetable();
+        explicit TimetableWidget(QWidget* _parentWidget);
+        ~TimetableWidget();
 
         void DisplayLessons();
         void ResetScroll();
@@ -68,6 +70,9 @@ class Timetable {
 
         [[nodiscard]] BaseWidget* GetBaseWidget() const { return base.get(); };
         [[nodiscard]] QTableWidget* GetTimetable() const { return timetableCanvas; };
+        [[nodiscard]] SQLiteInterface::Lesson* GetSelectedLesson() const;
+
+        [[nodiscard]] static tm GetAcademicYearFor(tm& _date);
 
         friend class TimetableSlot;
 
@@ -76,4 +81,4 @@ class Timetable {
 };
 
 
-#endif //TIMETABLINGAPP_TIMETABLE_H
+#endif //TIMETABLINGAPP_TIMETABLEWIDGET_H

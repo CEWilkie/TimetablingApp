@@ -42,6 +42,39 @@ namespace Timetabling
         bool testModuleFunctions();
         bool testGroupsFunctions();
     }
+
+    /*
+     * For an unknown reason at this time, Timetable cannot go into a separate .h file as with every other namespace
+     * declaration, as it results in class Timetable becoming an incomplete Type.
+     */
+
+    namespace Timetable {
+        class Timetable {
+            public:
+                explicit Timetable(const Sessions::Sessions& _sessions);
+                Timetable(int _week, int _year, const Sessions::Sessions& _allSessions);
+
+                // Load sessions for week
+                void loadWeeklySessions();
+                Sessions::Sessions getWeekSessions();
+
+                // Managing Timetable view
+                void setWeek(int _week);
+                void incWeek(int _inc);
+                void setYear(int _year);
+                void incYear(int _inc);
+                int getWeek();
+                int getYear();
+                QDateTime getWeekStart();
+
+            protected:
+                Sessions::Sessions weekSessions;
+                Sessions::Sessions allSessions;
+
+                int academicWeek {0};
+                int academicYear {2024};
+        };
+    }
 }
 
 #endif //TIMETABLINGAPP_TIMETABLEAPI_H

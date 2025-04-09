@@ -32,7 +32,7 @@ TimetableSlot::TimetableSlot(const Lesson& _lessonRecord) {
 
 TimetableSlot::~TimetableSlot() = default;
 
-void TimetableSlot::AddToTimetableDisplay(Timetable *_timetable) {
+void TimetableSlot::AddToTimetableDisplay(TimetableWidget *_timetable) {
     if (_timetable == nullptr) return;
 
     tm startTime = lesson->GetStartTime();
@@ -56,7 +56,7 @@ void TimetableSlot::AddToTimetableDisplay(Timetable *_timetable) {
 
 
 
-void TimetableSlot::RemoveFromTimetableDisplay(Timetable *_timetable) {
+void TimetableSlot::RemoveFromTimetableDisplay(TimetableWidget *_timetable) {
     if (_timetable == nullptr) return;
 
     tm startTime = lesson->GetStartTime();
@@ -70,7 +70,7 @@ void TimetableSlot::RemoveFromTimetableDisplay(Timetable *_timetable) {
     _timetable->timetableCanvas->setCellWidget(row, column, nullptr);
 }
 
-Timetable::Timetable(QWidget *_parentWidget) {
+TimetableWidget::TimetableWidget(QWidget *_parentWidget) {
     // Setup timetable ui widgets
     base->get()->setParent(_parentWidget);
     base->addWidget(prevWeek, 0, 0, 2, 1, Qt::AlignRight);
@@ -115,31 +115,30 @@ Timetable::Timetable(QWidget *_parentWidget) {
     QObject::connect(resetWeek, &QPushButton::clicked, [this]{SetToCurrentWeek(); DisplayLessons();});
 }
 
-Timetable::~Timetable() = default;
+TimetableWidget::~TimetableWidget() = default;
 
-void Timetable::DisplayLessons() {
+void TimetableWidget::DisplayLessons() {
     // Remove current lessons
     for (auto& lesson : weekTimetabledLessons) {
         lesson->RemoveFromTimetableDisplay(this);
     }
     timetableCanvas->clearSpans();
 
-    CreateTimeslots();
-
     // populate timetable with retrieved lessons for this week
+    CreateTimeslots();
     for (auto& lesson : weekTimetabledLessons) {
         lesson->AddToTimetableDisplay(this);
     }
 }
 
 
-void Timetable::ResetScroll() {
+void TimetableWidget::ResetScroll() {
     timetableCanvas->setCurrentCell(9, 0);
     timetableCanvas->verticalScrollBar()->setSliderPosition(9);
 }
 
 
-void Timetable::SetLessons(const std::vector<Lesson>& _lessons) {
+void TimetableWidget::SetLessons(const std::vector<Lesson>& _lessons) {
     weekLessons.clear();
 
     // Add in new lessons
@@ -148,17 +147,23 @@ void Timetable::SetLessons(const std::vector<Lesson>& _lessons) {
     }
 }
 
-void Timetable::CreateTimeslots() {
+void TimetableWidget::CreateTimeslots() {
     weekTimetabledLessons.clear();
 
     for (auto& lesson : weekLessons) {
         tm startTime = lesson->GetStartTime();
         time_t lessonStart = mktime(&startTime);
+//        printf("weekstart: %s\n", asctime(&weekStart));
 
         // ensure lesson is scheduled for the current displayed week
         time_t weekStart_t = mktime(&weekStart);
-        if (lessonStart < weekStart_t || lessonStart > weekStart_t + time_t(7 * 60 * 60 * 24))
+        double secondsSinceWeekStart = std::difftime(lessonStart, weekStart_t);
+        if (lessonStart < weekStart_t || secondsSinceWeekStart >= (7 * 60 * 60 * 24)) {
+//            printf("lesson: %s %f\n",  asctime(&startTime), secondsSinceWeekStart);
             continue;
+        }
+
+//        printf("lesson: %s\n",  asctime(&startTime));
 
         // Create timeslot for lesson
         weekTimetabledLessons.push_back(std::make_unique<TimetableSlot>(*lesson));
@@ -166,7 +171,7 @@ void Timetable::CreateTimeslots() {
 }
 
 
-void Timetable::IncrementWeek(int _inc) {
+void TimetableWidget::IncrementWeek(int _inc) {
     if (week + _inc < 1) return;
     if (week + _inc > 53) return;
 
@@ -186,7 +191,7 @@ void Timetable::IncrementWeek(int _inc) {
 }
 
 
-void Timetable::UpdateWeekLabels() {
+void TimetableWidget::UpdateWeekLabels() {
     std::string label = "Academic Week " + std::to_string(week);
     timetableWeek->setText(label.c_str());
 
@@ -194,48 +199,31 @@ void Timetable::UpdateWeekLabels() {
     timetableWeekDate->setText(label.c_str());
 }
 
-void Timetable::SetToCurrentWeek() {
-//    tm testTm {0,0,0,5,7,124};
-//    time_t now = std::mktime(&testTm);
-    // taking current date
-    time_t now = std::time(nullptr);
 
-    // start date of year
-    tm *acYearStart = localtime(&now);
-    std::istringstream ss("01-08 00:00:00"); // first of august
-    ss >> std::get_time(acYearStart, "%d-%m %T");
-    time_t acYearStartTime = std::mktime(acYearStart);
+tm TimetableWidget::GetAcademicYearFor(tm& _date)
+{
+    return *localtime(nullptr);
+}
 
-    // difference of times returned in seconds, convert to days since august 1st
-    double daysSinceStart = std::difftime(now, acYearStartTime) / (60 * 60 * 24);
-    double rawDaysSinceStart = daysSinceStart;
+void TimetableWidget::SetToCurrentWeek() {
 
-    // If the number of days is negative, subtract a year to get previous calendar year.
-    if (daysSinceStart < 0) {
-        acYearStart->tm_year -= 1;
-        acYearStartTime = std::mktime(acYearStart);
-        daysSinceStart = std::difftime(now, acYearStartTime) / (60 * 60 * 24);
+}
+
+
+Lesson* TimetableWidget::GetSelectedLesson() const {
+    int row = timetableCanvas->currentRow();
+    int col = timetableCanvas->currentColumn();
+
+    for (const auto& lesson : weekLessons) {
+        tm startTime = lesson->GetStartTime();
+        int lessonRow = startTime.tm_hour;
+        int lessonCol = (startTime.tm_wday > 0) ? startTime.tm_wday - 1 : 6;
+
+        if (row != lessonRow) continue;
+        if (col != lessonCol) continue;
+
+        return lesson.get();
     }
 
-    // account for start date of week might be offset by some days (not monday)
-    if (acYearStart->tm_wday != 1) {
-        daysSinceStart += acYearStart->tm_wday - 1;
-    }
-
-    // set week
-    week = int(daysSinceStart / 7.0) + 1;
-
-    auto t = acYearStartTime + time_t(rawDaysSinceStart*60*60*24);
-    auto seconds = time_t((rawDaysSinceStart - (int)rawDaysSinceStart) * 60 * 60 * 24);
-    now = now - seconds;
-
-    weekStart = *localtime(&now);
-    if (weekStart.tm_wday != 1) {
-        int subDays = (weekStart.tm_wday > 0) ? weekStart.tm_wday - 1 : 6;
-        t -= subDays*60*60*24;
-        t -= seconds;
-        weekStart = *localtime(&t);
-    }
-
-    UpdateWeekLabels();
+    return nullptr;
 }

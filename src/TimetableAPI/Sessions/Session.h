@@ -10,6 +10,7 @@
 namespace Timetabling::Sessions {
     class Session : public ModifiableRecord {
         public:
+            Session();
             explicit Session(const Record& _record);
             explicit Session(const ModifiableRecord& _record);
             ~Session();
@@ -22,9 +23,9 @@ namespace Timetabling::Sessions {
 
             // Retrieval
             int id();
-            int groupID();
-            int moduleID();
-            int staffID();
+            Groups::GroupPtr group();
+            Modules::ModulePtr module();
+            Accounts::StaffPtr staff();
             int roomID();
             Type type();
             QDateTime startTime();
