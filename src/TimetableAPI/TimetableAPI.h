@@ -19,6 +19,8 @@
 #include "Sessions/apiSessions.h"
 #include "Sessions/Session.h"
 
+#include "Sessions/Timetable.h"
+
 #include "Time/apiTime.h"
 
 #include <format>
