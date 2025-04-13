@@ -17,6 +17,7 @@ namespace Timetabling::Groups {
     GroupPtr removeGroup(int _id);
     GroupPtr getGroup(int _id);
     GroupPtr getGroup(const std::string& _name);
+    GroupPtr getStudentGroup(int _studentID);
     Groups getGroups();
 
     Accounts::Students getGroupStudents(int _groupID);

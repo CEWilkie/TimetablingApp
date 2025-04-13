@@ -28,7 +28,9 @@ Accounts::Students Accounts::getStudents(Records _studentRecords)
 {
     Students students {};
     std::transform(_studentRecords.begin(), _studentRecords.end(), students.begin(), [&](const Record& record){
-        auto student = Accounts::Student(record);
+        ModifiableRecord mRecord(record, tblStudent, dataBase);
+
+        Student student(record);
         return student;
     });
 
@@ -46,6 +48,16 @@ Accounts::StudentPtr Accounts::getStudent(int _id)
     // Make unique student
     Student student = Student(c.getRecords()[0]);
     return std::make_unique<Student>(student);
+}
+
+Accounts::Students Accounts::getStudents()
+{
+    Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
+
+    int res = c.executeChecked(formatStr("select * from {}", tblStudent));
+    if (res != SQLITE_OK) return {};
+
+    return getStudents(c.getRecords());
 }
 
 Accounts::StaffPtr Accounts::getStaff(int _id)
@@ -72,6 +84,17 @@ Accounts::StaffPtr Accounts::getStaff(const std::string &_username)
     // Make unique staff
     Staff staff = Staff(c.getRecords()[0]);
     return std::make_unique<Staff>(staff);
+}
+
+std::vector<Accounts::Staff> Accounts::getStaff()
+{
+    Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
+
+    // Ensure staff exists
+    int res = c.executeChecked(formatStr("select * from {}", tblStaff));
+    if (res != SQLITE_OK) return {};
+
+    return ModifiableRecord::makeRecords<Accounts::Staff>(c.getRecords());
 }
 
 Accounts::StudentPtr Accounts::studentAttemptLogin(int _id, const std::string& _rawPass)

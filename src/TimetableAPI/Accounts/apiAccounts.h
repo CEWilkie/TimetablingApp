@@ -20,8 +20,10 @@ namespace Timetabling::Accounts {
 
     Students getStudents(Records _studentRecords);
     StudentPtr getStudent(int _id);
+    Students getStudents();
     StaffPtr getStaff(int _id);
     StaffPtr getStaff(const std::string& _username);
+    std::vector<Staff> getStaff();
 
     StudentPtr studentAttemptLogin(int _id, const std::string& _rawPass);
     StaffPtr staffAttemptLogin(const std::string& _user, const std::string& _rawPass);

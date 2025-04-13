@@ -62,6 +62,18 @@ Groups::GroupPtr Groups::getGroup(const std::string &_name)
     return std::make_unique<Group>(c.getRecords()[0]);
 }
 
+Groups::GroupPtr Groups::getStudentGroup(int _studentID)
+{
+    Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
+
+    std::string sql = "select {}.* from {} join {} where groupID = id and studentID = ?";
+    int res = c.executeChecked(formatStr(sql, tblGroup, tblStudentLinkGroup, tblGroup, _studentID));
+    if (res != SQLITE_OK || c.getRecords().empty()) return nullptr;
+
+    // Make unique Group
+    return std::make_unique<Group>(c.getRecords()[0]);
+}
+
 Groups::Groups Groups::getGroups()
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
