@@ -177,6 +177,7 @@ namespace SQLiteInterface {
     const std::string tblModuleLinkGroup = "ModuleGroupPair";
 
     const std::string tblSession = "Session";
+    const std::string tblSessionType = "SessionType";
     const std::string tblRoom = "Room";
     const std::string tblAttendance = "Attendance";
 }

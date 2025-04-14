@@ -6,20 +6,54 @@
 
 using namespace Timetabling;
 
-using enum Sessions::Type;
-std::unordered_map<Sessions::Type, std::string> sessionTypeMap = std::unordered_map<Sessions::Type, std::string>(
-        {{laboratory, "Laboratory"}, {seminar, "Seminar"}, {groupMeeting, "Group Meeting"},
-        {onlineMeeting, "Virtual Meeting"}, {lecture, "Lecture"}, {tutorial, "Tutorial"}});
-
-std::string Sessions::getSessionType(Timetabling::Sessions::Type _type)
+RecordPtr Sessions::createSessionType(const std::string &_name)
 {
-    if (sessionTypeMap.count(_type) == 0)
-        return "";
-    else
-        return sessionTypeMap.at(_type);
+    Connection c = Connection(dataBase, SQLITE_OPEN_READWRITE);
+
+    // Create new Session Type
+    int res = c.executeChecked(formatStr("insert into {} (name) values (?)", tblSessionType), {_name});
+    if (res != SQLITE_OK) return nullptr;
+
+    // Get Session Type
+    return getSessionType(_name);
 }
 
-Sessions::SessionPtr Sessions::createSession(int _moduleID, int _groupID, int _staffID, Type _type, int _roomID,
+RecordPtr Sessions::removeSessionType(int _id)
+{
+    Connection c = Connection(dataBase, SQLITE_OPEN_READWRITE);
+
+    // Get Session Type from id
+    RecordPtr sessionType = getSessionType(_id);
+    if (sessionType == nullptr) return nullptr;
+
+    int res = c.executeChecked(formatStr("delete from {} where id = {}", tblSessionType, _id));
+    if (res != SQLITE_OK) return nullptr;
+
+    // Get Session Type
+    return sessionType;
+}
+
+RecordPtr Sessions::getSessionType(int _id)
+{
+    Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
+
+    int res = c.executeChecked(formatStr("select * from {} where id = {}", tblSessionType, _id));
+    if (res != SQLITE_OK || c.getRecords().empty()) return nullptr;
+
+    return std::make_unique<Record>(c.getRecords()[0]);
+}
+
+RecordPtr Sessions::getSessionType(const std::string &_name)
+{
+    Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
+
+    int res = c.executeChecked(formatStr("select * from {} where name = ?", tblSessionType), {_name});
+    if (res != SQLITE_OK || c.getRecords().empty()) return nullptr;
+
+    return std::make_unique<Record>(c.getRecords()[0]);
+}
+
+Sessions::SessionPtr Sessions::createSession(int _moduleID, int _groupID, int _staffID, int _type, int _roomID,
                                              QDateTime _startTime, QTime _duration)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READWRITE);

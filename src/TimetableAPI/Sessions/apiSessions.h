@@ -15,17 +15,17 @@ namespace Timetabling::Sessions {
     typedef std::vector<Session> Sessions;
     typedef std::unique_ptr<Session> SessionPtr;
 
-    enum Type {
-        laboratory, seminar, groupMeeting, onlineMeeting, tutorial, lecture
-    };
-    std::string getSessionType(Type _type);
+    RecordPtr createSessionType(const std::string& _name);
+    RecordPtr removeSessionType(int _id);
+    RecordPtr getSessionType(int _id);
+    RecordPtr getSessionType(const std::string& _name);
     enum Attended {
         notOccured = 'N', unauthAbsent = 'U', authAbsent = 'A', present = 'P'
     };
 
     // Session retrieval / Creation
-    SessionPtr createSession(int _moduleID, int _groupID, int _staffID, Type _type, int _roomID,
-                                      QDateTime _startTime, QTime _duration);
+    SessionPtr createSession(int _moduleID, int _groupID, int _staffID, int _type, int _roomID,
+                             QDateTime _startTime, QTime _duration);
     SessionPtr removeSession(int _id);
     SessionPtr getSession(int _id);
     Sessions getSessions();
