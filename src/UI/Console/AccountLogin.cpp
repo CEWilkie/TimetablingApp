@@ -10,7 +10,7 @@
  * Time
  */
 
-cmdResult ConsoleApplication::cmdDateInfo(const std::string &)
+cmdResult ConsoleApplication::cmdDateInfo(const Args&)
 {
     using namespace Timetabling::Time;
 
@@ -31,13 +31,21 @@ cmdResult ConsoleApplication::cmdDateInfo(const std::string &)
  * Account Login
  */
 
-cmdResult ConsoleApplication::cmdAttemptLogin(const std::string &_id)
+cmdResult ConsoleApplication::cmdAttemptLogin(const Args& _id)
 {
     using namespace Timetabling::Accounts;
 
-    // Requires argument (len 2 includes N0 and staff users should have a higher min length anwyay)
-    if (_id.length() < 2) {
+    // Requires argument
+    if (_id.empty())
+    {
         lastErrMsg = "Login requires a user ID (numerical or alphanumerical)";
+        return CMD_FAIL;
+    }
+
+    std::string idStr = _id.front();
+
+    if (idStr.length() < 2) {
+        lastErrMsg = "Insufficient id length. Minimum length of 2 is required";
         return CMD_FAIL;
     }
 
@@ -45,7 +53,7 @@ cmdResult ConsoleApplication::cmdAttemptLogin(const std::string &_id)
     bool staffLogin = false;
     try {
         // Take substr from 1 to avoid student type prefix
-        std::stoi(_id.substr(1));
+        std::stoi(idStr.substr(1));
     }
     catch (std::invalid_argument&) { staffLogin = true; }
 
@@ -57,12 +65,12 @@ cmdResult ConsoleApplication::cmdAttemptLogin(const std::string &_id)
     if (staffLogin)
     {
         // Attempt to find Staff with user and pass
-        currentUser = staffAttemptLogin(_id, password);
+        currentUser = staffAttemptLogin(idStr, password);
     }
     if (!staffLogin)
     {
         // Student login using int id, pass
-        int id = std::stoi(_id.substr(1));
+        int id = std::stoi(idStr.substr(1));
         currentUser = studentAttemptLogin(id, password);
     }
 
@@ -76,14 +84,14 @@ cmdResult ConsoleApplication::cmdAttemptLogin(const std::string &_id)
     return CMD_OK;
 }
 
-cmdResult ConsoleApplication::cmdLogout(const std::string &)
+cmdResult ConsoleApplication::cmdLogout(const Args&)
 {
     printf("Goodbye, %s!", currentUser->accountOwner().c_str());
     currentUser = nullptr;
     return CMD_OK;
 }
 
-cmdResult ConsoleApplication::cmdUpdatePassword(const std::string &_newpass)
+cmdResult ConsoleApplication::cmdUpdatePassword(const Args& _newpass)
 {
     if (currentUser == nullptr)
     {
@@ -91,13 +99,13 @@ cmdResult ConsoleApplication::cmdUpdatePassword(const std::string &_newpass)
         return CMD_WARN;
     }
 
-    if (_newpass.empty())
+    if (_newpass.empty() || _newpass.front().empty())
     {
         lastErrMsg = "You must provide a new password";
         return CMD_FAIL;
     }
 
-    if (!currentUser->setPassword(_newpass))
+    if (!currentUser->setPassword(_newpass.front()))
     {
         lastErrMsg = currentUser->getError().second;
         return CMD_FAIL;

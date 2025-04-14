@@ -27,82 +27,31 @@ cmdResult ConsoleApplication::checkPermissions()
     return CMD_OK;
 }
 
-cmdResult ConsoleApplication::cmdRegister(const std::string& _cmd)
+cmdResult ConsoleApplication::cmdRegister(const Args& _args)
 {
 //    cmdResult res = checkPermissions();
 //    if (res != CMD_OK) return res;
 
-    if (_cmd.empty())
+    if (_args.empty())
     {
-        lastErrMsg = "missing required argument <Account Type>";
+        lastErrMsg = "missing required argument <accountType>";
         return CMD_FAIL;
     }
 
-    size_t pos = _cmd.find(' ');
-    std::string accType = _cmd.substr(0, pos);
-    std::string cmd = _cmd.substr(pos+1);
+    // Retrieve account type from first argument
+    std::string accType = _args.front();
+    Args args = _args;
+    args.erase(args.begin(), args.begin()+1);
 
-    if (accType == "Student") return registerStudent(cmd);
-    else if (accType == "Staff") return registerStaff(cmd);
+    if (accType == "Student") return registerStudent(args);
+    else if (accType == "Staff") return registerStaff(args);
 
     // Unrecognised Account Type
     lastErrMsg = "Unrecognised account type <" + accType + ">. Please use either <Student> or <Staff>";
     return CMD_FAIL;
 }
 
-cmdResult parseAccountOwner(const std::string& _cmd, std::string& _owner)
-{
-    size_t start = _cmd.find("'");
-    size_t end = _cmd.find_last_of("'");
-
-    if (start == end) return CMD_FAIL;
-
-    _owner = _cmd.substr(start + 1, end-start - 1);
-    return CMD_OK;
-}
-
-cmdResult ConsoleApplication::registerStudent(const std::string &_cmd)
-{
-    using namespace Accounts;
-
-    // Retrieve Account Owner
-    std::string owner;
-    if (parseAccountOwner(_cmd, owner) != 0)
-    {
-        lastErrMsg = "Failed to parse Account Owner. Ensure account owner name is enclosed within ' characters";
-        return CMD_FAIL;
-    }
-
-    // Remove account owner arg
-    size_t pos = _cmd.find_last_of("'");
-    if (pos+3 > _cmd.size())
-    {
-        lastErrMsg = "Unsuitable argument format, expected: <studentType>";
-        return CMD_FAIL;
-    }
-    std::string cmd = _cmd.substr(pos+3, std::string::npos);
-
-    // Retrieve Student Type
-    char type = cmd[0];
-
-    printf(": %s [%c]", owner.c_str(), _cmd[pos+2]);
-
-//    StudentPtr student = createStudent(type, owner);
-//    if (student == nullptr)
-//    {
-//        lastErrMsg =
-//        return -1;
-//    }
-
-    return CMD_OK;
-}
-
-cmdResult ConsoleApplication::registerStaff(const std::string &_cmd)
-{
-    return CMD_OK;
-}
-
-cmdResult ConsoleApplication::cmdCreate(const std::string& _cmd)
+cmdResult ConsoleApplication::cmdCreate(const Args& _args)
 {
 
 

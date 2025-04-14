@@ -8,12 +8,12 @@
  * Timetable Functionality
  */
 
-cmdResult ConsoleApplication::cmdTimetable(const std::string &_filter)
+cmdResult ConsoleApplication::cmdTimetable(const Args& _filter)
 {
     return CMD_OK;
 }
 
-cmdResult ConsoleApplication::cmdExportTimetable(const std::string &)
+cmdResult ConsoleApplication::cmdExportTimetable(const Args&)
 {
     return CMD_OK;
 }

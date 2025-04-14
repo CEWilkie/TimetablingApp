@@ -19,13 +19,14 @@ cmdResult ConsoleApplication::exec()
 
     while (inputStr != "/exit")
     {
-        int res = parseCommand(inputStr);
+        int res = parseCommand(cleanInput(inputStr));
         switch (res) {
             case CMD_FAIL:
                 printf("Error executing function: %s. Cause: %s", inputStr.c_str(), lastErrMsg.c_str());
                 break;
 
             case CMD_ADVISE:
+                printf("To get help about commands, run /help");
                 break;
 
             case CMD_WARN:
@@ -52,7 +53,6 @@ cmdResult ConsoleApplication::exec()
         // Retrieve and clean input command
         std::printf("\n\n[%s]   .", consoleID.c_str());
         std::getline(std::cin, inputStr);
-        inputStr = cleanInput(inputStr);
     }
 }
 
@@ -83,52 +83,82 @@ std::unordered_map<std::string, consoleCmdPtr> ConsoleApplication::commandNameMa
  * Parse Command Input
  */
 
-std::string ConsoleApplication::cleanInput(const std::string &_iStr)
+Args ConsoleApplication::cleanInput(const std::string &_iStr)
 {
     // Remove whitespace
     std::string iStr = _iStr;
-    auto eraseFrom = std::unique(iStr.begin(), iStr.end(), [](char a, const char b){
+    auto strEnd = std::unique(iStr.begin(), iStr.end(), [](char a, const char b){
         return ::isspace(a) && ::isspace(b);
     });
+    iStr = std::string(iStr.begin(), strEnd);
 
-    // Return new string dropping whitespace
-    return {iStr.begin(), eraseFrom};
+    // Split again into individual args in list
+    std::string argStr;
+    Args args {};
+
+    size_t pos;
+    bool pushStr = true;
+    while ((pos = iStr.find(' ')) != std::string::npos)
+    {
+        argStr += iStr.substr(0, pos);
+        if (argStr.starts_with('\'') && (argStr.length() == 1 || !argStr.ends_with('\'')))
+        {
+            for (pos = pos+1; pos < iStr.length(); pos++)
+            {
+                argStr += iStr[pos];
+                if (iStr[pos] == '\'') break;
+            }
+            pos++;
+        }
+
+        iStr.erase(0, pos+1);
+        args.push_back(argStr);
+        argStr = "";
+    }
+
+    // Last string
+    if (!iStr.empty()) args.push_back(iStr);
+
+    return args;
 }
 
-cmdResult ConsoleApplication::parseCommand(const std::string &_iStr)
+cmdResult ConsoleApplication::parseCommand(const Args& _args)
 {
+    // Get Command
+    if (_args.empty() || _args.front().empty()) return CMD_ADVISE;
+    std::string commandName = _args.front();
+
     // Improper function start formatting
-    if (_iStr.empty() || _iStr[0] != '/')
+    if (commandName[0] != '/')
     {
         lastErrMsg = "Commands must start with a '/' character";
         return CMD_WARN;
     }
+    commandName.erase(0, 1);
 
-    // Get first command in string, split by ' ' and drop /
-    size_t pos = _iStr.find(' ');
-    std::string commandName = _iStr.substr(1, pos-1);
-
+    // Ensure command is recognised
     if (!commandNameMap.contains(commandName))
     {
         lastErrMsg = "No Such Command: <" + commandName + '>';
         return CMD_WARN;
     }
 
-    // drop command name from remainder of command to parse
-    std::string cmd;
-    cmd = (pos == std::string::npos) ? "" : _iStr.substr(pos+1);
-    return commandNameMap.at(commandName)(cmd);
+    // drop command name from remainder of command arguments to parse
+    Args args = _args;
+    args.erase(args.begin(), args.begin()+1);
+
+    return commandNameMap.at(commandName)(args);
 }
 
 /*
  * Help
  */
 
-cmdResult ConsoleApplication::cmdHelp(const std::string& _pageNum)
+cmdResult ConsoleApplication::cmdHelp(const Args& _pageNum)
 {
     // Retrieve Page Num
     int pageNum = 1;
-    try { if (!_pageNum.empty()) pageNum = std::stoi(_pageNum); }
+    try { if (!_pageNum.empty()) pageNum = std::stoi(_pageNum.front()); }
     catch (std::invalid_argument& ia)
     {
         lastErrMsg = "Invalid Page Number. Will proceed with the default option 1.";
