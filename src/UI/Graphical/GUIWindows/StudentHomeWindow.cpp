@@ -8,7 +8,7 @@ StudentHomeWindow::StudentHomeWindow() : BasicWindow() {
     window->menuBar()->addAction(viewTimetable);
 
     // Update the windows
-    centralWidget->addWidget(timetable->GetBaseWidget()->get());
+    centralWidget->addWidget(timetable.getBase());
 
     // Homepage layout
     homepageLayout->addWidget(welcomeLabel, 0, 0);
@@ -29,7 +29,7 @@ StudentHomeWindow::StudentHomeWindow() : BasicWindow() {
 void StudentHomeWindow::SetupWindow() {
     // Set up widgets to user account
     QString welcome = "Welcome ";
-    if (userAccount != nullptr) welcome += userAccount->GetAccountName() += "!";
+    if (userAccount != nullptr) welcome += userAccount->accountOwner() += "!";
     welcomeLabel->setText(welcome);
 
 
@@ -54,8 +54,8 @@ void StudentHomeWindow::CleanupWindow() {
  *
  */
 
-void StudentHomeWindow::ViewTimetable() {
-    centralWidget->setCurrentWidget(timetable->GetBaseWidget()->get());
-
-    timetable->ResetScroll();
+void StudentHomeWindow::ViewTimetable()
+{
+    centralWidget->setCurrentWidget(timetable.getBase());
+    timetable.resetScroll();
 }

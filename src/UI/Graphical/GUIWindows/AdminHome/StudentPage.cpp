@@ -4,36 +4,30 @@
 
 #include "AdminHomeWindow.h"
 
-#include "../../../UserAccounts/Encryption.h"
-#include "../../../UserAccounts/Student.h"
-
 using namespace SQLiteInterface;
+using namespace Timetabling::Accounts;
+using namespace Timetabling::Groups;
 
 /**
  * STUDENT PAGE FUNCTIONALITY
  */
 
-StatusList<ModifiableRecord> AdminHomeWindow::PopulateStudentList() {
+StatusList<Student> AdminHomeWindow::PopulateStudentList() {
 
     // Retrieve search values
     std::string idSearchString = spSearchID.Text();
     std::string studentType = spSearchType.GetInputWidget()->currentText().toStdString();
 
     // Query Student Table for records
-    Table::fieldNames fetch {"type", "id", "name", "groupID"};
-    Table::fields search {{"id", Types::like}, {"type", Types::exact}};
-    Table::values use {idSearchString, studentType};
-
-    ModifiableRecords records = STUDENT.FetchModifiable(fetch, search, use);
+    Students students = getStudents();
 
     // Create Statuses from Students
-    StatusList<ModifiableRecord> recordList {};
-    for (const auto& record : records) {
-        std::string label = record.Get("type") + record["id"] + " | " + record["name"];
-        recordList.push_back(std::make_unique<Status<ModifiableRecord>>(record, label));
+    StatusList<Student> slStudents {};
+    for (auto& student : students) {
+        slStudents.push_back(std::make_unique<Status<Student>>(student, student.idStr()));
     }
 
-    return recordList;
+    return slStudents;
 }
 
 void AdminHomeWindow::CreateStudentAccount() {
@@ -50,47 +44,33 @@ void AdminHomeWindow::CreateStudentAccount() {
     }
 
     // Checks passed, create new Student Account into db with default password
+    StudentPtr student = createStudent(userTypeInput[0], nameInput);
 
-    Table::fieldNames fields {"type", "name", "password"};
-    Table::values values {{(char)toupper(userTypeInput[0])}, nameInput, EncryptString("password1")};
-
-    if (STUDENT.Create(fields, values)) {
-        studentAccountsTable.PopulateTable();
-    }
+    // Add to group
+    auto ids = std::vector<int>{student->id()};
+    addStudentsToGroup(ids, std::stoi(userGroupInput));
 
     ClearSelection();
 }
 
 
 void AdminHomeWindow::EditAccount() {
-    editingStudent = *studentAccountsTable.GetSelectedStatus()->GetObject();
+    editingStudent = studentAccountsTable.GetSelectedStatus()->GetObject();
 
     // Populate Edit Widgets with data from Student
-    spChangeName.GetInputWidget()->setText(editingStudent["name"]);
-    spChangeType.GetInputWidget()->setCurrentText(editingStudent["type"]);
+    spChangeName.GetInputWidget()->setText(editingStudent->accountOwner().c_str());
+    spChangeType.GetInputWidget()->setCurrentText(QString(editingStudent->type()));
 
     // Retrieve all groups
-    Table::fieldNames fetch {"id", "groupName"};
-    Records groupRecords = GROUPS.Fetch(fetch, {}, {});
-    Record studentGroup;
-
+    Groups groups = getGroups();
     std::vector<std::string> groupNames {};
-    for (const auto& group : groupRecords) {
+    for (auto& group : groups) {
         groupNames.emplace_back(group["groupName"]);
-
-        // store copy if the user belongs to this group
-        if (editingStudent.Get("groupID") == group.Get("id"))
-            studentGroup = group;
     }
 
     // add groups into student group selection list
     spChangeGroup.GetInputWidget()->clear();
-    spChangeGroup.GetInputWidget()->addItems(groupRecords, groupNames);
-
-    if (studentGroup.GetValues().empty())
-        spChangeGroup.GetInputWidget()->setCurrentIndex(-1);
-    else
-        spChangeGroup.GetInputWidget()->setCurrentObject(studentGroup);
+    spChangeGroup.GetInputWidget()->addItems(groups, groupNames);
 
     spCommitChanges->show();
     spDeleteAccount->show();
@@ -98,7 +78,7 @@ void AdminHomeWindow::EditAccount() {
 
 
 void AdminHomeWindow::ClearSelection() {
-    editingStudent = ModifiableRecord();
+    editingStudent = nullptr;
 
     spChangeName.GetInputWidget()->setText("");
     spChangeGroup.GetInputWidget()->setCurrentIndex(-1);
@@ -110,12 +90,12 @@ void AdminHomeWindow::ClearSelection() {
 
 
 void AdminHomeWindow::UpdateStudentAccount() {
-    if (editingStudent == ModifiableRecord()) return;
+    if (editingStudent == nullptr) return;
 
     // Retrieve inputs for new data
     std::string nameInput = spChangeName.Text();
     std::string userTypeInput = spChangeType.GetInputWidget()->currentText().toStdString();
-    Record* group = spChangeGroup.GetInputWidget()->getCurrentObject();
+    Group* group = spChangeGroup.GetInputWidget()->getCurrentObject();
 
     // Input Validation
     if (nameInput.empty()) {
@@ -123,16 +103,19 @@ void AdminHomeWindow::UpdateStudentAccount() {
         return;
     }
 
-    std::string newGroupID = (group != nullptr) ? (*group)["id"] : "-1";
+    int newGroupID = (group != nullptr) ? group->id() : -1;
 
     // Update Student with new data
-    editingStudent.Set("type", userTypeInput);
-    editingStudent.Set("name", nameInput);
-    editingStudent.Set("groupID", newGroupID);
+    editingStudent->setType(userTypeInput[0]);
+    editingStudent->setOwner("name", nameInput);
 
-    if (editingStudent.PushUpdate()) {
+    // Add student to group
+    std::vector<int> ids = {editingStudent->id()};
+    addStudentsToGroup(ids, newGroupID);
+
+    if (editingStudent->pushUpdate()) {
         studentAccountsTable.PopulateTable();
-        editingStudent = ModifiableRecord();
+        editingStudent = nullptr;
     }
 
     ClearSelection();
@@ -141,25 +124,25 @@ void AdminHomeWindow::UpdateStudentAccount() {
 void AdminHomeWindow::DeleteStudentAccount(void* _studentAccount) {
     if (_studentAccount != nullptr) {
         // priority goes to caller, not current selection
-        editingStudent = *(ModifiableRecord*)_studentAccount;
+        editingStudent = (Student*)_studentAccount;
     }
-    else if (editingStudent == ModifiableRecord())
+    else if (editingStudent == nullptr)
         return;
 
-    std::string warning = "Are you sure you want to delete user account <" + editingStudent.Get("name") + ">?";
+    std::string warning = "Are you sure you want to delete user account <" + editingStudent->idStr() + ">?";
 
     // popup confirmation
     QMessageBox::StandardButton response;
-    response = QMessageBox::question(spEditAccountBase->get(), "Careful!",
+    response = QMessageBox::question(spEditAccountBase, "Careful!",
                                      warning.c_str());
 
     if (response != QMessageBox::Yes) return;
 
     // confirmation recieved, delete student account
-    editingStudent.MarkToDelete();
-    if (editingStudent.PushUpdate()) {
+    editingStudent->markToDelete();
+    if (editingStudent->pushUpdate()) {
         studentAccountsTable.PopulateTable();
-        editingStudent = ModifiableRecord();
+        editingStudent = nullptr;
     }
 
     ClearSelection();
@@ -176,8 +159,8 @@ void AdminHomeWindow::DeleteStudentAccount(void* _studentAccount) {
 
 
 
-StatusList<ModifiableRecord> AdminHomeWindow::PopulateStaffList() {
-    StatusList<ModifiableRecord> staffList;
+StatusList<Staff> AdminHomeWindow::PopulateStaffList() {
+    StatusList<Staff> staffList;
 
     return staffList;
 }

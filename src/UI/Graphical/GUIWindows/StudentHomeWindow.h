@@ -5,9 +5,11 @@
 #ifndef TIMETABLINGAPP_STUDENTHOMEWINDOW_H
 #define TIMETABLINGAPP_STUDENTHOMEWINDOW_H
 
-#include "BasicWindow.h"
-#include "../ComplexWidgets/Timetable.h"
-#include "../../UserAccounts/Student.h"
+#include "../Timetable/TimetableWidget.h"
+
+#include "../GUIBase/BasicWindow.h"
+
+#include <QLabel>
 
 class StudentHomeWindow : public BasicWindow {
     private:
@@ -18,7 +20,7 @@ class StudentHomeWindow : public BasicWindow {
         QLabel* welcomeLabel = new QLabel("Welcome _!", cwHomepage);
 
         // Timetable
-        Timetable* timetable = new Timetable(centralWidget);
+        TimetableWidget timetable = TimetableWidget(centralWidget);
 
     public:
         StudentHomeWindow();

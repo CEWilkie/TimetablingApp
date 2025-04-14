@@ -3,9 +3,10 @@
 //
 
 #include "LoginWindow.h"
-#include "WindowStack.h"
-#include "../../UserAccounts/Staff.h"
-#include "../../UserAccounts/Student.h"
+#include "TimetableAPI.h"
+#include "../../GUIBase/WindowStack.h"
+
+using namespace Timetabling::Accounts;
 
 LoginWindow::LoginWindow() : BasicWindow() {
     // No need for user to access menubar from login screen
@@ -62,11 +63,11 @@ void LoginWindow::UserLogin() {
         return;
     }
 
-    std::unique_ptr<UserAccount> user {};
+    std::unique_ptr<User> user {};
     if (attemptLoginAsStaff) {
         std::string username = usernameField->text().toStdString();
         std::string password = passwordField->text().toStdString();
-        user = Staff::AttemptLogin(username, password);
+        user = staffAttemptLogin(username, password);
     }
     else {
         // substr the username to fetch student id
@@ -84,7 +85,7 @@ void LoginWindow::UserLogin() {
             return;
         }
 
-        user = Student::AttemptLogin(id, password);
+        user = studentAttemptLogin(id, password);
     }
 
     if (user == nullptr) {
@@ -98,17 +99,12 @@ void LoginWindow::UserLogin() {
     usernameField->setText("");
     passwordField->setText("");
 
-    WINDOWID userWindow = WINDOWID::ADMINHOME;
-    if (user->GetAccountType() == UserAccountType::student)
-        userWindow = WINDOWID::STUDENTHOME;
-    else if (user->GetAccountType() == UserAccountType::student)
+    WINDOWID windowID = user->userType() == User::Type::admin ? WINDOWID::STUDENTHOME : WINDOWID::ADMINHOME;
 
-    WINDOWID userWindow = (user->GetAccountType() == UserAccountType::student) ? WINDOWID::STUDENTHOME : WINDOWID::ADMINHOME;
-
-    // later split login type depending upon username
-    windowStack->SwitchWindow(userWindow);
-    BasicWindow* window = windowStack->GetWindow(userWindow);
-    window->SetAccount(*user);
+    // Load up the window
+    windowStack->SwitchWindow(windowID);
+    BasicWindow* window = windowStack->GetWindow(windowID);
+    window->SetAccount(user.get());
     window->SetupWindow();
 }
 

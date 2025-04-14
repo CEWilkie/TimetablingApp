@@ -4,6 +4,7 @@
 
 #include "BasicWindow.h"
 #include "WindowStack.h"
+#include "TimetableAPI.h"
 
 BasicWindow::BasicWindow() {
     // Set up window
@@ -50,12 +51,12 @@ void BasicWindow::CleanupWindow() {
     printf("Base Cleanup\n");
 }
 
-void BasicWindow::SetAccount(const UserAccount& _account) {
+void BasicWindow::SetAccount(Timetabling::Accounts::User* _account) {
     // run window cleanup -> return to defaults. Effectively sign out
     CleanupWindow();
 
-    if (userAccount == nullptr || userAccount->GetId() != _account.GetId()) {
-        userAccount = std::make_unique<UserAccount>(_account);
+    if (userAccount == nullptr || userAccount->id() != _account->id()) {
+        userAccount = std::make_unique<Timetabling::Accounts::User>(*_account);
         SetupWindow();
     }
 }

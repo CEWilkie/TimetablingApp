@@ -5,9 +5,22 @@
 #ifndef TIMETABLINGAPP_LOGINWINDOW_H
 #define TIMETABLINGAPP_LOGINWINDOW_H
 
-#include "BasicWindow.h"
+#include "../../GUIBase/BasicWindow.h"
+
+#include <QPushButton>
+#include <QLabel>
+#include <QLineEdit>
 
 class LoginWindow : public BasicWindow {
+    public:
+        LoginWindow();
+        void SetupWindow() override;
+        void CleanupWindow() override;
+
+    public slots:
+        void UserLogin();
+        void SwitchLoginToType(char userType);
+
     private:
         QPushButton* loginButton = new QPushButton("Login", cwHomepage);
         QPushButton* staffLogin = new QPushButton("Switch to Staff Login", cwHomepage);
@@ -22,14 +35,6 @@ class LoginWindow : public BasicWindow {
 
         void UpdateUserNotifLabel(const QString& _notifString);
 
-    public:
-        LoginWindow();
-        void SetupWindow() override;
-        void CleanupWindow() override;
-
-    public slots:
-        void UserLogin();
-        void SwitchLoginToType(char userType);
 };
 
 #endif //TIMETABLINGAPP_LOGINWINDOW_H

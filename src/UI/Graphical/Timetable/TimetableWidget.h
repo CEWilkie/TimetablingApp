@@ -29,12 +29,15 @@ class TimetableWidget : public Timetabling::Timetable::Timetable {
         // Session display
         void setSessions(Timetabling::Sessions::Sessions& _sessions);
         void updateWeekDisplay();
-        void UpdateWeekLabels();
-        void SetToCurrentWeek();
+        void updateWeekLabels();
+        void setToCurrentWeek();
 
         // Other functionality
-        void ResetScroll();
+        void resetScroll();
 
+        [[nodiscard]] Timetabling::Sessions::Session* getSelectedLesson();
+        [[nodiscard]] BaseWidget* getBase() { return base.get(); }
+        [[nodiscard]] QTableWidget* getTable() { return timetableCanvas; }
     private:
         // Adding sessions to timetable
         void displaySession(Timetabling::Sessions::Session& _session);

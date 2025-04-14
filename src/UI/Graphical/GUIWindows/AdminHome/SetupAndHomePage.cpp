@@ -13,11 +13,11 @@ AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
  */
 
     // Central Widget Setup
-    centralWidget->addWidget(cwStudentsPage->get());
-    centralWidget->addWidget(cwStaffPage->get());
-    centralWidget->addWidget(cwModulesPage->get());
-    centralWidget->addWidget(cwGroupsPage->get());
-    centralWidget->addWidget(cwTimetablePage->get());
+    centralWidget->addWidget(cwStudentsPage);
+    centralWidget->addWidget(cwStaffPage);
+    centralWidget->addWidget(cwModulesPage);
+    centralWidget->addWidget(cwGroupsPage);
+    centralWidget->addWidget(cwTimetablePage);
 
     // Menubar setup
     window->menuBar()->addAction("&System Overview", [this]{Homepage();});
@@ -38,11 +38,11 @@ AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
  */
 
     // Homepage banner setup
-    homepageLayout->addWidget(homepageHeader->get(), 0,0,1,3);
+    homepageLayout->addWidget(homepageHeader, 0,0,1,3);
     homepageHeader->setLabelPosition(0, 1, 1, 1);
     homepageHeader->addWidget(prevPage, 0, 0, 1, 1);
     homepageHeader->addWidget(nextPage, 0, 2, 1, 1);
-    homepageHeader->get()->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Minimum);
+    homepageHeader->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Minimum);
 
     // Perform homepage setup functions
     AdminHomeWindow::Homepage();
@@ -56,8 +56,8 @@ AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
  */
 
     // Student Accounts Page Setup
-    cwStudentsPage->addWidget(spEditAccountBase->get(), 0, 1, 1, 1);
-    cwStudentsPage->addWidget(spCreateAccountBase->get(), 0, 2, 1, 1);
+    cwStudentsPage->addWidget(spEditAccountBase, 0, 1, 1, 1);
+    cwStudentsPage->addWidget(spCreateAccountBase, 0, 2, 1, 1);
     studentAccountsTable.PopulateTable();
 
     // Search
@@ -103,8 +103,8 @@ AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
  */
 
     // Groups Page Section Setup
-    cwGroupsPage->addWidget(gpEditGroupBase->get(), 0, 1, 1, 1);
-    cwGroupsPage->addWidget(gpCreateGroupBase->get(), 0, 2, 1, 1);
+    cwGroupsPage->addWidget(gpEditGroupBase, 0, 1, 1, 1);
+    cwGroupsPage->addWidget(gpCreateGroupBase, 0, 2, 1, 1);
     groupsTable.PopulateTable();
 
     // Search Groups
@@ -150,8 +150,8 @@ AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
  */
 
     // Modules Page Section Setup
-    cwModulesPage->addWidget(mpEditModuleBase->get(), 0, 1, 1, 1);
-    cwModulesPage->addWidget(mpCreateModuleBase->get(), 0, 2, 1, 1);
+    cwModulesPage->addWidget(mpEditModuleBase, 0, 1, 1, 1);
+    cwModulesPage->addWidget(mpCreateModuleBase, 0, 2, 1, 1);
     modulesTable.PopulateTable();
 
     // Search Modules
@@ -191,19 +191,21 @@ AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
  */
 
     // Timetable Page Section Setup
-    cwTimetablePage->addWidget(ttpSearchLessonBase->get(), 0, 0, 1, 2);
-    cwTimetablePage->addWidget(ttpCreateLessonBase->get(), 0, 2, 1, 1);
+    cwTimetablePage->addWidget(ttpSearchLessonBase, 0, 0, 1, 2);
+    cwTimetablePage->addWidget(ttpCreateLessonBase, 0, 2, 1, 1);
+    cwTimetablePage->addWidget(ttpEditLessonBase, 0, 3, 1, 1);
+    ttpEditLessonBase->hide();
     ttpCreateLessonBase->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
 
     // Search
-    ttpSearchLessonBase->addWidget(ttpTimetable.GetBaseWidget()->get(), 1, 0, 1, 4);
+    ttpSearchLessonBase->addWidget(ttpTimetable.getBase(), 1, 0, 1, 4);
     ttpSearchLessonBase->addWidgets(ttpSearchGroup.GetWidgets(), 2, 0);
     ttpSearchLessonBase->addWidgets(ttpSearchModule.GetWidgets(), 2, 2);
     ttpSearchLessonBase->addWidgets(ttpSearchStudent.GetWidgets(), 3, 0);
     ttpSearchLessonBase->addWidgets(ttpSearchStaff.GetWidgets(), 3, 2);
     ttpSearchLessonBase->addWidgets(ttpSearchRoom.GetWidgets(), 4, 0);
     ttpSearchLessonBase->addWidgets(ttpSearchType.GetWidgets(), 4, 2);
-    ttpTimetable.GetBaseWidget()->addWidget(ttpSearch, 4, 0, 1, 1, Qt::AlignLeft);
+    ttpTimetable.getBase()->addWidget(ttpSearch, 4, 0, 1, 1, Qt::AlignLeft);
     UpdateTimetable();
 
     // Create Lesson
@@ -215,16 +217,20 @@ AdminHomeWindow::AdminHomeWindow() : BasicWindow() {
     ttpCreateLessonBase->addWidgets(ttpCreateStartTime.GetWidgets(), 6, 0);
     ttpCreateLessonBase->addWidgets(ttpCreateDuration.GetWidgets(), 7, 0);
     ttpCreateLessonBase->addWidget(ttpCreateLesson, 8, 0, 1, 2);
-
     ttpCreateDay.GetInputWidget()->setVerticalHeaderFormat(QCalendarWidget::VerticalHeaderFormat::NoVerticalHeader);
     ttpCreateDay.GetInputWidget()->setHorizontalHeaderFormat(QCalendarWidget::HorizontalHeaderFormat::NoHorizontalHeader);
     ttpCreateDay.GetInputWidget()->setGridVisible(true);
-
     UpdateDropdowns();
+
+    // Edit Lesson
+
+
+
 
     // Connect Functionality
     QObject::connect(ttpSearch, &QPushButton::clicked, [this]{UpdateTimetable();});
     QObject::connect(ttpCreateLesson, &QPushButton::clicked, [this]{CreateLesson();});
+    QObject::connect(ttpTimetable.getTable(), &QTableWidget::cellClicked, [this]{EditLesson();});
 }
 
 /**
@@ -277,7 +283,7 @@ void AdminHomeWindow::ViewPage(enum AdminHomeWindow::page _page) {
     switch (_page) {
         case page::student:
             cwStudentsPage->addWidget(studentAccountsTable.GetBaseWidget(), 0, 0, 1, 1);
-            centralWidget->setCurrentWidget(cwStudentsPage->get());
+            centralWidget->setCurrentWidget(cwStudentsPage);
             break;
 
         case page::staff:
@@ -285,16 +291,16 @@ void AdminHomeWindow::ViewPage(enum AdminHomeWindow::page _page) {
 
         case page::group:
             cwGroupsPage->addWidget(groupsTable.GetBaseWidget(), 0, 0, 1, 1);
-            centralWidget->setCurrentWidget(cwGroupsPage->get());
+            centralWidget->setCurrentWidget(cwGroupsPage);
             break;
 
         case page::module:
             cwModulesPage->addWidget(modulesTable.GetBaseWidget(), 0, 0, 1, 1);
-            centralWidget->setCurrentWidget(cwModulesPage->get());
+            centralWidget->setCurrentWidget(cwModulesPage);
             break;
 
         case page::timetable:
-            centralWidget->setCurrentWidget(cwTimetablePage->get());
+            centralWidget->setCurrentWidget(cwTimetablePage);
             SetupTimetablePage();
             break;
 

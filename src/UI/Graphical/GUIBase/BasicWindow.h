@@ -5,9 +5,15 @@
 #ifndef TIMETABLINGAPP_BASICWINDOW_H
 #define TIMETABLINGAPP_BASICWINDOW_H
 
-#include "../QInclude.h"
+#include "TimetableAPI.h"
 
-#include "../../UserAccounts/UserAccount.h"
+#include <memory>
+
+#include <QMainWindow>
+#include <QStackedWidget>
+#include <QGridLayout>
+#include <QMenu>
+#include <QMenuBar>
 
 /*
  *
@@ -27,7 +33,7 @@ class BasicWindow {
         QMenu* userOptions = new QMenu(window->menuWidget());
 
         // User Account associated with the window login instance
-        std::unique_ptr<UserAccount> userAccount {};
+        std::unique_ptr<Timetabling::Accounts::User> userAccount {};
 
     public:
         BasicWindow();
@@ -36,7 +42,7 @@ class BasicWindow {
         virtual void SetupWindow();
         virtual void CleanupWindow();
 
-        void SetAccount(const UserAccount& _account);
+        void SetAccount(Timetabling::Accounts::User* _account);
 
         [[nodiscard]] QMainWindow* Window() const {return window.get();}
 

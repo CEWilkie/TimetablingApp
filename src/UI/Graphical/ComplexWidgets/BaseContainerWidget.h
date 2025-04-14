@@ -11,18 +11,17 @@
 #include <QLabel>
 #include <QGridLayout>
 
-class BaseWidget {
+class BaseWidget : public QWidget {
     private:
-        std::unique_ptr<QWidget> base = std::make_unique<QWidget>();
-        QGridLayout* layout = new QGridLayout(base.get());
+        QGridLayout* layout = new QGridLayout(this);
         std::unique_ptr<QLabel> containerLabel = std::make_unique<QLabel>("");
         style::styleID styleID {style::styleID::NONE};
         bool autosizeLabel = true;
 
     public:
         explicit BaseWidget(const style::StyleStruct& _style = style::NONE, const std::string& _label = "CONTAINER_LABEL_UNSET") {
-            base->setObjectName(_style.styleName);
-            base->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+            setObjectName(_style.styleName);
+            setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 
             layout->setAlignment(Qt::AlignTop);
 
@@ -74,11 +73,6 @@ class BaseWidget {
             autosizeLabel = false;
         }
 
-        void setSizePolicy(QSizePolicy::Policy _hor, QSizePolicy::Policy _ver) {
-            base->setSizePolicy(_hor, _ver);
-        }
-
-        [[nodiscard]] QWidget* get() const { return base.get(); };
         [[nodiscard]] QGridLayout* GetLayout() const { return layout; };
 };
 

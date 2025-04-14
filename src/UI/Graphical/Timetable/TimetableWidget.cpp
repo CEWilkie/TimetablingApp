@@ -6,12 +6,14 @@
 
 #include "Sessions/Session.h"
 
+#include <QScrollBar>
+
 using namespace Timetabling;
 
 TimetableWidget::TimetableWidget(QWidget *_parent) : Timetabling::Timetable::Timetable({})
 {
     // Setup timetable ui widgets
-    base->get()->setParent(_parent);
+    base->setParent(_parent);
     base->addWidget(prevWeek, 0, 0, 2, 1, Qt::AlignRight);
     base->addWidget(nextWeek, 0, 2, 2, 1, Qt::AlignLeft);
     base->addWidget(timetableWeek, 0, 1, 1, 1, Qt::AlignJustify);
@@ -46,13 +48,15 @@ TimetableWidget::TimetableWidget(QWidget *_parent) : Timetabling::Timetable::Tim
 
     // Sets to current week by default
     setWeek(Time::getAcademicWeek(nullptr));
-    ResetScroll();
-    UpdateWeekLabels();
+    resetScroll();
+    updateWeekLabels();
+
+
 
     // Connect widget functions
     QObject::connect(prevWeek, &QPushButton::clicked, [this]{ incWeek(-1); updateWeekDisplay(); });
     QObject::connect(nextWeek, &QPushButton::clicked, [this]{ incWeek(1); updateWeekDisplay(); });
-    QObject::connect(resetWeek, &QPushButton::clicked, [this]{SetToCurrentWeek(); updateWeekDisplay();});
+    QObject::connect(resetWeek, &QPushButton::clicked, [this]{ setToCurrentWeek(); updateWeekDisplay();});
 }
 
 TimetableWidget::~TimetableWidget() {
@@ -73,6 +77,47 @@ void TimetableWidget::updateWeekDisplay()
     for (auto& session : weekSessions) {
         displaySession(session);
     }
+}
+
+void TimetableWidget::updateWeekLabels()
+{
+    std::string label = "Academic Week " + std::to_string(getWeek());
+    timetableWeek->setText(label.c_str());
+
+    QDateTime weekStart = getWeekStart();
+    label = "Week beginning: " + std::to_string(weekStart.date().day()) + " of " + std::to_string(weekStart.date().month());
+    timetableWeekDate->setText(label.c_str());
+}
+
+void TimetableWidget::setToCurrentWeek()
+{
+    setWeek(Time::getAcademicWeek(nullptr));
+}
+
+void TimetableWidget::resetScroll()
+{
+    timetableCanvas->setCurrentCell(9, 0);
+    timetableCanvas->verticalScrollBar()->setSliderPosition(9);
+}
+
+Timetabling::Sessions::Session *TimetableWidget::getSelectedLesson()
+{
+    int row = timetableCanvas->currentRow();
+    int column = timetableCanvas->currentColumn();
+
+    for (auto& session : sessionWidgets)
+    {
+        auto startTime = session.session.startTime();
+        int row_s, column_s;
+        row_s = startTime.time().hour();
+        column_s = startTime.date().dayOfWeek() - 1;
+
+        if (row != row_s || column != column_s) continue;
+
+        return &session.session;
+    }
+
+    return nullptr;
 }
 
 void TimetableWidget::displaySession(Timetabling::Sessions::Session &_session)

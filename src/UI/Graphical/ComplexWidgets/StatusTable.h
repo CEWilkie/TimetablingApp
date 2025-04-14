@@ -9,7 +9,10 @@
 #include <utility>
 
 #include "BaseContainerWidget.h"
+
 #include <QPushButton>
+#include <QTableWidget>
+#include <QHeaderView>
 
 
 template<class S>
@@ -18,10 +21,10 @@ class Status {
         std::unique_ptr<S> statusObject;
 
         std::unique_ptr<BaseWidget> statusBase = std::make_unique<BaseWidget>(style::NONE);
-        QLabel* statusName = new QLabel("<STATUS NAME>", statusBase->get());
-        QLabel* actionLabel = new QLabel("No actions required", statusBase->get());
-        QLabel* actionIcon = new QLabel(statusBase->get());
-        QPushButton* actionRemove = new QPushButton("X", statusBase->get());
+        QLabel* statusName = new QLabel("<STATUS NAME>", statusBase.get());
+        QLabel* actionLabel = new QLabel("No actions required", statusBase.get());
+        QLabel* actionIcon = new QLabel(statusBase.get());
+        QPushButton* actionRemove = new QPushButton("X", statusBase.get());
 
         std::function<void(void*)> removeStatusFunction {};
 
@@ -30,7 +33,7 @@ class Status {
             statusObject = std::make_unique<S>(_statusObject);
 
             // Status UI setup
-            statusBase->get()->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+            statusBase->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
             statusName->setText(_label.c_str());
 
             // add to layout
@@ -53,7 +56,7 @@ class Status {
             QObject::connect(actionRemove, &QPushButton::clicked, [this]{ removeStatusFunction(static_cast<void*>(statusObject.get()));});
         }
 
-        [[nodiscard]] QWidget* GetBaseWidget() const { return statusBase->get(); }
+        [[nodiscard]] QWidget* GetBaseWidget() const { return statusBase.get(); }
         [[nodiscard]] QPushButton* GetButton() const { return actionRemove; }
         [[nodiscard]] QString GetLabel() const { return statusName->text(); }
         [[nodiscard]] S* GetObject() const { return statusObject.get(); }
@@ -109,7 +112,7 @@ class StatusTable {
             base->addWidget(label, 0, 0, 1, 1);
             base->addWidget(table, 1, 0, 1, 1);
             if (style.styleID == style::styleID::BASE)
-                base->addWidget(secondaryBase->get(), 2, 0, 1, 1);
+                base->addWidget(secondaryBase.get(), 2, 0, 1, 1);
 
             if (style.styleID == style::styleID::BASE) label->setObjectName("bannerLabel");
             label->setAlignment(Qt::AlignCenter);
@@ -160,7 +163,7 @@ class StatusTable {
         }
 
         [[nodiscard]] BaseWidget* GetBase() const { return base.get(); }
-        [[nodiscard]] QWidget* GetBaseWidget() const { return base->get(); };
+        [[nodiscard]] QWidget* GetBaseWidget() const { return base.get(); };
         [[nodiscard]] BaseWidget* GetSecondaryBase() const { return secondaryBase.get(); };
         [[nodiscard]] QTableWidget* GetTableWidget() const { return table; }
         [[nodiscard]] Status<S>* GetSelectedStatus() const {
