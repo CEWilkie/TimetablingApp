@@ -12,7 +12,7 @@ using namespace Timetabling;
 std::string ConsoleApplication::lastErrMsg = "No Error";
 std::unique_ptr<Accounts::User> ConsoleApplication::currentUser = std::unique_ptr<Accounts::User>();
 
-int ConsoleApplication::exec()
+cmdResult ConsoleApplication::exec()
 {
     using namespace Timetabling::Accounts;
     std::string inputStr {"/help"};
@@ -20,8 +20,21 @@ int ConsoleApplication::exec()
     while (inputStr != "/exit")
     {
         int res = parseCommand(inputStr);
-        if (res != 0) {
-            printf("Error executing function: %s. Cause: %s", inputStr.c_str(), lastErrMsg.c_str());
+        switch (res) {
+            case CMD_FAIL:
+                printf("Error executing function: %s. Cause: %s", inputStr.c_str(), lastErrMsg.c_str());
+                break;
+
+            case CMD_ADVISE:
+                break;
+
+            case CMD_WARN:
+                printf("Warning whilst executing function: %s. Function argument(s) ignored as: %s",
+                       inputStr.c_str(), lastErrMsg.c_str());
+                break;
+
+            default:
+                break;
         }
 
         std::string consoleID = "_";
@@ -35,10 +48,11 @@ int ConsoleApplication::exec()
             auto* s = (Student*)currentUser.get();
             consoleID = s->idStr();
         }
-        // sorry what why is that working now
 
+        // Retrieve and clean input command
         std::printf("\n\n[%s]   .", consoleID.c_str());
         std::getline(std::cin, inputStr);
+        inputStr = cleanInput(inputStr);
     }
 }
 
@@ -46,35 +60,48 @@ int ConsoleApplication::exec()
  * Command Mapping
  */
 
-std::unordered_map<std::string, consoleCmdPtr> ConsoleApplication::commandNameMap = std::unordered_map<std::string, consoleCmdPtr>({
-    {"help",  cmdHelp},
+std::unordered_map<std::string, consoleCmdPtr> ConsoleApplication::commandNameMap = std::unordered_map<std::string, consoleCmdPtr>(
+        {
+                {"help",            cmdHelp},
 
-    // User Account Self-Management
-    {"date",  cmdDateInfo},
-    {"login", cmdAttemptLogin},
-    {"logout", cmdLogout},
-    {"changePass", cmdUpdatePassword},
+                // User Account Self-Management
+                {"date",            cmdDateInfo},
+                {"login",           cmdAttemptLogin},
+                {"logout",          cmdLogout},
+                {"changePass",      cmdUpdatePassword},
 
-    // Timetable functionality
-    {"timetable", cmdTimetable},
-    {"exportTimetable", cmdExportTimetable},
+                // Timetable functionality
+                {"timetable",       cmdTimetable},
+                {"exportTimetable", cmdExportTimetable},
 
-    // Admin Management Core
-    {"register", cmdRegister},
-    {"create", cmdCreate}
-});
+                // Admin Management Core
+                {"register",        cmdRegister},
+                {"create",          cmdCreate}
+        });
 
 /*
  * Parse Command Input
  */
 
-int ConsoleApplication::parseCommand(const std::string &_iStr)
+std::string ConsoleApplication::cleanInput(const std::string &_iStr)
+{
+    // Remove whitespace
+    std::string iStr = _iStr;
+    auto eraseFrom = std::unique(iStr.begin(), iStr.end(), [](char a, const char b){
+        return ::isspace(a) && ::isspace(b);
+    });
+
+    // Return new string dropping whitespace
+    return {iStr.begin(), eraseFrom};
+}
+
+cmdResult ConsoleApplication::parseCommand(const std::string &_iStr)
 {
     // Improper function start formatting
     if (_iStr.empty() || _iStr[0] != '/')
     {
         lastErrMsg = "Commands must start with a '/' character";
-        return -1;
+        return CMD_WARN;
     }
 
     // Get first command in string, split by ' ' and drop /
@@ -84,7 +111,7 @@ int ConsoleApplication::parseCommand(const std::string &_iStr)
     if (!commandNameMap.contains(commandName))
     {
         lastErrMsg = "No Such Command: <" + commandName + '>';
-        return -1;
+        return CMD_WARN;
     }
 
     // drop command name from remainder of command to parse
@@ -97,20 +124,21 @@ int ConsoleApplication::parseCommand(const std::string &_iStr)
  * Help
  */
 
-int ConsoleApplication::cmdHelp(const std::string& _pageNum)
+cmdResult ConsoleApplication::cmdHelp(const std::string& _pageNum)
 {
     // Retrieve Page Num
     int pageNum = 1;
     try { if (!_pageNum.empty()) pageNum = std::stoi(_pageNum); }
     catch (std::invalid_argument& ia)
     {
-        lastErrMsg = "Invalid Page Number (ranges 1 - )";
-        return -1;
+        lastErrMsg = "Invalid Page Number. Will proceed with the default option 1.";
+        return CMD_WARN;
     }
 
-    printf(": Help Manual - Page: %d of 2\n", pageNum);
+    printf(": Help Manual - Page: %d\n", pageNum);
     printf("Below is some help on the formatting of functions you may use. argument names are enclosed "
-           "within < > symbols. Optional arguments are enclosed within [ ] symbols\n");
+           "within < > symbols. Optional arguments are enclosed within [ ] symbols. Situations where alternative "
+           "arguments may be used depending upon initial arguments are denoted by { } symbols.\n");
 
     switch (pageNum) {
         case 1:
@@ -119,17 +147,17 @@ int ConsoleApplication::cmdHelp(const std::string& _pageNum)
             printf(": /login <num>\n\tAttempt Student Login\n");
             printf(": /login <staffID>\n\tAttempt Staff Login\n");
             printf(": /logout\n\tThis will log out the current user.\n");
+            printf(": /changePass <newPassword>\n\tThis will update your current password to the new one provided");
             printf(": /timetable [<filterName>:<filterValue>] ...\n\tThis will produce a view of the timetable "
                    "using the provided filters. You may apply as many filters as desired.\n");
             printf(": /exportTimetable\n\tThis will export the most recently created Timetable view\n");
             break;
 
         case 2:
-            if (checkPermissions() != 0) return -1;
-            printf(": /register <accountType> <accountOwner>\n\tThis will begin the registration of a new account. The subsequent "
-                   "required arguments will then depend upon the provided account type:\n"
-                   "\t/register Student <accountOwner> <studentType> [<initialPassword>]\n"
-                   "\t/register Staff <accountOwner> <username> [<initialPassword>]");
+            if (checkPermissions() != 0) return CMD_FAIL;
+            printf(": /register <accountType> '<accountOwner>' {<studentType> | <username>} [<initialPassword>]"
+                   "\n\tThis will register a new account. The arguments provided will depend upon the type of account."
+                   " Ensure that the account owner is enclosed within single quotation marks.");
             break;
 
         default:
@@ -137,5 +165,5 @@ int ConsoleApplication::cmdHelp(const std::string& _pageNum)
     }
 
     printf(": End of Help Manual - Page %d", pageNum);
-    return 0;
+    return CMD_OK;
 }

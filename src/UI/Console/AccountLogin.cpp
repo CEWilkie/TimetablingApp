@@ -10,7 +10,7 @@
  * Time
  */
 
-int ConsoleApplication::cmdDateInfo(const std::string &)
+cmdResult ConsoleApplication::cmdDateInfo(const std::string &)
 {
     using namespace Timetabling::Time;
 
@@ -24,21 +24,21 @@ int ConsoleApplication::cmdDateInfo(const std::string &)
 
     printf("Today is %s. Current Time: %s. The academic week is %d of the academic year beginning %s", dateNowStr.toStdString().c_str(),
            timeNowStr.toStdString().c_str(), academicWeek, academicYearStartStr.toStdString().c_str());
-    return 0;
+    return CMD_OK;
 }
 
 /*
  * Account Login
  */
 
-int ConsoleApplication::cmdAttemptLogin(const std::string &_id)
+cmdResult ConsoleApplication::cmdAttemptLogin(const std::string &_id)
 {
     using namespace Timetabling::Accounts;
 
     // Requires argument (len 2 includes N0 and staff users should have a higher min length anwyay)
     if (_id.length() < 2) {
         lastErrMsg = "Login requires a user ID (numerical or alphanumerical)";
-        return -1;
+        return CMD_FAIL;
     }
 
     // if id is a pure numerical id -> student Login
@@ -69,45 +69,45 @@ int ConsoleApplication::cmdAttemptLogin(const std::string &_id)
     if (currentUser == nullptr)
     {
         lastErrMsg = "Incorrect user or password provided";
-        return -1;
+        return CMD_FAIL;
     }
 
     printf("Welcome, %s!", currentUser->accountOwner().c_str());
-    return 0;
+    return CMD_OK;
 }
 
-int ConsoleApplication::cmdLogout(const std::string &)
+cmdResult ConsoleApplication::cmdLogout(const std::string &)
 {
     printf("Goodbye, %s!", currentUser->accountOwner().c_str());
     currentUser = nullptr;
-    return 0;
+    return CMD_OK;
 }
 
-int ConsoleApplication::cmdUpdatePassword(const std::string &_newpass)
+cmdResult ConsoleApplication::cmdUpdatePassword(const std::string &_newpass)
 {
     if (currentUser == nullptr)
     {
         lastErrMsg = "You must be signed in first";
-        return -1;
+        return CMD_WARN;
     }
 
     if (_newpass.empty())
     {
         lastErrMsg = "You must provide a new password";
-        return -1;
+        return CMD_FAIL;
     }
 
     if (!currentUser->setPassword(_newpass))
     {
         lastErrMsg = currentUser->getError().second;
-        return -1;
+        return CMD_FAIL;
     }
     if (!currentUser->pushUpdate())
     {
         lastErrMsg = currentUser->getError().second;
-        return -1;
+        return CMD_FAIL;
     }
 
     printf("Password updated!");
-    return 0;
+    return CMD_OK;
 }

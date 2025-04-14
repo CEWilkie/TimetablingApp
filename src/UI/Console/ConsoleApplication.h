@@ -11,36 +11,41 @@
 
 #include "TimetableAPI.h"
 
-using consoleCmdPtr = int (*)(const std::string&);
+// Command Results
+enum cmdResult : int {
+    CMD_OK, CMD_FAIL, CMD_WARN, CMD_ADVISE
+};
+using consoleCmdPtr = cmdResult (*)(const std::string&);
 
 class ConsoleApplication {
     public:
         // Primary command parsing
-        static int exec();
-        static int parseCommand(const std::string& _iStr);
-        static int cmdHelp(const std::string&);
+        static cmdResult exec();
+        static cmdResult parseCommand(const std::string& _iStr);
+        static cmdResult cmdHelp(const std::string&);
 
         // Time
-        static int cmdDateInfo(const std::string&);
+        static cmdResult cmdDateInfo(const std::string&);
 
         // User Account self-management
-        static int cmdAttemptLogin(const std::string &_id);
-        static int cmdLogout(const std::string&);
-        static int cmdUpdatePassword(const std::string& _newpass);
+        static cmdResult cmdAttemptLogin(const std::string &_id);
+        static cmdResult cmdLogout(const std::string&);
+        static cmdResult cmdUpdatePassword(const std::string& _newpass);
 
         // Timetable Functionality
-        static int cmdTimetable(const std::string& _filter);
-        static int cmdExportTimetable(const std::string& _filter);
+        static cmdResult cmdTimetable(const std::string& _filter);
+        static cmdResult cmdExportTimetable(const std::string &);
 
         // Admin Management Core
-        static int cmdRegister(const std::string& _cmd);
-        static int cmdCreate(const std::string& _cmd);
+        static cmdResult cmdRegister(const std::string& _cmd);
+        static cmdResult cmdCreate(const std::string& _cmd);
 
     private:
-        static int checkPermissions();
+        static std::string cleanInput(const std::string& _iStr);
+        static cmdResult checkPermissions();
 
-        static int registerStudent(const std::string& _cmd);
-        static int registerStaff(const std::string& _cmd);
+        static cmdResult registerStudent(const std::string& _cmd);
+        static cmdResult registerStaff(const std::string& _cmd);
 
         static std::string lastErrMsg;
         static std::unique_ptr<Timetabling::Accounts::User> currentUser;
