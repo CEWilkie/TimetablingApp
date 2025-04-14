@@ -11,7 +11,7 @@
 
 Application::Application(int argc, char** argv) : QApplication(argc, argv) {
     // Open and apply the stylesheet to the Qt Widgets
-    QFile stylesheet("../src/graphicalUI/stylesheet.css");
+    QFile stylesheet("../src/UI/Graphical/GUIBase/stylesheet.css");
     if (stylesheet.open(QIODevice::ReadOnly)) {
         QTextStream styleStream(&stylesheet);
         QString stylesheetString = styleStream.readAll();
