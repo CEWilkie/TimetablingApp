@@ -66,7 +66,7 @@ int Timetable::getWeek()
 
 QDateTime Timetable::getWeekStart()
 {
-    Time::getWeekStart(academicWeek, academicYear);
+    return Time::getWeekStart(academicWeek, academicYear);
 }
 
 void Timetable::setYear(int _year)
