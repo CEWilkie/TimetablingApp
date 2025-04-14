@@ -56,12 +56,14 @@ int Connection::executeStatement() {
     // retrieve results using requested column types
     while ((sqlResult = sqlite3_step(currentStatement)) == SQLITE_ROW)
     {
-        Table::fieldNames columnNames;
-        Table::values columnData;
+        ModifiableRecord::Fields columnNames;
+        ModifiableRecord::Values columnData;
 
         const int colCount = sqlite3_column_count(currentStatement);
         for (int c = 0; c < colCount; c++) {
-            columnData.emplace_back((const char*)sqlite3_column_text(currentStatement, c));
+            const char* res = (const char*)sqlite3_column_text(currentStatement, c);
+            char esChar = '\0';
+            columnData.emplace_back(res == nullptr ? &esChar : res);
             columnNames.emplace_back(sqlite3_column_name(currentStatement, c));
         }
 
@@ -78,7 +80,7 @@ int Connection::executeStatement() {
     return sqlResult;
 }
 
-int Connection::executeChecked(const std::string &_function, const Table::values &_values) {
+int Connection::executeChecked(const std::string &_function, const ModifiableRecord::Values&_values) {
     openConnection();
     if (sqlResult != SQLITE_OK) return sqlResult;
 
@@ -161,8 +163,8 @@ std::pair<int, std::string> Connection::lastError() {
 }
 
 int Connection::parseResults(int _numCols, char** _colData, char** _colNames) {
-    Table::fieldNames columnNames;
-    Table::values columnData;
+    ModifiableRecord::Fields columnNames;
+    ModifiableRecord::Values columnData;
 
     for (int i = 0; i < _numCols; i++) {
         std::string data = (_colData[i] == nullptr) ? "" : _colData[i];
