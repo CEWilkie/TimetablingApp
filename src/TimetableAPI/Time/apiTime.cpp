@@ -69,7 +69,7 @@ int Time::getAcademicWeek(const QDateTime *_someDate) {
 
     // Get start of the academic year for given date
     QDateTime academicYear = getAcademicStart(&date);
-    int daysSinceStart = daysDifference(&date, &academicYear);
+    int daysSinceStart = daysDifference(&academicYear, &date);
 
     // Academic Week
     return int(daysSinceStart / 7.0) + 1;
