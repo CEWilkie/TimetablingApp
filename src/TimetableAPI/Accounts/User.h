@@ -8,7 +8,7 @@
 #include "TimetableAPI.h"
 
 namespace Timetabling::Accounts {
-    class User : public ModifiableRecord {
+    class User {
         public:
             User();
             explicit User(const ModifiableRecord& _record);
@@ -16,6 +16,8 @@ namespace Timetabling::Accounts {
 
             bool setOwner(const std::string& _firstName, const std::string& _lastName);
             bool setPassword(const std::string& _rawPass);
+            bool pushUpdate();
+            void markToDelete();
 
             enum Type { student, staff, admin, generic };
             Type userType();
@@ -24,6 +26,10 @@ namespace Timetabling::Accounts {
 
         protected:
             Type accountType { generic };
+
+            ModifiableRecord record;
+            int err { SQLITE_OK};
+            std::string errMsg;
     };
 
     class Student : public User {
@@ -32,6 +38,7 @@ namespace Timetabling::Accounts {
             explicit Student(const ModifiableRecord& _record);
             explicit Student(const Record& _record);
 
+            std::string idStr();
             bool setType(char _newType);
 
             char type();

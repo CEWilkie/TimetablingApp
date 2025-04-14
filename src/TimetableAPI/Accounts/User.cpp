@@ -9,7 +9,11 @@
 using namespace Timetabling::Accounts;
 
 User::User() = default;
-User::User(const ModifiableRecord& _record) : ModifiableRecord(_record) {}
+User::User(const ModifiableRecord& _record)
+{
+    record = _record;
+}
+
 User::~User() = default;
 
 bool User::setOwner(const std::string& _firstName, const std::string& _lastName)
@@ -25,7 +29,7 @@ bool User::setOwner(const std::string& _firstName, const std::string& _lastName)
         return false;
     }
 
-    return Set("accountOwner", formatStr("{} {}", fname, lname));
+    return record.Set("accountOwner", formatStr("{} {}", fname, lname));
 }
 
 bool User::setPassword(const std::string& _rawPass)
@@ -40,7 +44,17 @@ bool User::setPassword(const std::string& _rawPass)
         return false;
     }
 
-    return Set("encPassword", encryptStr(_rawPass));
+    return record.Set("encPassword", encryptStr(_rawPass));
+}
+
+bool User::pushUpdate()
+{
+    return record.PushUpdate();
+}
+
+void User::markToDelete()
+{
+    record.MarkToDelete();
 }
 
 User::Type User::userType()
@@ -50,12 +64,12 @@ User::Type User::userType()
 
 int User::id()
 {
-    return std::stoi(Get("id"));
+    return std::stoi(record.Get("id"));
 }
 
 std::string User::accountOwner()
 {
-    return Get("accountOwner");
+    return record.Get("accountOwner");
 }
 
 Student::Student() = default;
@@ -80,19 +94,19 @@ bool Student::setType(char _newType)
         return false;
     }
 
-    return Set("type", std::string({_newType}));
+    return record.Set("type", std::string({_newType}));
 }
 
 char Student::type()
 {
-    std::string typeStr = Get("type");
+    std::string typeStr = record.Get("type");
 
     return (typeStr.empty() ? 'U' : typeStr[0]);
 }
 
 double Student::attendance()
 {
-    std::string attendanceStr = Get("attendance");
+    std::string attendanceStr = record.Get("attendance");
     double attendance = 100;
     try {
         attendance = std::stod(attendanceStr);
@@ -102,7 +116,10 @@ double Student::attendance()
     return attendance;
 }
 
-
+std::string Student::idStr()
+{
+    return type() + std::to_string(id());
+}
 
 Staff::Staff() = default;
 
@@ -134,21 +151,21 @@ bool Staff::setUsername(const std::string &_newUser)
         return false;
     }
 
-    return Set("username", _newUser);
+    return record.Set("username", _newUser);
 }
 
 bool Staff::setAdmin(bool _isAdmin)
 {
-    return Set("isadmin", std::to_string(_isAdmin));
+    return record.Set("isadmin", std::to_string(_isAdmin));
 }
 
 std::string Staff::userName()
 {
-    return Get("username");
+    return record.Get("username");
 }
 
 bool Staff::admin()
 {
-    int admin = std::stoi(Get("isadmin"));
+    int admin = std::stoi(record.Get("isadmin"));
     return admin; // 0 or 1
 }
