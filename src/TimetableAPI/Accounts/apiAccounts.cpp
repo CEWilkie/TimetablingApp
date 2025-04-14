@@ -128,12 +128,12 @@ Accounts::StudentPtr Accounts::createStudent(char _type, const std::string& _acc
     Connection c = Connection(dataBase, SQLITE_OPEN_READWRITE);
 
     // Create Student Account
-    std::string sql = "insert into {} (type, accountOwner) values ({}, ?)";
+    std::string sql = "insert into {} (type, accountOwner) values ('{}', ?)";
     int res = c.executeChecked(formatStr(sql, tblStudent, _type), {_accountOwner});
     if (res != SQLITE_OK) return nullptr;
 
     // Retrieve id using autoincrement sequence value
-    res = c.executeChecked(formatStr("select seq from sqlite_sequence where name = {}", tblStudent));
+    res = c.executeChecked(formatStr("select seq from sqlite_sequence where name = '{}'", tblStudent));
     if (res != SQLITE_OK || c.getRecords().empty()) return nullptr;
 
     // Return student account using id
@@ -150,7 +150,7 @@ Accounts::StaffPtr Accounts::createStaff(const std::string &_user, const std::st
     if (res != SQLITE_OK) return nullptr;
 
     // Retrieve id using autoincrement sequence value
-    res = c.executeChecked(formatStr("select seq from sqlite_sequence where name = {}", tblStaff));
+    res = c.executeChecked(formatStr("select seq from sqlite_sequence where name = '{}'", tblStaff));
     if (res != SQLITE_OK || c.getRecords().empty()) return nullptr;
 
     // Return staff account using id

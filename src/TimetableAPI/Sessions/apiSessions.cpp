@@ -38,7 +38,7 @@ Sessions::SessionPtr Sessions::createSession(int _moduleID, int _groupID, int _s
     // Create attendance for session
 
     // Retrieve last created session using seq value
-    res = c.executeChecked(formatStr("select seq from sqlite_sequence where name = {}", tblSession));
+    res = c.executeChecked(formatStr("select seq from sqlite_sequence where name = '{}'", tblSession));
     if (res != SQLITE_OK || c.getRecords().empty()) return nullptr;
 
     // Fetch session record using seq as id

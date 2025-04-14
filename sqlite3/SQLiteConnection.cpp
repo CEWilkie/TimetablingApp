@@ -46,7 +46,7 @@ int Connection::prepareStatement(const std::string &_sql) {
     sqlResult = sqlite3_prepare_v2(db, _sql.c_str(), (int)_sql.length(), &currentStatement, nullptr);
     if (sqlResult != SQLITE_OK) {
         errMsg = sqlite3_errmsg(db);
-        printf("Failed to prepare statement: %s\n", _sql.c_str());
+        printf("Failed to prepare statement: %s. Cause: %s\n", _sql.c_str(), errMsg.c_str());
     }
 
     return sqlResult;
