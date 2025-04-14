@@ -16,6 +16,11 @@ User::User(const ModifiableRecord& _record)
 
 User::~User() = default;
 
+std::pair<int, std::string> User::getError()
+{
+    return {err, errMsg};
+}
+
 bool User::setOwner(const std::string& _firstName, const std::string& _lastName)
 {
     std::string fname = _firstName, lname = _lastName;

@@ -23,6 +23,7 @@ namespace Timetabling::Accounts {
             Type userType();
             int id();
             std::string accountOwner();
+            std::pair<int, std::string> getError();
 
         protected:
             Type accountType { generic };
