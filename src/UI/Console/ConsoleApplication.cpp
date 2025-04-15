@@ -23,6 +23,7 @@ cmdResult ConsoleApplication::exec()
         switch (res) {
             case CMD_FAIL:
                 printf("Error executing function: %s. Cause: %s", inputStr.c_str(), lastErrMsg.c_str());
+                lastErrMsg = "";
                 break;
 
             case CMD_ADVISE:
@@ -32,6 +33,7 @@ cmdResult ConsoleApplication::exec()
             case CMD_WARN:
                 printf("Warning whilst executing function: %s. Function argument(s) ignored as: %s",
                        inputStr.c_str(), lastErrMsg.c_str());
+                lastErrMsg = "";
                 break;
 
             default:
@@ -87,39 +89,63 @@ Args ConsoleApplication::cleanInput(const std::string &_iStr)
 {
     // Remove whitespace
     std::string iStr = _iStr;
-    auto strEnd = std::unique(iStr.begin(), iStr.end(), [](char a, const char b){
-        return ::isspace(a) && ::isspace(b);
-    });
-    iStr = std::string(iStr.begin(), strEnd);
 
     // Split again into individual args in list
     std::string argStr;
     Args args {};
 
-    size_t pos;
-    bool pushStr = true;
-    while ((pos = iStr.find(' ')) != std::string::npos)
+    bool canPush = true;
+    for (int c = 0; c < iStr.length(); c++)
     {
-        argStr += iStr.substr(0, pos);
-        if (argStr.starts_with('\'') && (argStr.length() == 1 || !argStr.ends_with('\'')))
+        // Typically add string argument after a space or end of input is reached
+        if (isspace(iStr[c]))
         {
-            for (pos = pos+1; pos < iStr.length(); pos++)
+            // Allow space only if between two strings inside merge string
+            if (!argStr.empty() && argStr.back() != ' ' && !canPush)
             {
-                argStr += iStr[pos];
-                if (iStr[pos] == '\'') break;
+               argStr += iStr[c];
             }
-            pos++;
+
+            if (!argStr.empty() && canPush)
+            {
+                args.push_back(argStr);
+                argStr = "";
+            }
+            continue;
         }
 
-        iStr.erase(0, pos+1);
-        args.push_back(argStr);
-        argStr = "";
+        // Starts combining strings with spaces between
+        else if (iStr[c] == '\'') canPush = !canPush;
+
+        // Standard char, add to current argStr
+        else argStr += iStr[c];
     }
 
-    // Last string
-    if (!iStr.empty()) args.push_back(iStr);
+    // Ensure last argStr is added
+    if (!argStr.empty()) args.push_back(argStr);
+
+    // Remove remaining leading/trailing whitespace
+    for (std::string& arg : args)
+    {
+        if (arg.starts_with(' '))
+            arg = arg.substr(1, std::string::npos);
+        if (arg.ends_with(' '))
+            arg = arg.substr(0, arg.length()-1);
+    }
 
     return args;
+}
+
+cmdResult ConsoleApplication::isNumerical(const std::string &_iStr, const std::string &_argName)
+{
+    try { std::stoi(_iStr); }
+    catch (std::invalid_argument& ia)
+    {
+        lastErrMsg = formatStr("Expected argument <{}> value (%s) is not numerical", _argName, _iStr);
+        return CMD_FAIL;
+    }
+
+    return CMD_OK;
 }
 
 cmdResult ConsoleApplication::parseCommand(const Args& _args)
@@ -148,6 +174,36 @@ cmdResult ConsoleApplication::parseCommand(const Args& _args)
     args.erase(args.begin(), args.begin()+1);
 
     return commandNameMap.at(commandName)(args);
+}
+
+cmdResult ConsoleApplication::hasArgument(const Args &_args, const std::string &_argumentName, int _index = 0)
+{
+    if (_index < 0) return CMD_OK;
+
+    if (_args.size() <= _index || _args[_index].empty())
+    {
+        lastErrMsg = formatStr("Missing required argument <{}>", _argumentName);
+        return CMD_FAIL;
+    }
+
+    return CMD_OK;
+}
+
+cmdResult ConsoleApplication::checkPermissions()
+{
+    if (currentUser == nullptr)
+    {
+        lastErrMsg = "You must log in first";
+        return CMD_WARN;
+    }
+
+    if (currentUser->userType() != Accounts::User::Type::admin)
+    {
+        lastErrMsg = "Administrator priviledges are required for this command";
+        return CMD_WARN;
+    }
+
+    return CMD_OK;
 }
 
 /*
@@ -188,6 +244,15 @@ cmdResult ConsoleApplication::cmdHelp(const Args& _pageNum)
             printf(": /register <accountType> '<accountOwner>' {<studentType> | <username>} [<initialPassword>]"
                    "\n\tThis will register a new account. The arguments provided will depend upon the type of account."
                    " Ensure that the account owner is enclosed within single quotation marks.");
+            printf(": /create <objectName> {<moduleName> | <groupName> | <sessionTypeName>}"
+                   "\n\tThis will register a new Module, Group or Session Type. These simple records require only 1 "
+                   "additional argument - being a suitable unique name.");
+            printf(": /create Room <buildingName> <roomNum> <capacity>\n\tThis is another registration command "
+                   "but rooms will use additional arguments.");
+            printf(": /remove <objectName> <idNum>\n\tThis will remove the record of the given object type using "
+                   "the specified id.");
+            printf(": /info <objectName> <maxFetch>\n\tThis will display the information of all records for the "
+                   "given object type. This will display a maximum of <maxFetch> records.");
             break;
 
         default:
