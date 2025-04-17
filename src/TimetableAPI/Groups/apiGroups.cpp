@@ -80,6 +80,17 @@ Groups::Groups Groups::getGroups()
     return ModifiableRecord::makeRecords<Group>(c.getRecords());
 }
 
+Groups::Groups Groups::getModuleGroups(int _moduleID)
+{
+    Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
+
+    std::string sql = "select {}.* from {} join {} on id = groupID where moduleID = {}";
+    int res = c.executeChecked(formatStr(sql, tblGroup, tblGroup, tblModuleLinkGroup, _moduleID));
+    if (res != SQLITE_OK) return {};
+
+    return ModifiableRecord::makeRecords<Group>(c.getRecords());
+}
+
 Accounts::Students Groups::getGroupStudents(int _groupID)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);

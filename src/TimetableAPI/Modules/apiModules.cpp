@@ -77,6 +77,37 @@ Modules::Modules Modules::getStudentModules(int _studentID)
     return Module::makeRecords<Module>(c.getRecords());
 }
 
+std::vector<Accounts::Staff> Modules::getModuleStaff(int _module)
+{
+    Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
+
+    std::string sql = "select {}.* from {} join {} on staffID = id where moduleID = {}";
+    int res = c.executeChecked(formatStr(sql, tblStaff, tblStaff, tblModuleLinkStaff, _module));
+    if (res != SQLITE_OK) return {};
+
+    return ModifiableRecord::makeRecords<Accounts::Staff>(c.getRecords());
+}
+
+bool Modules::addStaffToModule(int _moduleID, int _staffID)
+{
+    Connection c = Connection(dataBase, SQLITE_OPEN_READWRITE);
+
+    std::string sql = "insert into {} values({}, {})";
+    int res = c.executeChecked(formatStr(sql, tblModuleLinkStaff, _staffID, _moduleID));
+
+    return res == SQLITE_OK;
+}
+
+bool Modules::removeStaffFromModule(int _moduleID, int _staffID)
+{
+    Connection c = Connection(dataBase, SQLITE_OPEN_READWRITE);
+
+    std::string sql = "delete from {} where moduleID = {} and staffID = {}";
+    int res = c.executeChecked(formatStr(sql, tblModuleLinkStaff, _moduleID, _staffID));
+
+    return res == SQLITE_OK;
+}
+
 Modules::Modules Modules::getGroupModules(int _groupID)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);

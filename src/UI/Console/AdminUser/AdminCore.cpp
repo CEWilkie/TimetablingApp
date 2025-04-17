@@ -176,9 +176,24 @@ cmdResult ConsoleApplication::cmdInfoAll(const Args &_args)
         auto modules = getRecords(Modules::getModule, Modules::getModules, id);
 
         PrintFunction<Modules::Module> func = [](auto& _module){
-//            auto staff = Modules::get
+            auto staff = Modules::getModuleStaff(_module.id());
+            auto groups = Groups::getModuleGroups(_module.id());
 
             printf("\nModule: %s, id: %d", _module.name().c_str(), _module.id());
+
+            // Module Staff
+            printf("\n %s", (staff.empty() ? "No Staff" : "Staff: "));
+            for (auto s : staff)
+            {
+                printf("%s %s", s.accountOwner().c_str(), s.id() == staff.back().id() ? "" : ", ");
+            }
+
+            // Module Groups
+            printf("\n %s", (groups.empty() ? "Not in any Group" : "In Groups: "));
+            for (auto g : groups)
+            {
+                printf("%s %s", g.name().c_str(), g.id() == groups.back().id() ? "" : ", ");
+            }
         };
 
         printRecordInfo(modules, func, maxDisplay);

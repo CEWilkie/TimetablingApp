@@ -20,8 +20,11 @@ namespace Timetabling::Modules {
     Modules getModules();
 
     Modules getStudentModules(int _studentID);
-    Modules getGroupModules(int _groupID);
+    std::vector<Accounts::Staff> getModuleStaff(int _module);
+    bool addStaffToModule(int _moduleID, int _staffID);
+    bool removeStaffFromModule(int _moduleID, int _staffID);
 
+    Modules getGroupModules(int _groupID);
     bool addModuleToGroup(int _moduleID, int _groupID);
     bool removeModuleFromGroup(int _moduleID, int _groupID);
 }

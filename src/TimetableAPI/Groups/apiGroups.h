@@ -20,8 +20,8 @@ namespace Timetabling::Groups {
     GroupPtr getStudentGroup(int _studentID);
     Groups getGroups();
 
+    Groups getModuleGroups(int _moduleID);
     Accounts::Students getGroupStudents(int _groupID);
-
     bool addStudentsToGroup(std::vector<int> &_studentIDs, int _groupID);
     bool removeStudentsFromGroup(std::vector<int> &_studentIDs, int _groupID);
 }
