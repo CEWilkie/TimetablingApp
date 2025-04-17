@@ -87,7 +87,7 @@ std::unordered_map<std::string, consoleCmdPtr> ConsoleApplication::commandNameMa
 
                 // Student Management
                 {"group", cmdGroup},
-                {"module", cmdGroup},
+                {"module", cmdModule},
 
                 // Session Management
 
@@ -265,14 +265,17 @@ cmdResult ConsoleApplication::cmdHelp(const Args& _pageNum)
                    "but rooms will use additional arguments.\n");
             printf(": /remove <objectName> <idNum>\n\tThis will remove the record of the given object type using "
                    "the specified id.\n");
-            printf(": /info <objectName> [<maxDisplay>]\n\tThis will display the information of all records for the "
-                   "given object type. This will display a maximum of <maxFetch> records.\n");
+            printf(": /info <objectName> [<mode> {<maxDisplay> | <id>}]\n\tThis will display the information of "
+                   "all records for the given object type. Mode may be either <id> or <limit>, used to impose either a "
+                   "id restriction or max display limit.\n");
             break;
 
         case 3:
             if (checkPermissions() != 0) return CMD_FAIL;
-            printf(": /group <groupID> <mode> <objName> <objID>\n\tThis will add either a Student or Module (specified by id) "
-                   "to the group specified by the first id.\n");
+            printf(": /group <groupID> <mode> <objName> <objID>\n\tThis will add/remove (specified by <mode>) "
+                   "either a Student or Module (specified by <objName>, id by <objID>) to the group specified by <groupID>.\n");
+            printf(": /module <moduleID> <mode> <objName> <objID>\n\tThis will add/remove (specified by <mode>) "
+                   "a Staff (specified by <mode>, id by <objID>) to the module specified by <moduleID>.\n");
             break;
 
         default:
