@@ -79,5 +79,56 @@ cmdResult ConsoleApplication::cmdGroup(const Args &_args)
 
 cmdResult ConsoleApplication::cmdModule(const Args &_args)
 {
+    // Ensure required arguments exist
+    if (hasArgument(_args, "moduleID", 0) != CMD_OK) return CMD_FAIL;
+    if (hasArgument(_args, "mode", 1) != CMD_OK) return CMD_FAIL;
+    if (hasArgument(_args, "objName", 2) != CMD_OK) return CMD_FAIL;
+    if (hasArgument(_args, "objID", 3) != CMD_OK) return CMD_FAIL;
 
+    // Retrieve arguments
+    std::string moduleID = _args[0], mode = _args[1], objName = _args[2], objID = _args[3];
+    if (isNumerical(moduleID, "moduleID") != CMD_OK) return CMD_FAIL;
+    if (mode != "add" && mode != "remove")
+    {
+        lastErrMsg = "Mode must be either <add> or <remove>";
+        return CMD_FAIL;
+    }
+
+    int mID = std::stoi(moduleID), oID = std::stoi(objID);
+
+    // Ensure module exists
+    Modules::ModulePtr module = Modules::getModule(mID);
+    if (module == nullptr)
+    {
+        lastErrMsg = "No such group with id " + moduleID;
+        return CMD_FAIL;
+    }
+
+    if (objName == "Staff")
+    {
+        Accounts::StaffPtr staff = Accounts::getStaff(oID);
+        if (staff == nullptr)
+        {
+            lastErrMsg = "No such Staff with id " + objID + " (use only the numerical id)";
+            return CMD_FAIL;
+        }
+
+        std::vector<int> ids = {oID};
+
+
+        auto func = (mode == "add" ? Modules::addStaffToModule : Modules::removeStaffFromModule);
+        if (!func(mID, oID)) return CMD_FAIL;
+
+        if (mode == "add")
+            printf("Added Staff %s to module %s!", staff->accountOwner().c_str(), module->name().c_str());
+        else
+            printf("Removed Staff %s from module %s!", staff->accountOwner().c_str(), module->name().c_str());
+    }
+    else
+    {
+        lastErrMsg = "Argument objName must be <Staff>";
+        return CMD_FAIL;
+    }
+
+    return CMD_OK;
 }
