@@ -53,6 +53,72 @@ RecordPtr Sessions::getSessionType(const std::string &_name)
     return std::make_unique<Record>(c.getRecords()[0]);
 }
 
+Records Sessions::getSessionTypes()
+{
+    Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
+
+    int res = c.executeChecked(formatStr("select * from {}", tblSessionType));
+    if (res != SQLITE_OK) return {};
+
+    return c.getRecords();
+}
+
+Sessions::RoomPtr Sessions::createRoom(const std::string &_buildingName, int _roomNo, int _capacity)
+{
+    Connection c = Connection(dataBase, SQLITE_OPEN_READWRITE);
+
+    std::string sql = "insert into {} (building, room, capacity) values (?, {}, {})";
+    int res = c.executeChecked(formatStr(sql, tblRoom, _roomNo, _capacity), {_buildingName});
+    if (res != SQLITE_OK) return nullptr;
+
+    return getRoom(_buildingName, _roomNo);
+}
+
+Sessions::RoomPtr Sessions::removeRoom(int _id)
+{
+    Connection c = Connection(dataBase, SQLITE_OPEN_READWRITE);
+
+    RoomPtr room = getRoom(_id);
+    if (room == nullptr) return nullptr;
+
+    int res = c.executeChecked(formatStr("delete from {} where id = {}", tblRoom, _id));
+    if (res != SQLITE_OK) return nullptr;
+
+    return room;
+}
+
+Sessions::RoomPtr Sessions::getRoom(const std::string &_buildingName, int _roomNo)
+{
+    Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
+
+    std::string sql = "select * from {} where building = ? and room = {}";
+    int res = c.executeChecked(formatStr(sql, tblRoom, _roomNo), {_buildingName});
+    if (res != SQLITE_OK || c.getRecords().empty()) return nullptr;
+
+    return std::make_unique<Room>(c.getRecords()[0]);
+}
+
+Sessions::RoomPtr Sessions::getRoom(int _id)
+{
+    Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
+
+    int res = c.executeChecked(formatStr("select * from {} where id = {}", tblRoom, _id));
+    if (res != SQLITE_OK || c.getRecords().empty()) return nullptr;
+
+    return std::make_unique<Room>(c.getRecords()[0]);
+}
+
+std::vector<Sessions::Room> Sessions::getRooms()
+{
+    Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
+
+    int res = c.executeChecked(formatStr("select * from {}", tblRoom));
+    if (res != SQLITE_OK) return {};
+
+    auto rooms = Room::makeRecords<Room>(c.getRecords());
+    return rooms;
+}
+
 Sessions::SessionPtr Sessions::createSession(int _moduleID, int _groupID, int _staffID, int _type, int _roomID,
                                              QDateTime _startTime, QTime _duration)
 {

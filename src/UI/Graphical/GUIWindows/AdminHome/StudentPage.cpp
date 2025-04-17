@@ -113,7 +113,7 @@ void AdminHomeWindow::UpdateStudentAccount() {
     std::vector<int> ids = {editingStudent->id()};
     addStudentsToGroup(ids, newGroupID);
 
-    if (editingStudent->pushUpdate()) {
+    if (editingStudent->PushUpdate()) {
         studentAccountsTable.PopulateTable();
         editingStudent = nullptr;
     }
@@ -139,8 +139,8 @@ void AdminHomeWindow::DeleteStudentAccount(void* _studentAccount) {
     if (response != QMessageBox::Yes) return;
 
     // confirmation recieved, delete student account
-    editingStudent->markToDelete();
-    if (editingStudent->pushUpdate()) {
+    editingStudent->MarkToDelete();
+    if (editingStudent->PushUpdate()) {
         studentAccountsTable.PopulateTable();
         editingStudent = nullptr;
     }

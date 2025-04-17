@@ -88,12 +88,14 @@ namespace SQLiteInterface {
             [[nodiscard]] std::string sourceTable() const { return tablename; }
             [[nodiscard]] std::string sourceDatabase() const { return database; }
 
+            std::pair<int, std::string> getError();
+
             template<typename T>
             static std::vector<T> makeRecords(const std::vector<Record>& _records)
             {
                 std::vector<T> casted {};
-                std::transform(_records.begin(), _records.end(), casted.begin(), [](const Record& r){
-                    return T(r);
+                std::for_each(_records.begin(), _records.end(), [&](const Record& r){
+                    casted.push_back(T(r));
                 });
 
                 return casted;

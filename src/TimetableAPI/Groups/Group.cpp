@@ -4,8 +4,6 @@
 
 #include "Group.h"
 
-#include <algorithm>
-
 using namespace Timetabling::Groups;
 
 Group::Group() = default;

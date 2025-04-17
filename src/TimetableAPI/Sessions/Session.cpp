@@ -78,9 +78,9 @@ int Session::roomID()
     return getIntValue("roomID");
 }
 
-Type Session::type()
+int Session::type()//
 {
-    return (Type) getIntValue("type");
+    return getIntValue("type");
 }
 
 QDateTime Session::startTime()

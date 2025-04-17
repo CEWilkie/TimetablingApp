@@ -2,7 +2,7 @@
 // Created by cew05 on 14/04/2025.
 //
 
-#include "ConsoleApplication.h"
+#include "../ConsoleApplication.h"
 
 #include <iostream>
 
@@ -110,7 +110,7 @@ cmdResult ConsoleApplication::cmdUpdatePassword(const Args& _newpass)
         lastErrMsg = currentUser->getError().second;
         return CMD_FAIL;
     }
-    if (!currentUser->pushUpdate())
+    if (!currentUser->PushUpdate())
     {
         lastErrMsg = currentUser->getError().second;
         return CMD_FAIL;

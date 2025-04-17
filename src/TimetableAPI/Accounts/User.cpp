@@ -4,22 +4,11 @@
 
 #include "User.h"
 
-#include <algorithm>
-
 using namespace Timetabling::Accounts;
 
 User::User() = default;
-User::User(const ModifiableRecord& _record)
-{
-    record = _record;
-}
-
+User::User(const ModifiableRecord& _record) : ModifiableRecord(_record) {}
 User::~User() = default;
-
-std::pair<int, std::string> User::getError()
-{
-    return {err, errMsg};
-}
 
 bool User::setOwner(const std::string& _firstName, const std::string& _lastName)
 {
@@ -34,7 +23,7 @@ bool User::setOwner(const std::string& _firstName, const std::string& _lastName)
         return false;
     }
 
-    return record.Set("accountOwner", formatStr("{} {}", fname, lname));
+    return Set("accountOwner", formatStr("{} {}", fname, lname));
 }
 
 bool User::setPassword(const std::string& _rawPass)
@@ -42,24 +31,14 @@ bool User::setPassword(const std::string& _rawPass)
     std::string pswd = _rawPass;
     pswd.erase(std::remove_if(pswd.begin(), pswd.end(), isspace), pswd.end());
 
-    if (pswd.length() < 5)
+    if (pswd.length() < 6)
     {
         err = SQLITE_OK;
-        errMsg = "Password size must be at minimum 4 (whitespace not permitted)";
+        errMsg = "Password size must be at minimum 6 (whitespace not permitted)";
         return false;
     }
 
-    return record.Set("encPassword", encryptStr(_rawPass));
-}
-
-bool User::pushUpdate()
-{
-    return record.PushUpdate();
-}
-
-void User::markToDelete()
-{
-    record.MarkToDelete();
+    return Set("encPassword", encryptStr(id(), _rawPass));
 }
 
 User::Type User::userType()
@@ -69,12 +48,12 @@ User::Type User::userType()
 
 int User::id()
 {
-    return std::stoi(record.Get("id"));
+    return std::stoi(Get("id"));
 }
 
 std::string User::accountOwner()
 {
-    return record.Get("accountOwner");
+    return Get("accountOwner");
 }
 
 Student::Student() = default;
@@ -99,19 +78,19 @@ bool Student::setType(char _newType)
         return false;
     }
 
-    return record.Set("type", std::string({_newType}));
+    return Set("type", std::string({_newType}));
 }
 
 char Student::type()
 {
-    std::string typeStr = record.Get("type");
+    std::string typeStr = Get("type");
 
     return (typeStr.empty() ? 'U' : typeStr[0]);
 }
 
 double Student::attendance()
 {
-    std::string attendanceStr = record.Get("attendance");
+    std::string attendanceStr = Get("attendance");
     double attendance = 100;
     try {
         attendance = std::stod(attendanceStr);
@@ -156,21 +135,21 @@ bool Staff::setUsername(const std::string &_newUser)
         return false;
     }
 
-    return record.Set("username", _newUser);
+    return Set("username", _newUser);
 }
 
 bool Staff::setAdmin(bool _isAdmin)
 {
-    return record.Set("isadmin", std::to_string(_isAdmin));
+    return Set("isadmin", std::to_string(_isAdmin));
 }
 
 std::string Staff::userName()
 {
-    return record.Get("username");
+    return Get("username");
 }
 
 bool Staff::admin()
 {
-    int admin = std::stoi(record.Get("isadmin"));
+    int admin = std::stoi(Get("isadmin"));
     return admin; // 0 or 1
 }

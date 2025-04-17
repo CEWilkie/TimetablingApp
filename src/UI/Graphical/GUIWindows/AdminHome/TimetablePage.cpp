@@ -131,7 +131,7 @@ void AdminHomeWindow::CreateLesson() {
     QDateTime startTime(date, time);
 
     // Create Lesson
-    createSession(module->id(), group->id(), -1, laboratory, -1, startTime, duration);
+//    createSession(module->id(), group->id(), -1, laboratory, -1, startTime, duration);
 }
 
 

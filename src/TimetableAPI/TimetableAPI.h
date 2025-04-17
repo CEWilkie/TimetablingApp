@@ -18,6 +18,7 @@
 
 #include "Sessions/apiSessions.h"
 #include "Sessions/Session.h"
+#include "Sessions/Room.h"
 
 #include "Time/apiTime.h"
 
@@ -29,8 +30,8 @@ namespace Timetabling
 
     // Unpack args into each string {}
     template<typename ...Args>
-    inline std::string formatStr(const std::string& fmt, Args... args) {
-        return std::vformat(fmt, std::make_format_args(args...));
+    inline std::string formatStr(const std::string& _str, Args... _args) {
+        return std::vformat(_str, std::make_format_args(_args...));
     }
 
     inline std::string dataBase = timetable;

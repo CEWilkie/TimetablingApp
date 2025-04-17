@@ -88,15 +88,13 @@ Modules::Modules Modules::getGroupModules(int _groupID)
     return Module::makeRecords<Module>(c.getRecords());
 }
 
-bool Modules::addModuleToGroup(const Record &_module, const Record &_group)
+bool Modules::addModuleToGroup(int _moduleID, int _groupID)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READWRITE);
 
-    std::string name = _module.Get("name") + "_" + _group.Get("name");
-    std::string idGr = _group["id"], idMo = _module["id"];
+    const std::string sql = "insert into {} (groupID, moduleID) values ({}, {})";
+    int res = c.executeChecked(formatStr(sql, tblModuleLinkGroup, _groupID, _moduleID));
 
-    const std::string sql = "insert into {} (name, groupID, moduleID) values (?, {}, {})";
-    int res = c.executeChecked(formatStr(sql, tblModuleLinkGroup, idGr, idMo), {name});
     return res == SQLITE_OK;
 }
 

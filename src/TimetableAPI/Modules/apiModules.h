@@ -22,7 +22,7 @@ namespace Timetabling::Modules {
     Modules getStudentModules(int _studentID);
     Modules getGroupModules(int _groupID);
 
-    bool addModuleToGroup(const Record &_module, const Record &_group);
+    bool addModuleToGroup(int _moduleID, int _groupID);
     bool removeModuleFromGroup(int _moduleID, int _groupID);
 }
 

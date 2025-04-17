@@ -2,7 +2,7 @@
 // Created by cew05 on 14/04/2025.
 //
 
-#include "ConsoleApplication.h"
+#include "../ConsoleApplication.h"
 
 /*
  * Timetable Functionality

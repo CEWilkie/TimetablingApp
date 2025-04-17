@@ -27,7 +27,7 @@ namespace Timetabling::Sessions {
             Modules::ModulePtr module();
             Accounts::StaffPtr staff();
             int roomID();
-            Type type();
+            int type();
             QDateTime startTime();
             QTime duration();
 

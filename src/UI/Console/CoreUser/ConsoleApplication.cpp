@@ -2,7 +2,7 @@
 // Created by cew05 on 13/04/2025.
 //
 
-#include "ConsoleApplication.h"
+#include "../ConsoleApplication.h"
 
 #include "TimetableAPI.h"
 #include <iostream>
@@ -19,10 +19,10 @@ cmdResult ConsoleApplication::exec()
 
     while (inputStr != "/exit")
     {
-        int res = parseCommand(cleanInput(inputStr));
+        int res = executeCommand(parseInput(inputStr));
         switch (res) {
             case CMD_FAIL:
-                printf("Error executing function: %s. Cause: %s", inputStr.c_str(), lastErrMsg.c_str());
+                printf("\nError executing function: %s. Cause: %s", inputStr.c_str(), lastErrMsg.c_str());
                 lastErrMsg = "";
                 break;
 
@@ -31,7 +31,7 @@ cmdResult ConsoleApplication::exec()
                 break;
 
             case CMD_WARN:
-                printf("Warning whilst executing function: %s. Function argument(s) ignored as: %s",
+                printf("\nWarning whilst executing function: %s. Function argument(s) ignored as: %s",
                        inputStr.c_str(), lastErrMsg.c_str());
                 lastErrMsg = "";
                 break;
@@ -53,9 +53,12 @@ cmdResult ConsoleApplication::exec()
         }
 
         // Retrieve and clean input command
+        inputStr = "";
         std::printf("\n\n[%s]   .", consoleID.c_str());
         std::getline(std::cin, inputStr);
     }
+
+    return CMD_OK;
 }
 
 /*
@@ -65,9 +68,9 @@ cmdResult ConsoleApplication::exec()
 std::unordered_map<std::string, consoleCmdPtr> ConsoleApplication::commandNameMap = std::unordered_map<std::string, consoleCmdPtr>(
         {
                 {"help",            cmdHelp},
+                {"date",            cmdDateInfo},
 
                 // User Account Self-Management
-                {"date",            cmdDateInfo},
                 {"login",           cmdAttemptLogin},
                 {"logout",          cmdLogout},
                 {"changePass",      cmdUpdatePassword},
@@ -78,14 +81,23 @@ std::unordered_map<std::string, consoleCmdPtr> ConsoleApplication::commandNameMa
 
                 // Admin Management Core
                 {"register",        cmdRegister},
-                {"create",          cmdCreate}
+                {"create",          cmdCreate},
+                {"remove",          cmdRemove},
+                {"info",            cmdInfoAll},
+
+                // Student Management
+                {"group", cmdGroup},
+                {"module", cmdGroup},
+
+                // Session Management
+
         });
 
 /*
  * Parse Command Input
  */
 
-Args ConsoleApplication::cleanInput(const std::string &_iStr)
+Args ConsoleApplication::parseInput(const std::string &_iStr)
 {
     // Remove whitespace
     std::string iStr = _iStr;
@@ -148,10 +160,11 @@ cmdResult ConsoleApplication::isNumerical(const std::string &_iStr, const std::s
     return CMD_OK;
 }
 
-cmdResult ConsoleApplication::parseCommand(const Args& _args)
+cmdResult ConsoleApplication::executeCommand(const Args& _args)
 {
-    // Get Command
-    if (_args.empty() || _args.front().empty()) return CMD_ADVISE;
+    // Get Command name
+    if (hasArgument(_args, "command", 0) != CMD_OK)
+        return CMD_ADVISE;
     std::string commandName = _args.front();
 
     // Improper function start formatting
@@ -228,31 +241,38 @@ cmdResult ConsoleApplication::cmdHelp(const Args& _pageNum)
 
     switch (pageNum) {
         case 1:
+            printf(": /exit\n\tThis will exit the Timetable interface.\n");
             printf(": /help [<pagenum>]\n\tThis will access other pages of the manual.\n");
             printf(": /date\n\tThis will provide information about the current date.\n");
-            printf(": /login <num>\n\tAttempt Student Login\n");
-            printf(": /login <staffID>\n\tAttempt Staff Login\n");
+            printf(": /login <num>\n\tAttempt Student Login.\n");
+            printf(": /login <staffID>\n\tAttempt Staff Login.\n");
             printf(": /logout\n\tThis will log out the current user.\n");
-            printf(": /changePass <newPassword>\n\tThis will update your current password to the new one provided");
-            printf(": /timetable [<filterName>:<filterValue>] ...\n\tThis will produce a view of the timetable "
+            printf(": /changePass <newPassword>\n\tThis will update your current password to the new one provided.\n");
+            printf(": /timetable [<filterName>:<filterValue>] ...\n\tThis will produce a view of the timetable"
                    "using the provided filters. You may apply as many filters as desired.\n");
-            printf(": /exportTimetable\n\tThis will export the most recently created Timetable view\n");
+            printf(": /exportTimetable\n\tThis will export the most recently created Timetable view.\n");
             break;
 
         case 2:
             if (checkPermissions() != 0) return CMD_FAIL;
             printf(": /register <accountType> '<accountOwner>' {<studentType> | <username>} [<initialPassword>]"
                    "\n\tThis will register a new account. The arguments provided will depend upon the type of account."
-                   " Ensure that the account owner is enclosed within single quotation marks.");
+                   " Ensure that the account owner is enclosed within single quotation marks.\n");
             printf(": /create <objectName> {<moduleName> | <groupName> | <sessionTypeName>}"
                    "\n\tThis will register a new Module, Group or Session Type. These simple records require only 1 "
-                   "additional argument - being a suitable unique name.");
+                   "additional argument - being a suitable unique name.\n");
             printf(": /create Room <buildingName> <roomNum> <capacity>\n\tThis is another registration command "
-                   "but rooms will use additional arguments.");
+                   "but rooms will use additional arguments.\n");
             printf(": /remove <objectName> <idNum>\n\tThis will remove the record of the given object type using "
-                   "the specified id.");
-            printf(": /info <objectName> <maxFetch>\n\tThis will display the information of all records for the "
-                   "given object type. This will display a maximum of <maxFetch> records.");
+                   "the specified id.\n");
+            printf(": /info <objectName> [<maxDisplay>]\n\tThis will display the information of all records for the "
+                   "given object type. This will display a maximum of <maxFetch> records.\n");
+            break;
+
+        case 3:
+            if (checkPermissions() != 0) return CMD_FAIL;
+            printf(": /group <groupID> <mode> <objName> <objID>\n\tThis will add either a Student or Module (specified by id) "
+                   "to the group specified by the first id.\n");
             break;
 
         default:

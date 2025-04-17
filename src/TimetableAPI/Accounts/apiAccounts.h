@@ -17,8 +17,8 @@ namespace Timetabling::Accounts {
     typedef std::unique_ptr<Staff> StaffPtr;
 
     std::string encryptStr(const std::string& _someStr);
+    std::string encryptStr(int _id, const std::string& _someStr);
 
-    Students getStudents(Records _studentRecords);
     StudentPtr getStudent(int _id);
     Students getStudents();
     StaffPtr getStaff(int _id);

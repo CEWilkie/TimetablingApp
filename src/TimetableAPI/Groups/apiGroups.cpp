@@ -3,10 +3,6 @@
 //
 #include "TimetableAPI.h"
 
-#include <sstream>
-#include <iterator>
-#include <algorithm>
-
 using namespace Timetabling;
 
 Groups::GroupPtr Groups::createGroup(const std::string &_groupName)
@@ -89,7 +85,7 @@ Accounts::Students Groups::getGroupStudents(int _groupID)
     Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
 
     std::string sql = "select {}.* from {} join {} on id = studentID where groupID = {}";
-    int res = c.executeChecked(formatStr(sql, tblStudent, tblStudentLinkGroup, _groupID));
+    int res = c.executeChecked(formatStr(sql, tblStudent, tblStudent, tblStudentLinkGroup, _groupID));
     if (res != SQLITE_OK) return {};
 
     return ModifiableRecord::makeRecords<Accounts::Student>(c.getRecords());

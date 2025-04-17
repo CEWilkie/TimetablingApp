@@ -111,6 +111,11 @@ bool ModifiableRecord::PushUpdate() {
     return res;
 }
 
+std::pair<int, std::string> ModifiableRecord::getError()
+{
+    return {err, errMsg};
+}
+
 Record::Fields ModifiableRecord::GetModifiableFields() const
 {
     return modifiableFields;

@@ -12,13 +12,26 @@ namespace Timetabling::Sessions {
     using namespace SQLiteInterface;
 
     class Session;
+    class Room;
     typedef std::vector<Session> Sessions;
     typedef std::unique_ptr<Session> SessionPtr;
+    typedef std::unique_ptr<Room> RoomPtr;
 
+    // Session Types
     RecordPtr createSessionType(const std::string& _name);
     RecordPtr removeSessionType(int _id);
     RecordPtr getSessionType(int _id);
     RecordPtr getSessionType(const std::string& _name);
+    Records getSessionTypes();
+
+    // Rooms
+    RoomPtr createRoom(const std::string& _buildingName, int _roomNo, int _capacity);
+    RoomPtr removeRoom(int _id);
+    RoomPtr getRoom(const std::string& _buildingName, int _roomNo);
+    RoomPtr getRoom(int _id);
+    std::vector<Room> getRooms();
+
+    // Attendance
     enum Attended {
         notOccured = 'N', unauthAbsent = 'U', authAbsent = 'A', present = 'P'
     };

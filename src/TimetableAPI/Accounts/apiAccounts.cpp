@@ -24,17 +24,20 @@ std::string Accounts::encryptStr(const std::string& _someStr)
     return res;
 }
 
-Accounts::Students Accounts::getStudents(Records _studentRecords)
+std::string Accounts::encryptStr(int _id, const std::string &_someStr)
 {
-    Students students {};
-    std::transform(_studentRecords.begin(), _studentRecords.end(), students.begin(), [&](const Record& record){
-        ModifiableRecord mRecord(record, tblStudent, dataBase);
+    std::string toEncrypt = std::to_string(_id) + _someStr;
+    std::string key = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    std::string res;
 
-        Student student(record);
-        return student;
-    });
+    for (int c = 0; c < _someStr.length(); c++) {
+        if (c >= key.length())
+            res += char(_someStr[c] ^ key[c-key.length()]);
+        else
+            res += char(_someStr[c] ^ key[c]);
+    }
 
-    return students;
+    return res;
 }
 
 Accounts::StudentPtr Accounts::getStudent(int _id)
@@ -57,7 +60,7 @@ Accounts::Students Accounts::getStudents()
     int res = c.executeChecked(formatStr("select * from {}", tblStudent));
     if (res != SQLITE_OK) return {};
 
-    return getStudents(c.getRecords());
+    return ModifiableRecord::makeRecords<Student>(c.getRecords());
 }
 
 Accounts::StaffPtr Accounts::getStaff(int _id)

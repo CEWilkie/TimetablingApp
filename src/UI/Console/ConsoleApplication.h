@@ -22,7 +22,7 @@ class ConsoleApplication {
     public:
         // Primary command parsing
         static cmdResult exec();
-        static cmdResult parseCommand(const Args& _args);
+        static cmdResult executeCommand(const Args& _args);
         static cmdResult cmdHelp(const Args& _pageNum);
 
         // Time
@@ -40,14 +40,31 @@ class ConsoleApplication {
         // Admin Management Core
         static cmdResult cmdRegister(const Args& _args);
         static cmdResult cmdCreate(const Args& _args);
+        static cmdResult cmdRemove(const Args& _args);
+        static cmdResult cmdInfoAll(const Args& _args);
+
+        // Student Management
+        static cmdResult cmdGroup(const Args& _args);
+        static cmdResult cmdModule(const Args& _args);
 
     private:
-        static Args cleanInput(const std::string& _iStr);
+        // Command Utility
+        static Args parseInput(const std::string& _iStr);
+        static cmdResult isNumerical(const std::string &_iStr, const std::string &_argName);
+        static cmdResult hasArgument(const Args& _args, const std::string& _argumentName, int _index);
         static cmdResult checkPermissions();
 
+        // Register Accounts
         static cmdResult registerStudent(const Args& _args);
         static cmdResult registerStaff(const Args& _args);
 
+        // Create Simple Structures
+        static cmdResult createModule(const Args& _args);
+        static cmdResult createGroup(const Args& _args);
+        static cmdResult createSessionType(const Args& _args);
+        static cmdResult createRoom(const Args& _args);
+
+        // Create Timetable Session
         static std::string lastErrMsg;
         static std::unique_ptr<Timetabling::Accounts::User> currentUser;
         static std::unordered_map<std::string, consoleCmdPtr> commandNameMap;

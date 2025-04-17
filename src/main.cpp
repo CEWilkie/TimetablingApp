@@ -1,6 +1,5 @@
 
-#include "TimetableAPI/TimetableAPI.h"
-#include "UI/Graphical/include.h"
+//#include "UI/Graphical/include.h"
 
 #include "UI/Console/ConsoleApplication.h"
 

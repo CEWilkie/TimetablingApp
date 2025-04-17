@@ -21,6 +21,7 @@ namespace Timetabling::Groups {
     Groups getGroups();
 
     Accounts::Students getGroupStudents(int _groupID);
+
     bool addStudentsToGroup(std::vector<int> &_studentIDs, int _groupID);
     bool removeStudentsFromGroup(std::vector<int> &_studentIDs, int _groupID);
 }
