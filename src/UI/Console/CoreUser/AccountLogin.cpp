@@ -16,7 +16,7 @@ cmdResult ConsoleApplication::cmdDateInfo(const Args&)
 
     QDateTime now = makeSafeDate(nullptr);
     QString dateNowStr = now.toString("dddd dd, MMM yyyy");
-    QString timeNowStr = now.toString("HH:MM:SS");
+    QString timeNowStr = now.toString("HH:mm:ss");
 
     int academicWeek = getAcademicWeek(&now);
     QDateTime academicYearStart = getAcademicStart(&now);

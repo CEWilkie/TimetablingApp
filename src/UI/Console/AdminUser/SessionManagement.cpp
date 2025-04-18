@@ -1,0 +1,140 @@
+//
+// Created by cew05 on 17/04/2025.
+//
+
+#include "../ConsoleApplication.h"
+
+#include <iostream>
+
+using namespace Timetabling;
+
+cmdResult ConsoleApplication::cmdSession(const Args &_args)
+{
+    if (hasArgument(_args, "mode", 0) != CMD_OK) return CMD_FAIL;
+    std::string mode = _args[0];
+    Args args = _args;
+    args.erase(args.begin(), args.begin()+1);
+
+    if (mode != "remove" && mode != "create") {
+        lastErrMsg = "Argument mode must be either <remove> or <create>";
+        return CMD_FAIL;
+    }
+
+    // switch function depending on add or remove
+    if ((mode == "create" ? createSession(args) : removeSession(args)) == CMD_OK)
+    {
+        printf("Successfully %s session!", (mode == "create" ? "created" : "removed"));
+        return CMD_OK;
+    }
+
+    return CMD_FAIL;
+}
+
+
+cmdResult ConsoleApplication::createSession(const Args &_args)
+{
+    // Ensure all arguments are present
+    Args required = {"moduleID", "groupID", "staffID", "sessionTypeID", "roomID", "startTime", "duration"};
+    for (int a = 0; a < required.size(); a++)
+        if (hasArgument(_args, required[a], a) != CMD_OK) return CMD_FAIL;
+
+    // Ensure numerical arguments are numerical
+    for (int a = 0; a < 5; a++)
+        if (isNumerical(_args[a], required[a]) != CMD_OK) return CMD_FAIL;
+
+    // Ensure group has module
+    // Will also ensure module + group exist
+    int moduleID = std::stoi(_args[0]), groupID = std::stoi(_args[1]);
+    Modules::ModulePtr module = Modules::getModule(moduleID);
+    Groups::GroupPtr group = Groups::getGroup(groupID);
+    Modules::Modules modules = Modules::getGroupModules(groupID);
+
+    bool hasModule = std::any_of(modules.begin(), modules.end(), [&](auto& module){
+        return module.id() == moduleID;
+    });
+    if (!hasModule){
+        lastErrMsg = "Cannot create session as group " + _args[1] + " does not have module " + _args[0];
+        return CMD_FAIL;
+    }
+
+    // Ensure staff exists
+    int staffID = std::stoi(_args[2]);
+    Accounts::StaffPtr staff = Accounts::getStaff(staffID);
+    if (staff == nullptr) {
+        lastErrMsg = "No Staff member has id " + _args[2];
+        return CMD_FAIL;
+    }
+
+    // Ensure sessionType exists
+    int sessionTypeID = std::stoi(_args[3]);
+    RecordPtr sessionType = Sessions::getSessionType(sessionTypeID);
+    if (sessionType == nullptr) {
+        lastErrMsg = "No sessionType has id " + _args[3];
+        return CMD_FAIL;
+    }
+
+    // Ensure roomID exists
+    int roomID = std::stoi(_args[4]);
+    Sessions::RoomPtr room = Sessions::getRoom(roomID);
+    if (room == nullptr) {
+        lastErrMsg = "No room has id " + _args[4];
+        return CMD_FAIL;
+    }
+
+    // parse startime and duration for formatting
+    QDateTime startTime = Time::getDateTime(_args[5]);
+    QTime duration = Time::getDuration(_args[6]);
+
+    // Session creation confirmation
+    printf("Confirm creation of %s Session for group %s:\n"
+           "| Module: %s\n| Staff: %s\n| Room: %s\n| StartTime: %s\n| Duration: %s\n",
+           sessionType->Get("name").c_str(), group->name().c_str(), module->name().c_str(), staff->accountOwner().c_str(), room->roomStr().c_str(),
+           Time::getTimeString(startTime).c_str(), Time::getDurationStr(duration).c_str());
+    printf("To confirm this session, enter 'Y': ");
+
+    std::string confirmation;
+    std::getline(std::cin, confirmation);
+
+    if (confirmation != "Y")
+    {
+        lastErrMsg = "Cancelled session creation";
+        return CMD_WARN;
+    }
+
+    Sessions::SessionPtr session;
+    session = Sessions::createSession(moduleID, groupID, staffID, sessionTypeID, roomID, startTime, duration);
+    return session == nullptr ? CMD_FAIL : CMD_OK;
+}
+
+cmdResult ConsoleApplication::removeSession(const Args &_args)
+{
+    if (hasArgument(_args, "sessionID", 0) != CMD_OK) return CMD_FAIL;
+    if (isNumerical(_args[0], "sessionID") != CMD_OK) return CMD_FAIL;
+
+    int sessionID = std::stoi(_args[0]);
+
+    // Ensure session exists
+    Sessions::SessionPtr session = Sessions::getSession(sessionID);
+    if (session == nullptr) {
+        lastErrMsg = "No session exists with id " + _args[0];
+        return CMD_FAIL;
+    }
+
+    // Get session info
+    auto groupName = session->group()->name();
+    auto moduleName = session->module()->name();
+    auto startTime = session->startTime().toString("dddd dd, MMM yyyy HH:mm:ss");
+    printf("Confirm removal of session for Group %s, Module %s scheduled for %s.\n"
+           "To confirm, enter 'Y': ",
+           groupName.c_str(), moduleName.c_str(), startTime.toStdString().c_str());
+
+    std::string confirm;
+    std::getline(std::cin, confirm);
+    if (confirm != "Y") {
+        lastErrMsg = "Session removal cancelled";
+        return CMD_WARN;
+    }
+
+    Sessions::removeSession(sessionID);
+    return CMD_OK;
+}

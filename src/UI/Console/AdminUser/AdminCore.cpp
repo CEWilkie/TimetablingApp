@@ -246,6 +246,12 @@ cmdResult ConsoleApplication::cmdInfoAll(const Args &_args)
 
         printRecordInfo(sessionTypes, func, maxDisplay);
     }
+    else
+    {
+        lastErrMsg = formatStr("No such object {}. Please use any of:\n"
+                               "<Module> <Group> <Student> <Staff> <Room> <SessionType>", objName);
+        return CMD_FAIL;
+    }
 
     return err;
 }

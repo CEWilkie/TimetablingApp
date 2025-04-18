@@ -90,6 +90,7 @@ std::unordered_map<std::string, consoleCmdPtr> ConsoleApplication::commandNameMa
                 {"module", cmdModule},
 
                 // Session Management
+                {"session", cmdSession},
 
         });
 

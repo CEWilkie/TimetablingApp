@@ -36,6 +36,8 @@ class ConsoleApplication {
         // Timetable Functionality
         static cmdResult cmdTimetable(const Args& _filter);
         static cmdResult cmdExportTimetable(const Args &);
+        static cmdResult cmdSession(const Args& _args);
+        static cmdResult cmdConflict(const Args& _args);
 
         // Admin Management Core
         static cmdResult cmdRegister(const Args& _args);
@@ -68,6 +70,10 @@ class ConsoleApplication {
         static std::string lastErrMsg;
         static std::unique_ptr<Timetabling::Accounts::User> currentUser;
         static std::unordered_map<std::string, consoleCmdPtr> commandNameMap;
+
+        // Session management
+        static cmdResult createSession(const Args& _args);
+        static cmdResult removeSession(const Args& _args);
 };
 
 

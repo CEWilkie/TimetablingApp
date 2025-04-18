@@ -131,7 +131,7 @@ Sessions::SessionPtr Sessions::createSession(int _moduleID, int _groupID, int _s
     // Create new session
     std::string sql = "insert into {} (groupID, moduleID, staffID, type, roomID, startTime, duration) "
                       "values ({}, {}, {}, {}, {}, ?, ?)";
-    sql = formatStr(sql, tblSession, _moduleID, _groupID, _staffID, (int)_type, _roomID);
+    sql = formatStr(sql, tblSession, _groupID, _moduleID, _staffID, (int)_type, _roomID);
     int res = c.executeChecked(sql, {startTimeStr, durationStr});
     if (res != SQLITE_OK) return nullptr;
 
@@ -142,7 +142,7 @@ Sessions::SessionPtr Sessions::createSession(int _moduleID, int _groupID, int _s
     if (res != SQLITE_OK || c.getRecords().empty()) return nullptr;
 
     // Fetch session record using seq as id
-    int id = std::stoi(c.getRecords()[0].Get("id"));
+    int id = std::stoi(c.getRecords()[0].Get("seq"));
     return getSession(id);
 }
 
