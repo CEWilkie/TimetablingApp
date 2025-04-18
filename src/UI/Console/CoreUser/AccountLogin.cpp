@@ -72,7 +72,7 @@ cmdResult ConsoleApplication::cmdAttemptLogin(const Args& _id)
     {
         // Student login using int id, pass
         int id = std::stoi(idStr.substr(1));
-        currentUser = studentAttemptLogin(id, password);
+        currentUser = studentAttemptLogin(idStr.substr(0, 1)[0], id, password);
     }
 
     if (currentUser == nullptr)

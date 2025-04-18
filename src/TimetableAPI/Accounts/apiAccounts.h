@@ -25,7 +25,7 @@ namespace Timetabling::Accounts {
     StaffPtr getStaff(const std::string& _username);
     std::vector<Staff> getStaff();
 
-    StudentPtr studentAttemptLogin(int _id, const std::string& _rawPass);
+    Accounts::StudentPtr studentAttemptLogin(char _type, int _id, const std::string &_rawPass);
     StaffPtr staffAttemptLogin(const std::string& _user, const std::string& _rawPass);
 
     StudentPtr createStudent(char _type, const std::string& _accountOwner);

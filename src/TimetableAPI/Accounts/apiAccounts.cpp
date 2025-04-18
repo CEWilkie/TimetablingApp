@@ -100,13 +100,13 @@ std::vector<Accounts::Staff> Accounts::getStaff()
     return ModifiableRecord::makeRecords<Accounts::Staff>(c.getRecords());
 }
 
-Accounts::StudentPtr Accounts::studentAttemptLogin(int _id, const std::string& _rawPass)
+Accounts::StudentPtr Accounts::studentAttemptLogin(char _type, int _id, const std::string &_rawPass)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
 
     // Fetch record of Student where successful
-    std::string sql = "select id from {} where id = {} and (encPassword = ? or encPassword is null)";
-    int res = c.executeChecked(formatStr(sql, tblStudent, _id), {encryptStr(_rawPass)});
+    std::string sql = "select id from {} where id = {} and type = ? and (encPassword = ? or encPassword is null)";
+    int res = c.executeChecked(formatStr(sql, tblStudent, _id), {{_type}, encryptStr(_rawPass)});
     if (res != SQLITE_OK || c.getRecords().empty()) return nullptr;
 
     // return student account using id
