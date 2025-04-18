@@ -44,6 +44,13 @@ cmdResult ConsoleApplication::registerStaff(const Args& _args)
     if (hasArgument(_args, "username", 1) != CMD_OK) return CMD_FAIL;
     std::string username = _args[1];
 
+    // Ensure username does not follow student ID convention (char + 7-digit int)
+    try {
+        std::stoi(username.substr(1));
+        lastErrMsg = "Invalid Username: please avoid the studentID convention of N1234567";
+        return CMD_FAIL;
+    } catch (std::invalid_argument&) {}
+
     // Ensure username is unique
     if (getStaff(username) != nullptr)
     {
@@ -67,5 +74,22 @@ cmdResult ConsoleApplication::registerStaff(const Args& _args)
         printf("\nStaff password updated");
     }
 
+    return CMD_OK;
+}
+
+cmdResult ConsoleApplication::registerAdmin(const Args &_args)
+{
+    // Ensure password provided
+    if (hasArgument(_args, "password", 2) != CMD_OK) return CMD_FAIL;
+
+    // Create base staff account
+    int res = registerStaff(_args);
+    if (res != CMD_OK) return CMD_FAIL;
+
+    // Get Staff account from username and update to admin
+    StaffPtr staff = getStaff(_args[1]);
+    staff->setAdmin(true);
+    staff->PushUpdate();
+    printf("\nAdmin Account Created");
     return CMD_OK;
 }

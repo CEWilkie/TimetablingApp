@@ -59,6 +59,7 @@ class ConsoleApplication {
         // Register Accounts
         static cmdResult registerStudent(const Args& _args);
         static cmdResult registerStaff(const Args& _args);
+        static cmdResult registerAdmin(const Args& _args);
 
         // Create Simple Structures
         static cmdResult createModule(const Args& _args);

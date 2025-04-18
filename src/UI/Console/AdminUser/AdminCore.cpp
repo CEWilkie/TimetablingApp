@@ -26,9 +26,10 @@ cmdResult ConsoleApplication::cmdRegister(const Args& _args)
 
     if (accType == "Student") return registerStudent(args);
     else if (accType == "Staff") return registerStaff(args);
+    else if (accType == "Admin") return registerAdmin(args);
 
     // Unrecognised Account Type
-    lastErrMsg = "Unrecognised account type <" + accType + ">. Please use either <Student> or <Staff>";
+    lastErrMsg = "Unrecognised account type <" + accType + ">. Please use one of <Student>, <Staff>, <Admin>";
     return CMD_FAIL;
 }
 
@@ -69,14 +70,28 @@ cmdResult ConsoleApplication::cmdRemove(const Args &_args)
     if (isNumerical(objID, "objectID") != CMD_OK) return CMD_FAIL;
     int id = std::stoi(objID);
 
-    if (objName == "Module")
+    if (objName == "Student")
+    {
+        Accounts::StudentPtr student = Accounts::removeStudent(id);
+        if (student == nullptr) return CMD_FAIL;
+
+        printf("Student %s, id %s, has been removed", student->accountOwner().c_str(), student->idStr().c_str());
+    }
+    else if (objName == "Staff")
+    {
+        Accounts::StaffPtr staff = Accounts::removeStaff(id);
+        if (staff == nullptr) return CMD_FAIL;
+
+        printf("Staff %s, id %d, has been removed", staff->accountOwner().c_str(), staff->id());
+    }
+    else if (objName == "Module")
     {
         Modules::ModulePtr module = Modules::removeModule(id);
         if (module == nullptr) return CMD_FAIL;
 
         printf("Module %s, id %d, has been removed", module->name().c_str(), module->id());
     }
-    else if (objName == "StudentGroup")
+    else if (objName == "Group")
     {
         Groups::GroupPtr group = Groups::removeGroup(id);
         if (group == nullptr) return CMD_FAIL;
@@ -97,6 +112,11 @@ cmdResult ConsoleApplication::cmdRemove(const Args &_args)
         if (room == nullptr) return CMD_FAIL;
 
         printf("Room %s, id %d, has been removed", room->roomStr().c_str(), room->id());
+    }
+    else
+    {
+        lastErrMsg = "Argument objName must be one of <Student> <Staff> <Module> <Group> <SessionType> <Room>";
+        return CMD_FAIL;
     }
 
     return CMD_OK;
