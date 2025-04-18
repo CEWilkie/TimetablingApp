@@ -27,11 +27,11 @@ int Time::daysDifference(QDateTime *_start, QDateTime *_end)
 
 bool Time::withinDates(QDateTime *_start, QDateTime *_end, QDateTime *_someDate)
 {
-    time_t start_t = makeSafeDate(_start).currentSecsSinceEpoch();
-    time_t end_t = makeSafeDate(_end).currentSecsSinceEpoch();
-    time_t date_t = makeSafeDate(_someDate).currentSecsSinceEpoch();
+    time_t start_t = makeSafeDate(_start).toSecsSinceEpoch();
+    time_t end_t = makeSafeDate(_end).toSecsSinceEpoch();
+    time_t date_t = makeSafeDate(_someDate).toSecsSinceEpoch();
 
-    return start_t < date_t && date_t < end_t;
+    return start_t <= date_t && date_t < end_t;
 }
 
 QDateTime Time::normaliseDate(const QDateTime *_someDate)
@@ -96,7 +96,7 @@ QDateTime Time::getWeekStart(const int _academicYearStart, const int _academicWe
     academicYear = getAcademicStart(&academicYear);
 
     // Add n weeks to start date
-    QDateTime weekStart = academicYear.addDays(_academicWeek * 7);
+    QDateTime weekStart = academicYear.addDays((_academicWeek-1) * 7);
 
     // Ensure it is a Monday
     return getWeekStart(&weekStart);

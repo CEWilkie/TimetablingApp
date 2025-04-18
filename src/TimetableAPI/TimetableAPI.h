@@ -48,14 +48,21 @@ namespace Timetabling
      */
 
     namespace Timetable {
+        using FilterFunc = std::function<bool(Sessions::Session&)>;
+
         class Timetable {
             public:
                 explicit Timetable(const Sessions::Sessions& _sessions);
                 Timetable(int _week, int _year, const Sessions::Sessions& _allSessions);
 
                 // Load sessions for week
+                void setAllSessions(const Sessions::Sessions& _sessions);
                 void loadWeeklySessions();
                 Sessions::Sessions getWeekSessions();
+
+                // Filtering Weekly Sessions
+                void addFilter(const FilterFunc& _filter);
+                void clearFilters();
 
                 // Managing Timetable view
                 void setWeek(int _week);
@@ -69,6 +76,8 @@ namespace Timetabling
             protected:
                 Sessions::Sessions weekSessions;
                 Sessions::Sessions allSessions;
+
+                std::vector<FilterFunc> filters {};
 
                 int academicWeek {0};
                 int academicYear {2024};

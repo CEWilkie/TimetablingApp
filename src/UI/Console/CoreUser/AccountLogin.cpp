@@ -80,12 +80,17 @@ cmdResult ConsoleApplication::cmdAttemptLogin(const Args& _id)
         return CMD_FAIL;
     }
 
+    // Success, welcome user and retrieve timetable sessions
     printf("Welcome, %s!", currentUser->accountOwner().c_str());
-    return CMD_OK;
+    return ttblRefresh();
 }
 
 cmdResult ConsoleApplication::cmdLogout(const Args&)
 {
+    // Ensure timetabling information is cleared
+    timetable.clearFilters();
+    timetable.setAllSessions({});
+
     printf("Goodbye, %s!", currentUser->accountOwner().c_str());
     currentUser = nullptr;
     return CMD_OK;

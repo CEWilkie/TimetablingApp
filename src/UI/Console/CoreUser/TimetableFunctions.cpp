@@ -4,12 +4,210 @@
 
 #include "../ConsoleApplication.h"
 
+using namespace Timetabling;
+
 /*
  * Timetable Functionality
  */
 
-cmdResult ConsoleApplication::cmdTimetable(const Args& _filter)
+Timetable::Timetable ConsoleApplication::timetable = Timetable::Timetable({});
+
+cmdResult ConsoleApplication::cmdTimetable(const Args& _args)
 {
+    // user must be logged in
+    if (currentUser == nullptr) {
+        lastErrMsg = "You must be logged in to use this command";
+        return CMD_FAIL;
+    }
+
+    // Requires mode
+    if (hasArgument(_args, "mode", 0) != CMD_OK) return CMD_FAIL;
+    std::string mode = _args[0];
+    if (mode != "view" && mode != "filter" && mode != "week") {
+        lastErrMsg = "Argument mode must be one of <view>, <filter>, <week>";
+        return CMD_FAIL;
+    }
+
+    Args args = _args;
+    args.erase(args.begin(), args.begin()+1);
+
+    if (mode == "view") return ttblView(args);
+    if (mode == "filter") return ttblFilter(args);
+    if (mode == "week") return ttblWeek(args);
+}
+
+cmdResult ConsoleApplication::ttblRefresh()
+{
+    // Get all sessions for current user
+    Sessions::Sessions allSessions;
+    if (currentUser->userType() == Timetabling::Accounts::User::student)
+        allSessions = Sessions::getStudentSessions(currentUser->id());
+    else if (currentUser->userType() == Timetabling::Accounts::User::staff ||
+             currentUser->userType() == Timetabling::Accounts::User::admin)
+        allSessions = Sessions::getStaffSessions(currentUser->id());
+    else
+    {
+        // Somehow not a student / staff / admin user
+        lastErrMsg = "Unsuitable Account for retrieving timetable information";
+        return CMD_FAIL;
+    }
+
+    // Construct new timetable using all sessions and revert to current academic week + year
+    timetable = Timetable::Timetable(allSessions);
+    timetable.loadWeeklySessions();
+
+    return CMD_OK;
+}
+
+
+
+void printSession(Sessions::Session& _session) {
+    // Get Start-End time
+    QDateTime start = _session.startTime();
+    QTime end = start.time().addMSecs(_session.duration().msecsSinceStartOfDay());
+    std::string startStr = start.toString("dd-MM-yyyy HH:mm").toStdString();
+    std::string endStr = end.toString("HH:mm").toStdString();
+
+    // Session Type
+    RecordPtr sessionType = Sessions::getSessionType(_session.type());
+    std::string type = sessionType->Get("name");
+
+    // Other info
+    std::string module = _session.module()->name();
+    std::string staff = _session.staff()->accountOwner();
+    std::string group = _session.group()->name();
+
+    printf("\n%s to %s: %s in %s with %s\nGroup: %s",
+           startStr.c_str(), endStr.c_str(), type.c_str(), module.c_str(), staff.c_str(), group.c_str());
+}
+
+cmdResult ConsoleApplication::ttblView(const Args &_args)
+{
+    Sessions::Sessions sessions = timetable.getWeekSessions();
+
+    // order by startTime
+    std::sort(sessions.begin(), sessions.end(), [](Sessions::Session& _sessA, Sessions::Session& _sessB){
+        return _sessA.startTime() < _sessB.startTime();
+    });
+
+    // Split into occured sessions and future sessions
+    Sessions::Sessions occuredSessions, futureSessions;
+    std::for_each(sessions.begin(), sessions.end(), [&](Sessions::Session& _session){
+       bool occured = Sessions::sessionOccured(_session.id());
+
+        (occured ? occuredSessions : futureSessions).push_back(_session);
+    });
+
+    printf("|\tPrevious Sessions\t|");
+    for (auto& session : occuredSessions) printSession(session);
+
+    printf("\n|\tUpcoming Sessions\t|");
+    for (auto& session : futureSessions) printSession(session);
+
+    return CMD_OK;
+}
+
+cmdResult ConsoleApplication::ttblFilter(const Args &_args)
+{
+    if (hasArgument(_args, "mode", 0) != CMD_OK) return CMD_FAIL;
+    std::string mode = _args[0];
+    if (mode == "clear")
+    {
+        timetable.clearFilters();
+        timetable.loadWeeklySessions();
+        printf("Timetable Filters cleared");
+        return CMD_OK;
+    }
+    else if (mode != "add")
+    {
+        lastErrMsg = "Argument mode must be either <clear> or <add>";
+        return CMD_FAIL;
+    }
+
+    if (hasArgument(_args, "filterObj", 1) != CMD_OK) return CMD_FAIL;
+    std::string filterObj = _args[1];
+
+    if (hasArgument(_args, "filterID", 2) != CMD_OK) return CMD_FAIL;
+    if (isNumerical(_args[2], "filterID") != CMD_OK) return CMD_FAIL;
+    int id = std::stoi(_args[2]);
+
+    Timetable::FilterFunc filterFunc;
+
+    if (filterObj == "Module")
+    {
+        filterFunc = [&](Sessions::Session& _session){
+            return _session.module()->id() == id;
+        };
+    }
+    else if (filterObj == "Group")
+    {
+        filterFunc = [&](Sessions::Session& _session){
+            return _session.group()->id() == id;
+        };
+    }
+    else if (filterObj == "Room")
+    {
+        filterFunc = [&](Sessions::Session& _session){
+            return _session.roomID() == id;
+        };
+    }
+    else if (currentUser->userType() == Accounts::User::student && filterObj == "Staff")
+    {
+        filterFunc = [&](Sessions::Session& _session){
+            return _session.staff()->id() == id;
+        };
+    }
+    else
+    {
+        using Accounts::User;
+        lastErrMsg = formatStr("Argument filterObj must be one of <Module>, <Group>, <Room> %s",
+                               currentUser->userType() == User::student ? "<Staff>" : "");
+        return CMD_FAIL;
+    }
+
+    timetable.addFilter(filterFunc);
+    timetable.loadWeeklySessions();
+
+    printf("New Filter for %s applied to timetable", filterObj.c_str());
+    return CMD_OK;
+}
+
+cmdResult ConsoleApplication::ttblWeek(const Args &_args)
+{
+    int academicWeek = -1;
+    int academicYear = -1;
+
+    if (hasArgument(_args, "academicWeek", 0) == CMD_OK)
+    {
+        if (isNumerical(_args[0], "academicWeek") != CMD_OK || std::stoi(_args[0]) < 1)
+        {
+            lastErrMsg = "Academic Week input must be a positive integer";
+            return CMD_FAIL;
+        }
+        else academicWeek = std::stoi(_args[0]);
+    }
+    else academicWeek = Time::getAcademicWeek(nullptr);
+
+    if (hasArgument(_args, "academicYear", 1) == CMD_OK)
+    {
+        if (isNumerical(_args[1], "academicYear") != CMD_OK || std::stoi(_args[1]) < 2015)
+        {
+            lastErrMsg = "Academic Year input must be a positive integer over 2015";
+            return CMD_FAIL;
+        }
+        else academicYear = std::stoi(_args[1]);
+    }
+    else academicYear = Time::getAcademicStart(nullptr).date().year();
+
+    timetable.setWeek(academicWeek);
+    timetable.setYear(academicYear);
+    timetable.loadWeeklySessions();
+
+    QDateTime weekStart = Time::getWeekStart(academicYear, academicWeek);
+    std::string wkStart = Time::getTimeString(weekStart);
+
+    printf("Timetable updated to Week Beginning: %s", wkStart.c_str());
+
     return CMD_OK;
 }
 

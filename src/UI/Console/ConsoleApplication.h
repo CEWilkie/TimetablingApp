@@ -34,7 +34,7 @@ class ConsoleApplication {
         static cmdResult cmdUpdatePassword(const Args& _newpass);
 
         // Timetable Functionality
-        static cmdResult cmdTimetable(const Args& _filter);
+        static cmdResult cmdTimetable(const Args& _args);
         static cmdResult cmdExportTimetable(const Args &);
         static cmdResult cmdSession(const Args& _args);
         static cmdResult cmdConflict(const Args& _args);
@@ -66,10 +66,17 @@ class ConsoleApplication {
         static cmdResult createSessionType(const Args& _args);
         static cmdResult createRoom(const Args& _args);
 
+        // Timetable functionality
+        static cmdResult ttblRefresh();
+        static cmdResult ttblView(const Args &_args);
+        static cmdResult ttblFilter(const Args &_args);
+        static cmdResult ttblWeek(const Args& _args);
+
         // Create Timetable Session
         static std::string lastErrMsg;
         static std::unique_ptr<Timetabling::Accounts::User> currentUser;
         static std::unordered_map<std::string, consoleCmdPtr> commandNameMap;
+        static Timetabling::Timetable::Timetable timetable;
 
         // Session management
         static cmdResult createSession(const Args& _args);

@@ -163,6 +163,8 @@ cmdResult ConsoleApplication::isNumerical(const std::string &_iStr, const std::s
 
 cmdResult ConsoleApplication::executeCommand(const Args& _args)
 {
+    lastErrMsg = "";
+
     // Get Command name
     if (hasArgument(_args, "command", 0) != CMD_OK)
         return CMD_ADVISE;

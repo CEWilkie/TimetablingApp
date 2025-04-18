@@ -4,6 +4,8 @@
 
 #include "Timetable.h"
 
+#include <algorithm>
+
 using namespace Timetabling::Timetable;
 
 Timetable::Timetable(int _week, int _year, const Sessions::Sessions &_allSessions)
@@ -16,8 +18,14 @@ Timetable::Timetable(int _week, int _year, const Sessions::Sessions &_allSession
 Timetable::Timetable(const Sessions::Sessions &_allSessions)
 : Timetable(Time::getAcademicWeek(nullptr),
             Time::getAcademicStart(nullptr).date().year(),
-            allSessions)
+            _allSessions)
 {}
+
+void Timetable::setAllSessions(const Sessions::Sessions &_sessions)
+{
+    allSessions = _sessions;
+    weekSessions.clear();
+}
 
 void Timetable::loadWeeklySessions()
 {
@@ -36,6 +44,13 @@ void Timetable::loadWeeklySessions()
         // add to week sessions
         weekSessions.push_back(session);
     }
+
+    // Apply filters
+    for (const auto& filter : filters)
+    {
+        auto remStart = std::remove_if(weekSessions.begin(), weekSessions.end(), filter);
+        weekSessions.erase(remStart,weekSessions.end());
+    }
 }
 
 Timetabling::Sessions::Sessions Timetable::getWeekSessions()
@@ -43,20 +58,26 @@ Timetabling::Sessions::Sessions Timetable::getWeekSessions()
     return weekSessions;
 }
 
+void Timetable::addFilter(const Timetabling::Timetable::FilterFunc &_filter)
+{
+    filters.push_back(_filter);
+}
+
+void Timetable::clearFilters()
+{
+    filters.clear();
+}
+
 void Timetable::setWeek(int _week)
 {
     _week = std::max(_week, 1);
     _week = std::min(_week, 53);
     academicWeek = _week;
-
-    loadWeeklySessions();
 }
 
 void Timetable::incWeek(int _inc)
 {
     academicWeek += _inc;
-
-    loadWeeklySessions();
 }
 
 int Timetable::getWeek()
@@ -66,21 +87,17 @@ int Timetable::getWeek()
 
 QDateTime Timetable::getWeekStart()
 {
-    return Time::getWeekStart(academicWeek, academicYear);
+    return Time::getWeekStart(academicYear, academicWeek);
 }
 
 void Timetable::setYear(int _year)
 {
     academicYear = _year;
-
-    loadWeeklySessions();
 }
 
 void Timetable::incYear(int _inc)
 {
     academicYear += _inc;
-
-    loadWeeklySessions();
 }
 
 int Timetable::getYear()
