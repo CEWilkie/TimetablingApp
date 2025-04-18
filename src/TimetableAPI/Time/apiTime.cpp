@@ -53,7 +53,7 @@ QDateTime Time::getAcademicStart(const QDateTime *_someDate) {
 
     // Assume first of august of given date's year
     std::string dateStr = "01-08-" + std::to_string(date.date().year());
-    QDateTime academicStart = QDateTime::fromString(QString(dateStr.c_str()), "dd-MM-yyyy");
+    QDateTime academicStart = {Time::getDate(dateStr), QTime{}};
 
     // If provided date before first of aug, then reduce academic start year by 1
     if (academicStart.toSecsSinceEpoch() > date.toSecsSinceEpoch())
@@ -92,7 +92,7 @@ QDateTime Time::getWeekStart(const QDateTime *_someDate) {
 QDateTime Time::getWeekStart(const int _academicYearStart, const int _academicWeek) {
     // Get start date of academic year
     std::string dateStr = "01-08-"+std::to_string(_academicYearStart);
-    QDateTime academicYear = QDateTime::fromString(QString(dateStr.c_str()), "dd-MM-yyyy");
+    QDateTime academicYear = {Time::getDate(dateStr), QTime{}};
     academicYear = getAcademicStart(&academicYear);
 
     // Add n weeks to start date
@@ -110,28 +110,57 @@ std::string Time::getTimeString(const tm& _someDate) {
     return buff;
 }
 
-std::string Time::getTimeString(const QDateTime &_someDate)
+
+/*
+ * Conversions from Str to and from QDateTime / QTime
+ */
+
+const std::string dateFormat = "dd-MM-yyyy";
+const std::string dateFormatLong = "dddd dd, MMM yyyy";
+const std::string timeFormat = "HH:mm";
+const std::string timeFormatLong = "HH:mm:ss";
+
+std::string Time::getDateTimeString(const QDateTime &_someDate)
 {
-    return _someDate.toString("dd-MM-yyyy hh:mm").toStdString();
+    return formatStr("{} {}", getDateString(_someDate.date()), getTimeString(_someDate.time()));
 }
 
-std::string Time::getDurationStr(const QTime &_someTime)
+std::string Time::getDateString(const QDate &_someDate)
 {
-    return _someTime.toString("hh:mm").toStdString();
+    return _someDate.toString(dateFormat.c_str()).toStdString();
+}
+
+std::string Time::getLongDateString(const QDate &_someDate)
+{
+    return _someDate.toString(dateFormatLong.c_str()).toStdString();
+}
+
+std::string Time::getTimeString(const QTime &_someTime)
+{
+    return _someTime.toString(timeFormat.c_str()).toStdString();
+}
+
+std::string Time::getLongTimeString(const QTime &_someTime)
+{
+    return _someTime.toString(timeFormatLong.c_str()).toStdString();
 }
 
 QDateTime Time::getDateTime(const std::string &_timeStr)
 {
-    if (_timeStr.empty())
-    {
-        tm now = *localtime(nullptr);
-        return QDateTime::fromSecsSinceEpoch(mktime(&now));
-    }
+    if (_timeStr.empty()) return makeSafeDate(nullptr);
 
-    return QDateTime::fromString(QString(_timeStr.c_str()), "dd-MM-yyyy hh:mm");
+    std::string format = formatStr("{} {}", dateFormat, timeFormat);
+    return QDateTime::fromString(_timeStr.c_str(), format.c_str());
 }
 
-QTime Time::getDuration(const std::string &_timeStr)
+QDate Time::getDate(const std::string &_dateStr)
 {
-    return QTime::fromString(QString(_timeStr.c_str()), "hh:mm");
+    if (_dateStr.empty()) return makeSafeDate(nullptr).date();
+
+    return QDate::fromString(_dateStr.c_str(), dateFormat.c_str());
+}
+
+QTime Time::getTime(const std::string &_timeStr)
+{
+    return QTime::fromString(_timeStr.c_str(), timeFormat.c_str());
 }

@@ -65,8 +65,8 @@ void printSession(Sessions::Session& _session) {
     // Get Start-End time
     QDateTime start = _session.startTime();
     QTime end = start.time().addMSecs(_session.duration().msecsSinceStartOfDay());
-    std::string startStr = start.toString("dd-MM-yyyy HH:mm").toStdString();
-    std::string endStr = end.toString("HH:mm").toStdString();
+    std::string startStr = Time::getDateTimeString(start);
+    std::string endStr = Time::getTimeString(end);
 
     // Session Type
     RecordPtr sessionType = Sessions::getSessionType(_session.type());
@@ -84,6 +84,9 @@ void printSession(Sessions::Session& _session) {
 cmdResult ConsoleApplication::ttblView(const Args &_args)
 {
     Sessions::Sessions sessions = timetable.getWeekSessions();
+
+    auto wkStart = timetable.getWeekStart();
+    printf("Timetable for week Beginning: %s\n", Time::getLongDateString(wkStart.date()).c_str());
 
     // order by startTime
     std::sort(sessions.begin(), sessions.end(), [](Sessions::Session& _sessA, Sessions::Session& _sessB){
@@ -204,7 +207,7 @@ cmdResult ConsoleApplication::ttblWeek(const Args &_args)
     timetable.loadWeeklySessions();
 
     QDateTime weekStart = Time::getWeekStart(academicYear, academicWeek);
-    std::string wkStart = Time::getTimeString(weekStart);
+    std::string wkStart = Time::getDateTimeString(weekStart);
 
     printf("Timetable updated to Week Beginning: %s", wkStart.c_str());
 

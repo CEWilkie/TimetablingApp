@@ -29,13 +29,13 @@ bool Session::setRoom(int _id)
 
 bool Session::setStartTime(const QDateTime& _dateTime)
 {
-    std::string timeStr = Time::getTimeString(_dateTime);
+    std::string timeStr = Time::getDateTimeString(_dateTime);
     return Set("startTime", timeStr);
 }
 
 bool Session::setDuration(const QTime& _time)
 {
-    std::string durStr = Time::getDurationStr(_time);
+    std::string durStr = Time::getTimeString(_time);
     return Set("duration", durStr);
 }
 
@@ -92,5 +92,5 @@ QDateTime Session::startTime()
 QTime Session::duration()
 {
     std::string durStr = Get("duration");
-    return Time::getDuration(durStr);
+    return Time::getTime(durStr);
 }

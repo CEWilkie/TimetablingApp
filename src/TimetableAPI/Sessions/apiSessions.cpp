@@ -125,8 +125,8 @@ Sessions::SessionPtr Sessions::createSession(int _moduleID, int _groupID, int _s
     Connection c = Connection(dataBase, SQLITE_OPEN_READWRITE);
 
     // Convert from QTime to string
-    std::string startTimeStr = Time::getTimeString(_startTime);
-    std::string durationStr = Time::getDurationStr(_duration);
+    std::string startTimeStr = Time::getDateTimeString(_startTime);
+    std::string durationStr = Time::getTimeString(_duration);
 
     // Create new session
     std::string sql = "insert into {} (groupID, moduleID, staffID, type, roomID, startTime, duration) "

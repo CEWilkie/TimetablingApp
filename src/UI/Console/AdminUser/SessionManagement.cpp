@@ -83,13 +83,13 @@ cmdResult ConsoleApplication::createSession(const Args &_args)
 
     // parse startime and duration for formatting
     QDateTime startTime = Time::getDateTime(_args[5]);
-    QTime duration = Time::getDuration(_args[6]);
+    QTime duration = Time::getTime(_args[6]);
 
     // Session creation confirmation
     printf("Confirm creation of %s Session for group %s:\n"
            "| Module: %s\n| Staff: %s\n| Room: %s\n| StartTime: %s\n| Duration: %s\n",
            sessionType->Get("name").c_str(), group->name().c_str(), module->name().c_str(), staff->accountOwner().c_str(), room->roomStr().c_str(),
-           Time::getTimeString(startTime).c_str(), Time::getDurationStr(duration).c_str());
+           Time::getDateTimeString(startTime).c_str(), Time::getTimeString(duration).c_str());
     printf("To confirm this session, enter 'Y': ");
 
     std::string confirmation;
@@ -123,10 +123,12 @@ cmdResult ConsoleApplication::removeSession(const Args &_args)
     // Get session info
     auto groupName = session->group()->name();
     auto moduleName = session->module()->name();
-    auto startTime = session->startTime().toString("dddd dd, MMM yyyy HH:mm:ss");
+    auto startTime = Time::getLongDateString(session->startTime().date())
+            + " " + Time::getLongTimeString(session->startTime().time());
+
     printf("Confirm removal of session for Group %s, Module %s scheduled for %s.\n"
            "To confirm, enter 'Y': ",
-           groupName.c_str(), moduleName.c_str(), startTime.toStdString().c_str());
+           groupName.c_str(), moduleName.c_str(), startTime.c_str());
 
     std::string confirm;
     std::getline(std::cin, confirm);

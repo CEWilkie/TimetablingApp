@@ -5,6 +5,7 @@
 #include "../ConsoleApplication.h"
 
 #include <iostream>
+using namespace Timetabling;
 
 /*
  * Time
@@ -15,15 +16,15 @@ cmdResult ConsoleApplication::cmdDateInfo(const Args&)
     using namespace Timetabling::Time;
 
     QDateTime now = makeSafeDate(nullptr);
-    QString dateNowStr = now.toString("dddd dd, MMM yyyy");
-    QString timeNowStr = now.toString("HH:mm:ss");
+    std::string dateNowStr = getLongDateString(now.date());
+    std::string timeNowStr = getTimeString(now.time());
 
     int academicWeek = getAcademicWeek(&now);
     QDateTime academicYearStart = getAcademicStart(&now);
-    QString academicYearStartStr = academicYearStart.toString("dddd dd, MMM yyyy");
+    std::string academicYearStartStr = Time::getLongDateString(academicYearStart.date());
 
-    printf("Today is %s. Current Time: %s. The academic week is %d of the academic year beginning %s", dateNowStr.toStdString().c_str(),
-           timeNowStr.toStdString().c_str(), academicWeek, academicYearStartStr.toStdString().c_str());
+    printf("Today is %s. Current Time: %s. The academic week is %d of the academic year beginning %s", dateNowStr.c_str(),
+           timeNowStr.c_str(), academicWeek, academicYearStartStr.c_str());
     return CMD_OK;
 }
 

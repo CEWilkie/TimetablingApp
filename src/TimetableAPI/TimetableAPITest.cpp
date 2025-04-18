@@ -10,9 +10,9 @@ bool Timetabling::Test::testDateFunctions()
 
     QDateTime academicYear = getAcademicStart(nullptr);
     printf("Academic Year Start %s", academicYear.toString().toStdString().c_str());
-    QDateTime date = QDateTime::fromString("11-09-2025", "dd-MM-yyyy");
+    QDateTime date = getDateTime("11-09-2025");
     academicYear = getAcademicStart(&date);
-    printf("Academic Year is %s", getTimeString(academicYear).c_str());
+    printf("Academic Year is %s", getDateTimeString(academicYear).c_str());
 
 
     int week = getAcademicWeek(nullptr);
