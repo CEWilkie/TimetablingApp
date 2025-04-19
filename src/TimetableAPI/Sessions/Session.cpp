@@ -94,3 +94,23 @@ QTime Session::duration()
     std::string durStr = Get("duration");
     return Time::getTime(durStr);
 }
+
+std::string Session::getString()
+{
+    // Get Start-End time
+    QTime end = startTime().time().addMSecs(duration().msecsSinceStartOfDay());
+    std::string startStr = Time::getDateTimeString(startTime());
+    std::string endStr = Time::getTimeString(end);
+
+    // Session Type
+    RecordPtr sessionType = getSessionType(type());
+    std::string type = sessionType->Get("name");
+
+    // Other info
+    std::string moduleName = module()->name();
+    std::string staffName = staff()->accountOwner();
+    std::string groupName = group()->name();
+
+    return formatStr("{} to {}: {} in {} with {}\nGroup: {}",startStr, endStr, type, moduleName,
+                     staffName,groupName);
+}

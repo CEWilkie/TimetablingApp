@@ -77,7 +77,6 @@ std::unordered_map<std::string, consoleCmdPtr> ConsoleApplication::commandNameMa
 
                 // Timetable functionality
                 {"timetable",       cmdTimetable},
-                {"exportTimetable", cmdExportTimetable},
 
                 // Admin Management Core
                 {"register",        cmdRegister},
@@ -86,11 +85,11 @@ std::unordered_map<std::string, consoleCmdPtr> ConsoleApplication::commandNameMa
                 {"info",            cmdInfoAll},
 
                 // Student Management
-                {"group", cmdGroup},
-                {"module", cmdModule},
+                {"group",           cmdGroup},
+                {"module",          cmdModule},
 
                 // Session Management
-                {"session", cmdSession},
+                {"session",         cmdSession},
 
         });
 

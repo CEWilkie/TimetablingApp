@@ -35,7 +35,6 @@ class ConsoleApplication {
 
         // Timetable Functionality
         static cmdResult cmdTimetable(const Args& _args);
-        static cmdResult cmdExportTimetable(const Args &);
         static cmdResult cmdSession(const Args& _args);
         static cmdResult cmdConflict(const Args& _args);
 
@@ -72,6 +71,7 @@ class ConsoleApplication {
         static cmdResult ttblView(const Args &_args);
         static cmdResult ttblFilter(const Args &_args);
         static cmdResult ttblWeek(const Args& _args);
+        static cmdResult ttblExport(const Args &);
 
         // Create Timetable Session
         static std::string lastErrMsg;

@@ -4,6 +4,8 @@
 
 #include "../ConsoleApplication.h"
 
+#include <fstream>
+
 using namespace Timetabling;
 
 /*
@@ -23,8 +25,9 @@ cmdResult ConsoleApplication::cmdTimetable(const Args& _args)
     // Requires mode
     if (hasArgument(_args, "mode", 0) != CMD_OK) return CMD_FAIL;
     std::string mode = _args[0];
-    if (mode != "view" && mode != "filter" && mode != "week") {
-        lastErrMsg = "Argument mode must be one of <view>, <filter>, <week>";
+
+    if (mode != "view" && mode != "filter" && mode != "week" && mode != "export") {
+        lastErrMsg = "Argument mode must be one of <view>, <filter>, <week>, <export>";
         return CMD_FAIL;
     }
 
@@ -34,6 +37,7 @@ cmdResult ConsoleApplication::cmdTimetable(const Args& _args)
     if (mode == "view") return ttblView(args);
     if (mode == "filter") return ttblFilter(args);
     if (mode == "week") return ttblWeek(args);
+    if (mode == "export") return ttblExport(args);
 }
 
 cmdResult ConsoleApplication::ttblRefresh()
@@ -59,28 +63,6 @@ cmdResult ConsoleApplication::ttblRefresh()
     return CMD_OK;
 }
 
-
-
-void printSession(Sessions::Session& _session) {
-    // Get Start-End time
-    QDateTime start = _session.startTime();
-    QTime end = start.time().addMSecs(_session.duration().msecsSinceStartOfDay());
-    std::string startStr = Time::getDateTimeString(start);
-    std::string endStr = Time::getTimeString(end);
-
-    // Session Type
-    RecordPtr sessionType = Sessions::getSessionType(_session.type());
-    std::string type = sessionType->Get("name");
-
-    // Other info
-    std::string module = _session.module()->name();
-    std::string staff = _session.staff()->accountOwner();
-    std::string group = _session.group()->name();
-
-    printf("\n%s to %s: %s in %s with %s\nGroup: %s",
-           startStr.c_str(), endStr.c_str(), type.c_str(), module.c_str(), staff.c_str(), group.c_str());
-}
-
 cmdResult ConsoleApplication::ttblView(const Args &_args)
 {
     Sessions::Sessions sessions = timetable.getWeekSessions();
@@ -102,10 +84,10 @@ cmdResult ConsoleApplication::ttblView(const Args &_args)
     });
 
     printf("|\tPrevious Sessions\t|");
-    for (auto& session : occuredSessions) printSession(session);
+    for (auto& session : occuredSessions) printf("%s", session.getString().c_str());
 
     printf("\n|\tUpcoming Sessions\t|");
-    for (auto& session : futureSessions) printSession(session);
+    for (auto& session : futureSessions) printf("%s", session.getString().c_str());
 
     return CMD_OK;
 }
@@ -214,7 +196,81 @@ cmdResult ConsoleApplication::ttblWeek(const Args &_args)
     return CMD_OK;
 }
 
-cmdResult ConsoleApplication::cmdExportTimetable(const Args&)
+void writeCSVLine(std::ofstream & _file, const Args& _fields, int _fieldMax = 7)
 {
+    for (int i = 0; i < _fieldMax; i++)
+    {
+        std::string field = (i >= _fields.size() ? "" : _fields[i]);
+        _file << field << ",";
+    }
+    _file << std::endl;
+}
+
+cmdResult ConsoleApplication::ttblExport(const Args&)
+{
+    using Accounts::User;
+
+    Sessions::Sessions sessions = timetable.getWeekSessions();
+
+    bool student = currentUser->userType() == User::student;
+    std::string idStr = student ? Accounts::Student(*currentUser).idStr() : Accounts::Staff(*currentUser).userName();
+    std::string ttblUser = formatStr("Timetable for {}, {} {}", currentUser->accountOwner(),
+                                     student ? "StudentID" : "StaffID", idStr);
+
+    auto wkStart = timetable.getWeekStart();
+    std::string acaWeekStr = formatStr("Academic Week: {}", Time::getAcademicWeek(&wkStart));
+    std::string wkStartStr = formatStr("Week Beginning: {}", Time::getLongDateString(wkStart.date()));
+
+    // order by startTime
+    std::sort(sessions.begin(), sessions.end(), [](Sessions::Session& _sessA, Sessions::Session& _sessB){
+        return _sessA.startTime() < _sessB.startTime();
+    });
+
+    // Create file
+    std::string fName = formatStr("Ttbl_{}_{}.csv", idStr, Time::getDateString(wkStart.date()));
+    std::ofstream file(fName);
+
+    int cols = 7;
+    std::vector<Sessions::Sessions> dailySessions {};
+    Args wDays = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
+    for (int d = 0; d < wDays.size(); d++)
+    {
+        Sessions::Sessions daySessions {};
+        std::for_each(sessions.begin(), sessions.end(), [&](Sessions::Session& _session){
+            if (_session.startTime().date().dayOfWeek() == d + 1)
+            {
+                daySessions.push_back(_session);
+            }
+        });
+
+        dailySessions.push_back(daySessions);
+        cols = std::max(cols, (int)daySessions.size());
+    }
+
+    // Write in header information
+    writeCSVLine(file, {ttblUser}, cols);
+    writeCSVLine(file, {acaWeekStr}, cols);
+    writeCSVLine(file, {wkStartStr}, cols);
+    writeCSVLine(file, {}, cols);
+
+    for (int d = 0; d < wDays.size(); d++) {
+        Args stringSessions {wDays[d]};
+
+        auto& ds = dailySessions[d];
+        for (auto& session : ds)
+        {
+            std::string sessionStr = session.getString();
+            size_t nlPos = sessionStr.find('\n');
+            sessionStr.replace(nlPos, 1, " ");
+
+            stringSessions.push_back(sessionStr);
+        }
+
+        writeCSVLine(file, stringSessions, cols);
+    }
+
+    file.close();
+
+    printf("Timetable %s Exported!", fName.c_str());
     return CMD_OK;
 }

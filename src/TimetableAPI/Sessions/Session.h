@@ -31,6 +31,9 @@ namespace Timetabling::Sessions {
             QDateTime startTime();
             QTime duration();
 
+            // Output
+            std::string getString();
+
         private:
             int getIntValue(const std::string& _field);
     };
