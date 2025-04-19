@@ -19,11 +19,6 @@
 #include "../../ComplexWidgets/ComboBoxComplex.h"
 #include "../../ComplexWidgets/PromptedInput.h"
 
-// TODO: Define and manage types of sessions (e.g., lectures, labs).
-// TODO: Register lecturers and assign them to modules and sessions.
-// TODO: Add, edit, and delete rooms (lecture halls, labs, etc.).
-// TODO: Seperate Year Timetables
-// TODO: Search for timetable conflicts (Advanced Feature
 
 /**
  * @brief

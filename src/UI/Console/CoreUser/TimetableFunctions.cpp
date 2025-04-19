@@ -46,9 +46,10 @@ cmdResult ConsoleApplication::ttblRefresh()
     Sessions::Sessions allSessions;
     if (currentUser->userType() == Timetabling::Accounts::User::student)
         allSessions = Sessions::getStudentSessions(currentUser->id());
-    else if (currentUser->userType() == Timetabling::Accounts::User::staff ||
-             currentUser->userType() == Timetabling::Accounts::User::admin)
+    else if (currentUser->userType() == Timetabling::Accounts::User::staff)
         allSessions = Sessions::getStaffSessions(currentUser->id());
+    else if (currentUser->userType() == Timetabling::Accounts::User::admin)
+        allSessions = Sessions::getSessions();
     else
     {
         // Somehow not a student / staff / admin user
@@ -83,11 +84,20 @@ cmdResult ConsoleApplication::ttblView(const Args &_args)
         (occured ? occuredSessions : futureSessions).push_back(_session);
     });
 
+    using Accounts::User;
     printf("|\tPrevious Sessions\t|");
-    for (auto& session : occuredSessions) printf("%s", session.getString().c_str());
+    for (auto& session : occuredSessions)
+    {
+        std::string sessIDStr = currentUser->userType() == User::admin ? formatStr("SessionID: {}", session.id()) : "";
+        printf("\n|\n%s\n%s", sessIDStr.c_str(), session.getString().c_str());
+    }
 
     printf("\n|\tUpcoming Sessions\t|");
-    for (auto& session : futureSessions) printf("%s", session.getString().c_str());
+    for (auto& session : futureSessions)
+    {
+        std::string sessIDStr = currentUser->userType() == User::admin ? formatStr("SessionID: {}", session.id()) : "";
+        printf("\n|\n%s\n%s", sessIDStr.c_str(), session.getString().c_str());
+    }
 
     return CMD_OK;
 }
@@ -136,7 +146,7 @@ cmdResult ConsoleApplication::ttblFilter(const Args &_args)
             return _session.roomID() == id;
         };
     }
-    else if (currentUser->userType() == Accounts::User::student && filterObj == "Staff")
+    else if (filterObj == "Staff")
     {
         filterFunc = [&](Sessions::Session& _session){
             return _session.staff()->id() == id;
@@ -144,9 +154,7 @@ cmdResult ConsoleApplication::ttblFilter(const Args &_args)
     }
     else
     {
-        using Accounts::User;
-        lastErrMsg = formatStr("Argument filterObj must be one of <Module>, <Group>, <Room> %s",
-                               currentUser->userType() == User::student ? "<Staff>" : "");
+        lastErrMsg = "Argument filterObj must be one of <Module>, <Group>, <Room> <Staff>";
         return CMD_FAIL;
     }
 

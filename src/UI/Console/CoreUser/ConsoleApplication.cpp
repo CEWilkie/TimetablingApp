@@ -90,7 +90,7 @@ std::unordered_map<std::string, consoleCmdPtr> ConsoleApplication::commandNameMa
 
                 // Session Management
                 {"session",         cmdSession},
-
+                {"conflict",        cmdConflict}
         });
 
 /*

@@ -82,6 +82,7 @@ class ConsoleApplication {
         // Session management
         static cmdResult createSession(const Args& _args);
         static cmdResult removeSession(const Args& _args);
+        static cmdResult updateSession(const Args& _args);
 };
 
 

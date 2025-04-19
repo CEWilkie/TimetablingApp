@@ -15,17 +15,15 @@ cmdResult ConsoleApplication::cmdSession(const Args &_args)
     Args args = _args;
     args.erase(args.begin(), args.begin()+1);
 
-    if (mode != "remove" && mode != "create") {
-        lastErrMsg = "Argument mode must be either <remove> or <create>";
+    if (mode != "remove" && mode != "create" && mode != "settime") {
+        lastErrMsg = "Argument mode must be one of <remove>, <create>, <settime>";
         return CMD_FAIL;
     }
 
     // switch function depending on add or remove
-    if ((mode == "create" ? createSession(args) : removeSession(args)) == CMD_OK)
-    {
-        printf("Successfully %s session!", (mode == "create" ? "created" : "removed"));
-        return CMD_OK;
-    }
+    if (mode == "create") return createSession(args);
+    if (mode == "remove") return removeSession(args);
+    if (mode == "settime") return updateSession(args);
 
     return CMD_FAIL;
 }
@@ -103,7 +101,8 @@ cmdResult ConsoleApplication::createSession(const Args &_args)
 
     Sessions::SessionPtr session;
     session = Sessions::createSession(moduleID, groupID, staffID, sessionTypeID, roomID, startTime, duration);
-    return session == nullptr ? CMD_FAIL : CMD_OK;
+    printf("Session Created");
+    return CMD_OK;
 }
 
 cmdResult ConsoleApplication::removeSession(const Args &_args)
@@ -137,6 +136,97 @@ cmdResult ConsoleApplication::removeSession(const Args &_args)
         return CMD_WARN;
     }
 
+    printf("Session Removed!");
     Sessions::removeSession(sessionID);
+    return CMD_OK;
+}
+
+cmdResult ConsoleApplication::updateSession(const Args &_args)
+{
+    if (hasArgument(_args, "sessionID", 0) != CMD_OK) return CMD_FAIL;
+    if (isNumerical(_args[0], "sessionID") != CMD_OK) return CMD_FAIL;
+    int sessionID = std::stoi(_args[0]);
+    if (hasArgument(_args, "newTime", 1) != CMD_OK) return CMD_FAIL;
+
+    QDateTime startTime = Time::getDateTime(_args[1]);
+    auto session = Sessions::getSession(sessionID);
+
+    printf("Altering Session:\n%s\nTo confirm new start time of %s, enter 'Y': ",
+           session->getString().c_str(), Time::getDateTimeString(startTime).c_str());
+    std::string confirm;
+    std::getline(std::cin, confirm);
+
+    if (confirm != "Y")
+    {
+        lastErrMsg = "Update of session cancelled";
+        return CMD_WARN;
+    }
+
+    session->setStartTime(startTime);
+    session->PushUpdate();
+    printf("Session Updated");
+    return CMD_OK;
+}
+
+cmdResult ConsoleApplication::cmdConflict(const Args &_args)
+{
+    Args conflicts {};
+
+    // Retrieve Student Conflicts
+    auto groups = Groups::getGroups();
+    for (auto& group : groups)
+    {
+        auto sessions = Sessions::getGroupSessions(group.id());
+        std::sort(sessions.begin(), sessions.end(), [](auto& _sessA, auto& _sessB){
+            return _sessA.startTime() < _sessB.startTime();
+        });
+
+        // Check each pair of sessions to ensure the endTime of A does not pass the startTime of B
+        for (int i = 0; i < int(sessions.size()) - 1; i++)
+        {
+            auto& first = sessions[i], last = sessions[i+1];
+            QDateTime endTime = first.startTime().addMSecs(first.duration().msecsSinceStartOfDay());
+
+            if (endTime > last.startTime())
+            {
+                std::string msg = "Student Session Conflict for Group {}:\nSessionIDs {}, {} conflict!\nSession A ends {}, Session B starts {}";
+                std::string confStr = formatStr(msg, group.name(), first.id(), last.id(),
+                Time::getDateTimeString(endTime),Time::getDateTimeString(last.startTime()));
+                conflicts.push_back(confStr);
+            }
+        }
+    }
+
+    // Retrieve Staff conflicts
+    auto staff = Accounts::getStaff();
+    for (auto& staffMember : staff)
+    {
+        auto sessions = Sessions::getStaffSessions(staffMember.id());
+        std::sort(sessions.begin(), sessions.end(), [](auto& _sessA, auto& _sessB){
+            return _sessA.startTime() < _sessB.startTime();
+        });
+
+        // Check each pair of sessions to ensure the endTime of A does not pass the startTime of B
+        for (int i = 0; i < int(sessions.size()) - 1; i++)
+        {
+            auto& first = sessions[i], last = sessions[i+1];
+            QDateTime endTime = first.startTime().addMSecs(first.duration().msecsSinceStartOfDay());
+
+            if (endTime > last.startTime())
+            {
+                std::string msg = "Staff Session Conflict:\nSessionIDs {}, {} conflict!\nSession A ends {}, Session B starts {}";
+                std::string confStr = formatStr(msg, first.id(), last.id(),Time::getDateTimeString(endTime),
+                                                Time::getDateTimeString(last.startTime()));
+                conflicts.push_back(confStr);
+            }
+        }
+    }
+
+    printf("%s\n", conflicts.empty() ? "No Conflicts Found" : "Conflicts:");
+    for (auto& conflict : conflicts)
+    {
+        printf("\n|\n%s", conflict.c_str());
+    }
+
     return CMD_OK;
 }
