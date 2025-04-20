@@ -110,7 +110,8 @@ std::string Session::getString()
     std::string moduleName = module()->name();
     std::string staffName = staff()->accountOwner();
     std::string groupName = group()->name();
+    std::string roomName = getRoom(roomID())->roomStr();
 
-    return formatStr("{} to {}: {} in {} with {}\nGroup: {}",startStr, endStr, type, moduleName,
-                     staffName,groupName);
+    return formatStr("{} to {}: {}\n{} in {} with {}. Group: {}",startStr, endStr, roomName,type,
+                     moduleName,staffName,groupName);
 }

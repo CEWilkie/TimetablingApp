@@ -15,10 +15,7 @@ Modules::ModulePtr Modules::createModule(const std::string& _moduleName)
     if (res != SQLITE_OK) return nullptr;
 
     // Success, return Modifiable Record of new module
-    res = c.executeChecked(formatStr("select * from {} where name = ?", tblModule), {_moduleName});
-    if (res != SQLITE_OK || !c.getRecords().empty()) return nullptr;
-
-    return std::make_unique<Module>(c.getRecords()[0]);
+    return getModule(_moduleName);
 }
 
 Modules::ModulePtr Modules::removeModule(int _id)
@@ -26,13 +23,13 @@ Modules::ModulePtr Modules::removeModule(int _id)
     Connection c = Connection(dataBase, SQLITE_OPEN_READWRITE);
 
     // Fetch module to ensure exists
-    RecordPtr record = getModule(_id);
-    if (record == nullptr) return nullptr;
+    ModulePtr module = getModule(_id);
+    if (module == nullptr) return nullptr;
 
     int res = c.executeChecked(formatStr("delete from {} where id = {}", tblModule, _id));
     if (res != SQLITE_OK) return nullptr;
 
-    return std::make_unique<Module>(c.getRecords()[0]);
+    return module;
 }
 
 Modules::ModulePtr Modules::getModule(int _id)
@@ -134,7 +131,7 @@ bool Modules::removeModuleFromGroup(int _moduleID, int _groupID)
     Connection c = Connection(dataBase, SQLITE_OPEN_READWRITE);
 
     std::string sql = "delete from {} where groupID = {} and moduleID = {}";
-    int res = c.executeChecked(formatStr(sql, tblModuleLinkGroup, _moduleID, _groupID));
+    int res = c.executeChecked(formatStr(sql, tblModuleLinkGroup, _groupID, _moduleID));
 
     return res == SQLITE_OK;
 }

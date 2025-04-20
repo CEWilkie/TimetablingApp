@@ -66,7 +66,10 @@ cmdResult ConsoleApplication::cmdGroup(const Args &_args)
         auto func = (mode == "add" ? Modules::addModuleToGroup : Modules::removeModuleFromGroup);
         if (!func(oID, gID)) return CMD_FAIL;
 
-        printf("Added Module %s to group %s!", module->name().c_str(), group->name().c_str());
+        if (mode == "add")
+            printf("Added Module %s to group %s!", module->name().c_str(), group->name().c_str());
+        else
+            printf("Removed Module %s from Group %s!", module->name().c_str(), group->name().c_str());
     }
     else
     {

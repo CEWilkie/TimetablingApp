@@ -23,10 +23,10 @@ cmdResult ConsoleApplication::createGroup(const Args &_args)
     if (hasArgument(_args, "groupName", 0) != CMD_OK) return CMD_FAIL;
     std::string name = _args.front();
 
-    Modules::ModulePtr module = Modules::createModule(name);
-    if (module == nullptr) return CMD_FAIL;
+    auto group = Groups::createGroup(name);
+    if (group == nullptr) return CMD_FAIL;
 
-    printf("Module %s, id %d, has been registered!", name.c_str(), module->id());
+    printf("Group %s, id %d, has been registered!", name.c_str(), group->id());
     return CMD_OK;
 }
 

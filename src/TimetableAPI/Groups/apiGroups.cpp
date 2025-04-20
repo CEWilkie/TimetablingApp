@@ -15,7 +15,7 @@ Groups::GroupPtr Groups::createGroup(const std::string &_groupName)
 
     // Success return new Modifiable Record of group
     res = c.executeChecked(formatStr("select * from {} where name = ?", tblGroup), {_groupName});
-    if (res != SQLITE_OK || !c.getRecords().empty()) return nullptr;
+    if (res != SQLITE_OK) return nullptr;
 
     // Create unique Group
     return std::make_unique<Group>(c.getRecords()[0]);
@@ -58,16 +58,16 @@ Groups::GroupPtr Groups::getGroup(const std::string &_name)
     return std::make_unique<Group>(c.getRecords()[0]);
 }
 
-Groups::GroupPtr Groups::getStudentGroup(int _studentID)
+Groups::Groups Groups::getStudentGroups(int _studentID)
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READONLY);
 
     std::string sql = "select {}.* from {} join {} where groupID = id and studentID = ?";
     int res = c.executeChecked(formatStr(sql, tblGroup, tblStudentLinkGroup, tblGroup, _studentID));
-    if (res != SQLITE_OK || c.getRecords().empty()) return nullptr;
+    if (res != SQLITE_OK) return {};
 
     // Make unique Group
-    return std::make_unique<Group>(c.getRecords()[0]);
+    return Group::makeRecords<Group>(c.getRecords());
 }
 
 Groups::Groups Groups::getGroups()
@@ -122,10 +122,12 @@ bool Groups::removeStudentsFromGroup(std::vector<int>& _studentIDs, int _groupID
 {
     Connection c = Connection(dataBase, SQLITE_OPEN_READWRITE);
 
-    std::ostringstream sql("delete from {} where groupID = {} and studentID in (");
-    std::copy(_studentIDs.begin(), _studentIDs.end()-1, std::ostream_iterator<int>(sql, ","));
-    sql << _studentIDs.back() << ")";
+    std::string sql = "delete from {} where groupID = {} and studentID in (";
+    for (int i = 0; i < _studentIDs.size(); i++)
+    {
+        sql += formatStr("{}{}", _studentIDs[i], i == _studentIDs.size()-1 ? "" : ", ");
+    }
 
-    int res = c.executeChecked(formatStr(sql.str(), tblStudentLinkGroup, _groupID));
+    int res = c.executeChecked(formatStr(sql + ")", tblStudentLinkGroup, _groupID));
     return res == SQLITE_OK;
 }

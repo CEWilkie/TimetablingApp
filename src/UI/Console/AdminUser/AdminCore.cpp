@@ -46,12 +46,12 @@ cmdResult ConsoleApplication::cmdCreate(const Args& _args)
     args.erase(args.begin(), args.begin()+1);
 
     if (objName == "Module") return createModule(args);
-    else if (objName == "StudentGroup") return createGroup(args);
+    else if (objName == "Group") return createGroup(args);
     else if (objName == "SessionType") return createSessionType(args);
     else if (objName == "Room") return createRoom(args);
 
     // Unrecognised objName
-    lastErrMsg = "Unrecognised object name <" + objName + ">. Please use <Module>,  <StudentGroup>, <SessionType> or <Room>";
+    lastErrMsg = "Unrecognised object name <" + objName + ">. Please use <Module>,  <Group>, <SessionType> or <Room>";
     return CMD_FAIL;
 }
 

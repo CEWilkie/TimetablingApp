@@ -83,7 +83,28 @@ cmdResult ConsoleApplication::cmdAttemptLogin(const Args& _id)
 
     // Success, welcome user and retrieve timetable sessions
     printf("Welcome, %s!", currentUser->accountOwner().c_str());
-    return ttblRefresh();
+    ttblRefresh();
+
+    if (!staffLogin)
+    {
+        auto modules = Modules::getStudentModules(currentUser->id());
+        auto groups = Groups::getStudentGroups(currentUser->id());
+
+        printf("\n%s", (modules.empty() ? "No Modules" : "Modules:\n"));
+        for (auto& module : modules)
+        {
+            printf("\n%s id %d, ", module.name().c_str(), module.id());
+        }
+
+        printf("\n%s", (groups.empty() ? "No Groups" : "Groups:\n"));
+        for (auto& group : groups)
+        {
+            printf("%s id %d, ", group.name().c_str(), group.id());
+        }
+    }
+
+
+    return CMD_OK;
 }
 
 cmdResult ConsoleApplication::cmdLogout(const Args&)

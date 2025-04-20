@@ -55,11 +55,20 @@ cmdResult ConsoleApplication::createSession(const Args &_args)
         return CMD_FAIL;
     }
 
-    // Ensure staff exists
+    // Ensure staff exists and has module
     int staffID = std::stoi(_args[2]);
+    auto moduleStaff = Modules::getModuleStaff(moduleID);
+    if (!std::any_of(moduleStaff.begin(), moduleStaff.end(), [&](Accounts::Staff& _staff){
+        return _staff.id() == staffID;
+    })) {
+        lastErrMsg = formatStr("Module {} does not have Staff Member {}, or Member Does not exist", module->name(), staffID);
+        return CMD_FAIL;
+    }
+
     Accounts::StaffPtr staff = Accounts::getStaff(staffID);
-    if (staff == nullptr) {
-        lastErrMsg = "No Staff member has id " + _args[2];
+    if (staff == nullptr)
+    {
+        lastErrMsg = formatStr("Staff Member with id {} does not exist", staffID);
         return CMD_FAIL;
     }
 
@@ -99,9 +108,9 @@ cmdResult ConsoleApplication::createSession(const Args &_args)
         return CMD_WARN;
     }
 
-    Sessions::SessionPtr session;
-    session = Sessions::createSession(moduleID, groupID, staffID, sessionTypeID, roomID, startTime, duration);
+    Sessions::createSession(moduleID, groupID, staffID, sessionTypeID, roomID, startTime, duration);
     printf("Session Created");
+    ttblRefresh();
     return CMD_OK;
 }
 
