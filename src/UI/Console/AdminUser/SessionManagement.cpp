@@ -10,6 +10,9 @@ using namespace Timetabling;
 
 cmdResult ConsoleApplication::cmdSession(const Args &_args)
 {
+    cmdResult res = checkPermissions();
+    if (res != CMD_OK) return res;
+
     if (hasArgument(_args, "mode", 0) != CMD_OK) return CMD_FAIL;
     std::string mode = _args[0];
     Args args = _args;
@@ -179,6 +182,9 @@ cmdResult ConsoleApplication::updateSession(const Args &_args)
 
 cmdResult ConsoleApplication::cmdConflict(const Args &_args)
 {
+    cmdResult res = checkPermissions();
+    if (res != CMD_OK) return res;
+
     Args conflicts {};
 
     // Retrieve Student Conflicts

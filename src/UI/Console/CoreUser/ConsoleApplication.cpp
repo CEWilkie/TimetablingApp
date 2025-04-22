@@ -250,9 +250,13 @@ cmdResult ConsoleApplication::cmdHelp(const Args& _pageNum)
             printf(": /login <staffID>\n\tAttempt Staff Login.\n");
             printf(": /logout\n\tThis will log out the current user.\n");
             printf(": /changePass <newPassword>\n\tThis will update your current password to the new one provided.\n");
-            printf(": /timetable [<filterName>:<filterValue>] ...\n\tThis will produce a view of the timetable"
-                   "using the provided filters. You may apply as many filters as desired.\n");
-            printf(": /exportTimetable\n\tThis will export the most recently created Timetable view.\n");
+            printf(": /timetable view\n\tThis will produce a view of the timetable for the current week and filters.\n");
+            printf(": /timetable export\n\tThis will export the Timetable to a CSV.\n");
+            printf(": /timetable filter add <filterObject> <objectID>\n\tThis will remove all objects of the given"
+                   " id from the current timetable view.\n");
+            printf(": /timetable filter clear\n\tThis will clear all applied filters from the Timetable.\n");
+            printf(": /timetable week [<academicWeekNum> <academicYear>]\n\tThis will set the current timetable week. "
+                   "Providing no week argument will revert the timetable to the current academic week.");
             break;
 
         case 2:
@@ -260,10 +264,10 @@ cmdResult ConsoleApplication::cmdHelp(const Args& _pageNum)
             printf(": /register <accountType> '<accountOwner>' {<studentType> | <username>} [<initialPassword>]"
                    "\n\tThis will register a new account. The arguments provided will depend upon the type of account."
                    " Ensure that the account owner is enclosed within single quotation marks.\n");
-            printf(": /create <objectName> {<moduleName> | <groupName> | <sessionTypeName>}"
+            printf(": /create <objectType> <objectName>"
                    "\n\tThis will register a new Module, Group or Session Type. These simple records require only 1 "
                    "additional argument - being a suitable unique name.\n");
-            printf(": /create Room <buildingName> <roomNum> <capacity>\n\tThis is another registration command "
+            printf(": /create Room <buildingName> <roomNum> [<capacity>]\n\tThis is another create command "
                    "but rooms will use additional arguments.\n");
             printf(": /remove <objectName> <idNum>\n\tThis will remove the record of the given object type using "
                    "the specified id.\n");
@@ -278,6 +282,12 @@ cmdResult ConsoleApplication::cmdHelp(const Args& _pageNum)
                    "either a Student or Module (specified by <objName>, id by <objID>) to the group specified by <groupID>.\n");
             printf(": /module <moduleID> <mode> <objName> <objID>\n\tThis will add/remove (specified by <mode>) "
                    "a Staff (specified by <mode>, id by <objID>) to the module specified by <moduleID>.\n");
+            printf(": /session create <moduleID> <groupID> <staffID> <sessionTypeID> <roomID> <startTime> <duration>\n\t"
+                   "This will create a new session using the specified information, and will prompt to confirm creation.\n");
+            printf(": /session settime <sessionID> <newTime>\n\tThis will update the start date + time of the"
+                   " given session.\n");
+            printf(": /session remove <sessionID>\n\tThis will remove the session with the given ID.\n");
+            printf(": /conflict\n\tThis will find all conflicts between sessions for Students and Staff.\n");
             break;
 
         default:

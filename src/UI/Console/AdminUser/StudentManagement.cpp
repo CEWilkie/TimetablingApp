@@ -8,6 +8,9 @@ using namespace Timetabling;
 
 cmdResult ConsoleApplication::cmdGroup(const Args &_args)
 {
+    cmdResult res = checkPermissions();
+    if (res != CMD_OK) return res;
+
     // Ensure required arguments exist
     if (hasArgument(_args, "groupID", 0) != CMD_OK) return CMD_FAIL;
     if (hasArgument(_args, "mode", 1) != CMD_OK) return CMD_FAIL;
@@ -82,6 +85,9 @@ cmdResult ConsoleApplication::cmdGroup(const Args &_args)
 
 cmdResult ConsoleApplication::cmdModule(const Args &_args)
 {
+    cmdResult res = checkPermissions();
+    if (res != CMD_OK) return res;
+
     // Ensure required arguments exist
     if (hasArgument(_args, "moduleID", 0) != CMD_OK) return CMD_FAIL;
     if (hasArgument(_args, "mode", 1) != CMD_OK) return CMD_FAIL;

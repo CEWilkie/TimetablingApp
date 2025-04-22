@@ -14,8 +14,8 @@ using namespace Timetabling;
 
 cmdResult ConsoleApplication::cmdRegister(const Args& _args)
 {
-//    cmdResult res = checkPermissions();
-//    if (res != CMD_OK) return res;
+    cmdResult res = checkPermissions();
+    if (res != CMD_OK) return res;
 
     if (hasArgument(_args, "accountType", 0) != CMD_OK) return CMD_FAIL;
 
@@ -35,8 +35,8 @@ cmdResult ConsoleApplication::cmdRegister(const Args& _args)
 
 cmdResult ConsoleApplication::cmdCreate(const Args& _args)
 {
-//    cmdResult res = checkPermissions();
-//    if (res != CMD_OK) return res;
+    cmdResult res = checkPermissions();
+    if (res != CMD_OK) return res;
 
     if (hasArgument(_args, "objectName", 0) != CMD_OK) return CMD_FAIL;
 
@@ -57,8 +57,8 @@ cmdResult ConsoleApplication::cmdCreate(const Args& _args)
 
 cmdResult ConsoleApplication::cmdRemove(const Args &_args)
 {
-//    cmdResult res = checkPermissions();
-//    if (res != CMD_OK) return res;
+    cmdResult res = checkPermissions();
+    if (res != CMD_OK) return res;
 
     // Require arguments
     if (hasArgument(_args, "objectName", 0) != CMD_OK) return CMD_FAIL;
@@ -125,8 +125,8 @@ cmdResult ConsoleApplication::cmdRemove(const Args &_args)
 cmdResult ConsoleApplication::cmdInfoAll(const Args &_args)
 {
 
-//    cmdResult res = checkPermissions();
-//    if (res != CMD_OK) return res;
+    cmdResult res = checkPermissions();
+    if (res != CMD_OK) return res;
 
     // Optional arguments
     int maxDisplay = -1;

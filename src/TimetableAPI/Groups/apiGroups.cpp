@@ -14,11 +14,7 @@ Groups::GroupPtr Groups::createGroup(const std::string &_groupName)
     if (res != SQLITE_OK) return nullptr;
 
     // Success return new Modifiable Record of group
-    res = c.executeChecked(formatStr("select * from {} where name = ?", tblGroup), {_groupName});
-    if (res != SQLITE_OK) return nullptr;
-
-    // Create unique Group
-    return std::make_unique<Group>(c.getRecords()[0]);
+    return getGroup(_groupName);
 }
 
 Groups::GroupPtr Groups::removeGroup(int _id)
